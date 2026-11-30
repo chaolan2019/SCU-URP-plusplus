@@ -94,6 +94,7 @@ import { startLayerGuard } from '../features/layer-guard/index.js';
 import { startDrawerOffsetSync } from '../features/drawer-offset-sync/index.js';
 import { installConfirmDialog } from '../features/confirm-dialog/index.js';
 import { createCleanModeState, resetCleanModeData } from '../features/clean-mode/state.js';
+import { CLEAN_CACHE_SCHEMA } from '../features/clean-mode/cache-schema.js';
 import { courseMetaFromRaw } from '../features/clean-mode/course-meta.js';
 import { createCleanModeDataLoader } from '../features/clean-mode/data.js';
 import { parseApplicationJson } from '../features/clean-mode/applications.js';
@@ -9372,9 +9373,6 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   // ---- 清爽模式持久缓存（GM 存储，跨会话）：先读缓存立即渲染，后台拉新覆盖 ----
   const CLEAN_CACHE_KEY_PREFIX = 'urppp_clean_cache_';
-  // 缓存数据结构版本：解析出的数据形状变化（如新增字段）时必须 +1，
-  // 否则旧缓存会被当成有效数据继续渲染，新字段永远不出现（版本号不变时尤其隐蔽）
-  const CLEAN_CACHE_SCHEMA = 2;
   function cleanCacheRead(kind) {
     try {
       const raw = gmGetJson(CLEAN_CACHE_KEY_PREFIX + kind, null);
