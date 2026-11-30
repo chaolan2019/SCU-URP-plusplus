@@ -1,4 +1,5 @@
 import { markBound as markCleanUiBound } from '../../core/bind.js';
+import { courseMetaRows } from './course-meta.js';
 
 export function createCleanModeUI({ state, deps }) {
 
@@ -120,10 +121,11 @@ export function createCleanModeUI({ state, deps }) {
         try {
           const data = JSON.parse(element.getAttribute('data-course') || '{}');
           const secText = `第${data.section || '?'}${data.span > 1 ? '-' + (Number(data.section) + Number(data.span) - 1) : ''}节`;
+          const metaRows = courseMetaRows(data);
           const others = (data.others || []).map((o) =>
             `<div class="uc-course-sub ${o.thisWeek ? '' : 'is-fade'}">
               <div class="uc-cd-name">${deps.escapeHtml(o.name || '')}</div>
-              <div class="uc-cd-meta">${deps.escapeHtml([o.place, o.week, o.teacher].filter(Boolean).join(' · ')) || '—'}</div>
+              <div class="uc-cd-meta">${deps.escapeHtml([o.place, o.week, o.teacher, o.code ? '课程号 ' + o.code : ''].filter(Boolean).join(' · ')) || '—'}</div>
               <div class="uc-cd-chip">${o.thisWeek ? '当前周有课' : '当前周无课'}</div>
             </div>`
           ).join('');
@@ -132,6 +134,7 @@ export function createCleanModeUI({ state, deps }) {
               <div class="uc-cd-name">${deps.escapeHtml(data.name || '')}</div>
               <div class="uc-cd-meta">${deps.escapeHtml([data.place, data.teacher, data.week].filter(Boolean).join(' · ')) || '—'}</div>
               <div class="uc-cd-chip">${data.thisWeek ? '当前周有课' : '当前周无课'} · ${deps.escapeHtml(secText)} · ${deps.escapeHtml(deps.DAY_NAMES[data.day] || '')}</div>
+              ${metaRows.length ? `<div class="uc-cd-fields">${metaRows.map((row) => `<div class="uc-cd-field"><span>${deps.escapeHtml(row[0])}</span><b>${deps.escapeHtml(row[1])}</b></div>`).join('')}</div>` : ''}
             </div>
             ${others ? '<div class="uc-hd" style="border:0;padding:14px 0 6px">同时段其他课程</div>' + others : ''}
           `, '');
