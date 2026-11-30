@@ -65,3 +65,28 @@ test('移动端快捷区保留智能服务入口并换成自绘图标', async ({
   const calls = await page.evaluate(() => window.__intServiceCalls || 0);
   expect(calls).toBeGreaterThan(0);
 });
+
+test('顶栏与用户菜单图标也换成自绘 SVG', async ({ page }) => {
+  await loadUrpFixture(page, {
+    fixture: 'home',
+    viewport: { width: 390, height: 844 },
+    beforeUserscript: (page) => page.evaluate((service) => {
+      const nav = document.querySelector('.ace-nav');
+      const wrap = document.createElement('div');
+      wrap.className = 'navbar-buttons';
+      nav.parentNode.insertBefore(wrap, nav);
+      wrap.appendChild(nav);
+      nav.insertAdjacentHTML('afterbegin', '<li><a href="/calendar" title="学校校历"><i class="ace-icon fa fa-calendar"></i><span>学校校历</span></a></li>'
+        + '<li><a href="#" onclick="openWorkRestSchedule();return false;" title="作息时间表"><i class="ace-icon fa fa-clock-o"></i><span>作息时间表</span></a></li>'
+        + service);
+      window.openIntelligentService = () => {};
+      window.openWorkRestSchedule = () => {};
+    }, INTELLIGENT_SERVICE_HTML),
+  });
+
+  // 顶栏菜单不再保留站点字体图标（下拉箭头除外）
+  await expect(page.locator('#navbar .ace-nav .urppp-navbar-icon')).not.toHaveCount(0);
+  await expect(page.locator('#navbar .ace-nav > li > a > .ace-icon')).toHaveCount(0);
+  // 用户菜单四个默认入口也是自绘图标
+  await expect(page.locator('#urppp-mobile-user .urppp-mobile-user-action .urppp-nav-icon svg')).toHaveCount(4);
+});

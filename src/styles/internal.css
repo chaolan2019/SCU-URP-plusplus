@@ -2471,6 +2471,15 @@
         box-shadow: 0 0 0 3px var(--ring) !important;
       }
 /* btn-app 必须压过 .btn-info 实心蓝，否则可申请业务页仍是 ACE 蓝块 */
+      /* 可申请业务方块按钮的自绘图标（statements 页与清爽模式共用一套） */
+      .btn-app > .urppp-app-tile-icon {
+        display: block !important;
+        width: 26px !important;
+        height: 26px !important;
+        margin: 0 auto 6px !important;
+        color: inherit !important;
+      }
+      .btn-app > .urppp-app-tile-icon svg { display: block; width: 26px; height: 26px; }
       .btn-app,
       .btn.btn-app,
       a.btn-app,

@@ -1,4 +1,5 @@
 import { markBound } from '../../core/bind.js';
+import { menuIconSvg } from './menu-icons.js';
 
 export function createNavbarController({
   theme,
@@ -179,6 +180,21 @@ export function createNavbarController({
       force(icon, { top: 'auto', 'vertical-align': 'middle', 'line-height': '1', 'margin-top': '0' });
     });
 
+    // 2.1 顶栏菜单图标换成自绘 SVG（搜索按钮单独处理，它不在 <a> 里）
+    aceNav.querySelectorAll(':scope > li > a').forEach((anchor) => {
+      if (anchor.querySelector('.urppp-navbar-icon')) return;
+      const iconEl = anchor.querySelector('.ace-icon, .glyphicon, .fa');
+      if (!iconEl) return;
+      // 下拉箭头不是菜单图标，保持原样
+      if (/fa-angle-|fa-caret-/.test(iconEl.className)) return;
+      const label = String(anchor.getAttribute('title') || anchor.textContent || '').trim();
+      const holder = documentRef.createElement('i');
+      holder.className = 'urppp-navbar-icon';
+      holder.setAttribute('aria-hidden', 'true');
+      holder.innerHTML = menuIconSvg({ text: label, iconClass: String(iconEl.className || ''), size: 16 });
+      iconEl.replaceWith(holder);
+    });
+
     // 帮助图标所在的 a 标签保持最小宽度
     const helpLink = aceNav.querySelector(':scope > li > a[href*="customerServiceCenter"]');
     if (helpLink) {
@@ -220,7 +236,10 @@ export function createNavbarController({
       });
 
       const clicki = documentRef.getElementById('clicki');
-      if (clicki) force(clicki, { color: 'var(--text-secondary)', 'margin-top': '0' });
+      if (clicki) {
+        force(clicki, { color: 'var(--text-secondary)', 'margin-top': '0' });
+        if (!clicki.querySelector('svg')) clicki.innerHTML = menuIconSvg({ text: '搜索', size: 16 });
+      }
 
       if (markBound(clickDiv, 'navbarClick')) {
         clickDiv.addEventListener('mouseenter', () => clickDiv.style.setProperty('background-color', 'var(--input-bg)', 'important'));

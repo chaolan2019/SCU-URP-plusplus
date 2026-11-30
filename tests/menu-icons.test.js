@@ -8,11 +8,23 @@ test('menu icons resolve by menu text', () => {
   assert.equal(resolveMenuIconKey('选课管理'), 'course');
   assert.equal(resolveMenuIconKey('教师课堂评价'), 'star');
   assert.equal(resolveMenuIconKey('综合查询'), 'search');
+  assert.equal(resolveMenuIconKey('搜索'), 'search');
   assert.equal(resolveMenuIconKey('考务管理'), 'clipboard');
   assert.equal(resolveMenuIconKey('可信证明'), 'shield');
   assert.equal(resolveMenuIconKey('结业管理'), 'graduation');
   assert.equal(resolveMenuIconKey('线上服务'), 'cloud');
   assert.equal(resolveMenuIconKey('智能服务'), 'sparkle');
+});
+
+test('top bar and user menu entries resolve to distinct icons', () => {
+  assert.equal(resolveMenuIconKey('学校校历'), 'calendar');
+  assert.equal(resolveMenuIconKey('2026-2027 秋 第14周 星期一'), 'calendar');
+  assert.equal(resolveMenuIconKey('作息时间表'), 'clock');
+  assert.equal(resolveMenuIconKey('帮助'), 'headset');
+  assert.equal(resolveMenuIconKey('在线反馈'), 'chat');
+  assert.equal(resolveMenuIconKey('修改密码'), 'key');
+  assert.equal(resolveMenuIconKey('注销'), 'power');
+  assert.equal(resolveMenuIconKey('假期'), 'flag');
 });
 
 test('menu icons fall back to the site icon class', () => {

@@ -32,6 +32,10 @@ const ICONS = {
   room: '<rect x="4.4" y="4.2" width="15.2" height="15.6" rx="2"/><path d="M4.4 10.4h15.2M12 4.2v15.6"/>',
   calendar: '<rect x="3.8" y="5.2" width="16.4" height="15" rx="2.2"/><path d="M3.8 10h16.4M8.4 3.4v3.6M15.6 3.4v3.6"/>',
   flag: '<path d="M6 3.6v16.8"/><path d="M6 4.8h10.6l-2 3.6 2 3.6H6"/>',
+  chat: '<path d="M20 12.3c0 3.4-3.6 6.2-8 6.2-.95 0-1.86-.13-2.7-.37L4.6 19.6l1.1-3.2A5.9 5.9 0 0 1 4 12.3C4 8.9 7.6 6 12 6s8 2.9 8 6.3z"/>',
+  headset: '<path d="M5.2 15.4v-3a6.8 6.8 0 0 1 13.6 0v3"/><rect x="3.2" y="14" width="3.8" height="6.4" rx="1.7"/><rect x="17" y="14" width="3.8" height="6.4" rx="1.7"/>',
+  key: '<circle cx="8.6" cy="15.4" r="3.4"/><path d="m11 13 7.4-7.4"/><path d="m14.6 6.4 2.6 2.6"/><path d="m16.8 4.2 2.6 2.6"/>',
+  power: '<path d="M12 3.8v7.2"/><path d="M7.3 6.4a7 7 0 1 0 9.4 0"/>',
   bell: '<path d="M6.8 16.4V11a5.2 5.2 0 0 1 10.4 0v5.4"/><path d="M4.8 16.4h14.4"/><path d="M10 19.2a2.3 2.3 0 0 0 4 0"/>',
   gear: '<circle cx="12" cy="12" r="2.8"/><path d="M12 3.6v2.2M12 18.2v2.2M4.9 7.8l1.9 1.1M17.2 15.1l1.9 1.1M4.9 16.2l1.9-1.1M17.2 8.9l1.9-1.1"/>',
   more: '<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>',
@@ -48,7 +52,7 @@ const TEXT_RULES = [
   [/教学资源|资源|教材/, 'book'],
   // 考务要排在「查询/成绩」之前：「期末成绩缓考申请」同时命中两边，缓考才是这张卡的主体
   [/考务|考试|缓考|补考|等级考试/, 'clipboard'],
-  [/综合查询|查询|成绩/, 'search'],
+  [/综合查询|查询|搜索|成绩/, 'search'],
   [/可信证明|证明|证书/, 'shield'],
   [/结业|毕业|学位/, 'graduation'],
   [/培养方案|方案/, 'plan'],
@@ -58,7 +62,12 @@ const TEXT_RULES = [
   [/创新|创业|竞赛|大创/, 'bulb'],
   [/申请|业务/, 'form'],
   [/通知|公告|消息/, 'bell'],
+  [/反馈|意见/, 'chat'],
+  [/帮助|客服/, 'headset'],
+  [/密码/, 'key'],
+  [/注销|退出登录|退出/, 'power'],
   [/校历|日历/, 'calendar'],
+  [/第\s*\d+\s*周|学年/, 'calendar'],
   [/假期|放假|节假日/, 'flag'],
   [/设置|配置/, 'gear'],
   [/教室/, 'room'],
@@ -86,6 +95,10 @@ const CLASS_RULES = [
   [/fa-building|fa-door|fa-home/, 'room'],
   [/fa-calendar/, 'calendar'],
   [/fa-flag/, 'flag'],
+  [/fa-question|fa-comment/, 'chat'],
+  [/headphones|fa-headset/, 'headset'],
+  [/fa-power-off|fa-sign-out/, 'power'],
+  [/fa-key|fa-lock/, 'key'],
 ];
 
 export const MENU_ICON_KEYS = Object.keys(ICONS);

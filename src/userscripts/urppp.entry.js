@@ -3380,8 +3380,28 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   }
 
   // 作息时间表：轻量美化（不改数据；标题提出为整行居中横幅）
-  function beautifyWorkRestSchedule() {
+  // 可申请业务页：站点用 .btn-app 方块按钮，自带图标与整套美化风格不搭，按文案换成自绘 SVG
+  function beautifyApplicationTiles(scope) {
     try {
+      if (!/\/student\/application/i.test(String(location.pathname || ''))) return;
+      const root = scope && scope.querySelectorAll ? scope : document;
+      root.querySelectorAll('.btn-app').forEach((tile) => {
+        if (!tile || tile.dataset.urpppIcon === '1') return;
+        const label = String(tile.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!label) return;
+        const existing = tile.querySelector(':scope > i, :scope > img, :scope > svg, :scope > .icon, :scope > [class*="iconfont"]');
+        const holder = document.createElement('i');
+        holder.className = 'urppp-app-tile-icon';
+        holder.setAttribute('aria-hidden', 'true');
+        holder.innerHTML = menuIconSvg({ text: label, size: 26 });
+        if (existing) existing.replaceWith(holder);
+        else tile.insertBefore(holder, tile.firstChild);
+        tile.dataset.urpppIcon = '1';
+      });
+    } catch (_) { /* ignore */ }
+  }
+
+  function beautifyWorkRestSchedule() {    try {
       const modal = document.getElementById('work_rest_schedule_modal');
       if (!modal) return;
       if (modal.classList.contains('in') || modal.classList.contains('show')) {
@@ -5200,6 +5220,16 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         }
       };
 
+      // 用户菜单按钮：图标改成自绘 SVG，文案决定图形
+      const swapActionIcon = (link, label) => {
+        const icon = link.querySelector('i');
+        if (!icon) return;
+        const holder = document.createElement('i');
+        holder.className = 'urppp-nav-icon';
+        holder.innerHTML = menuIconSvg({ text: label, size: 14 });
+        icon.replaceWith(holder);
+      };
+
       const createActionLink = (source, fallback) => {
         const link = source ? source.cloneNode(true) : document.createElement('a');
         link.className = 'urppp-mobile-user-action';
@@ -5208,7 +5238,9 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         if (!source && fallback) {
           link.href = fallback.href;
           if (fallback.onclick) link.setAttribute('onclick', fallback.onclick);
-          link.innerHTML = '<i class="ace-icon fa ' + fallback.icon + '" aria-hidden="true"></i><span>' + fallback.label + '</span>';
+          link.innerHTML = '<i class="urppp-nav-icon" aria-hidden="true">' + menuIconSvg({ text: fallback.label, size: 14 }) + '</i><span>' + fallback.label + '</span>';
+        } else if (source) {
+          swapActionIcon(link, String(link.textContent || '').trim());
         }
         return link;
       };
@@ -5286,7 +5318,14 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         help.querySelectorAll('[style]').forEach((element) => element.removeAttribute('style'));
         const helpHref = String(help.getAttribute('href') || '').trim();
         if (!helpHref || helpHref === '#' || helpHref.startsWith('javascript')) help.href = '/main/customerServiceCenter';
-        if (!help.querySelector('i')) help.innerHTML = '<i class="ace-icon glyphicon glyphicon-headphones" aria-hidden="true"></i>';
+        {
+          const helpIcon = help.querySelector('i');
+          const holder = document.createElement('i');
+          holder.className = 'urppp-nav-icon';
+          holder.innerHTML = menuIconSvg({ text: '帮助', size: 16 });
+          if (helpIcon) helpIcon.replaceWith(holder);
+          else help.insertBefore(holder, help.firstChild);
+        }
         help.querySelectorAll('span').forEach((span) => span.remove());
         help.insertAdjacentHTML('beforeend', '<span>帮助</span>');
         toolRow.appendChild(help);
@@ -5296,7 +5335,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         searchButton.id = 'urppp-mobile-search-button';
         searchButton.className = 'urppp-mobile-tool-button';
         searchButton.setAttribute('aria-expanded', 'false');
-        searchButton.innerHTML = '<i class="ace-icon fa fa-search" aria-hidden="true"></i><span>搜索</span>';
+        searchButton.innerHTML = '<i class="urppp-nav-icon" aria-hidden="true">' + menuIconSvg({ text: '搜索', size: 16 }) + '</i><span>搜索</span>';
         toolRow.appendChild(searchButton);
         quick.appendChild(toolRow);
 
@@ -5558,6 +5597,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     }
     beautifyBreadcrumbs();
     rebuildNavbar();
+    beautifyApplicationTiles();
     bindDesktopNavbarSearch();
     patchSchoolCalendarLink();
 
@@ -5570,6 +5610,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       window.__urpppLoadBound = true;
       window.addEventListener('load', () => {
         rebuildNavbar();
+        beautifyApplicationTiles();
         bindDesktopNavbarSearch();
         injectNavbarThemeSwitch();
         patchSchoolCalendarLink();
@@ -10608,6 +10649,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         syncSidebarUnderNavbar();
         rebuildSidebarCompletely();
         rebuildNavbar();
+        beautifyApplicationTiles();
         observeNavbarGeometry();
         syncSidebarUnderNavbar();
         try { if (window.__urpppRefreshMobileNavbar) window.__urpppRefreshMobileNavbar(); } catch (_) { /* ignore */ }

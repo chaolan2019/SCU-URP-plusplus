@@ -94,6 +94,21 @@
         border-color: var(--primary) !important;
         box-shadow: 0 0 0 3px var(--ring) !important;
       }
+      /* 顶栏菜单图标：与侧边栏同一套自绘 SVG */
+      .urppp-navbar-icon {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 16px !important;
+        height: 16px !important;
+        color: inherit !important;
+        flex: 0 0 auto;
+        vertical-align: middle !important;
+        pointer-events: none !important;
+      }
+      .urppp-navbar-icon svg { display: block; width: 16px; height: 16px; }
+      #navbar .ace-nav > li > a > .urppp-navbar-icon { margin-right: 5px; }
+      #navbar .ace-nav > li > a > .urppp-navbar-icon:last-child { margin-right: 0; }
       #urppp-nav-theme .urppp-nav-settings {
         width: 22px !important;
         height: 22px !important;
