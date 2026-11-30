@@ -34,3 +34,6 @@ ocr-training/model/*
 /urpppp.plugin.js
 
 *.plugin.js.map
+
+# gh CLI 在 cwd 下生成的状态目录
+.local/
