@@ -24,6 +24,7 @@ function rendererFixture(overrides = {}) {
     firstContentChar: (value) => (value || '').charAt(0),
     getViewWeekNumber: () => 3,
     ico: () => '',
+    serviceIcon: () => '<svg class="mock-service-icon"></svg>',
     isCleanAnalysisDirect: () => false,
     occupancyKindClass: () => '',
     occupancyTypeLabel: () => '占用',

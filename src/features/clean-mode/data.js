@@ -67,12 +67,23 @@ export function createCleanModeDataLoader({ state, deps }) {
       resetCleanModeData(state);
     }
     state.loading.profile = state.loading.schedule = state.loading.scores = true;
-    // 先解析教学周，再画界面，避免小屏首帧落到第1周
-    try {
-      const termWeek = await deps.ensureTermWeekResolved();
-      if (!state.weekLocked && termWeek >= 1) state.viewWeek = termWeek;
-    } catch (_) { /* ignore */ }
+    // 首帧不阻塞在网络周次解析上：同步能拿到的值（校历缓存/DOM/本地缓存）先画，
+    // ensureTermWeekResolved 里的两次接口回退放到后台，回来后再纠正一次周次
+    if (!state.weekLocked) {
+      try {
+        const quickWeek = deps.getCurrentWeekNumber() || deps.readRememberedTermWeek();
+        if (quickWeek >= 1) state.viewWeek = quickWeek;
+      } catch (_) { /* ignore */ }
+    }
     deps.render();
+    Promise.resolve()
+      .then(() => deps.ensureTermWeekResolved())
+      .then((termWeek) => {
+        if (state.weekLocked || !(termWeek >= 1) || termWeek === state.viewWeek) return;
+        state.viewWeek = termWeek;
+        deps.scheduleRender();
+      })
+      .catch(() => { /* ignore */ });
     // 申请业务清单独立拉取：失败不影响主页，也不拖慢遮罩撤除
     void ensureApplicationsLoaded(force);
     await Promise.all([

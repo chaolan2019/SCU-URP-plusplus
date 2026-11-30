@@ -189,17 +189,17 @@ export function createCleanModeRenderer({ state, deps }) {
   function servicesHtml() {
     // 固定项：这些不是「业务申请」，与站点开放情况无关
     const items = [
-      { t: '空闲教室', i: 'room', a: 'room' },
-      { t: '教学评估', i: 'eval', h: '/student/teachingEvaluation/newEvaluation/index' },
-      { t: '培养方案', i: 'plan', h: '/student/integratedQuery/planCompletion/index' },
+      { t: '空闲教室', a: 'room' },
+      { t: '教学评估', h: '/student/teachingEvaluation/newEvaluation/index' },
+      { t: '培养方案', h: '/student/integratedQuery/planCompletion/index' },
     ];
     // 申请类业务不写死：站点「可申请业务 → 申请中」有几项就列几张卡，已关闭的不进服务板块。
     // 清单没拿到时就不列申请项（不拿一个“总入口”充数——那不是用户要的东西）
     const apps = Array.isArray(state.applications) ? state.applications : [];
-    const all = items.concat(apps.map((item) => ({ t: item.title, i: 'apply', h: item.href })));
+    const all = items.concat(apps.map((item) => ({ t: item.title, h: item.href })));
     return `<div class="uc-services">${all.map((item) => `
       <button type="button" class="uc-svc" data-action="${item.a || ''}" data-href="${item.h || ''}">
-        ${deps.ico(item.i)}<strong>${deps.escapeHtml(item.t)}</strong>
+        ${deps.serviceIcon(item.t)}<strong>${deps.escapeHtml(item.t)}</strong>
       </button>`).join('')}</div>`;
   }
 

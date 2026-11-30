@@ -122,12 +122,12 @@ test('遮罩：清爽默认 + 缓存命中 + 接口很慢时，不等接口就�
   const elapsed = Date.now() - started;
   const state = await page.evaluate(() => ({
     cacheReady: !!window.__urpppCleanCacheReady,
-    dataReady: !!window.__urpppCleanDataReady,
     timedOut: !!window.__urpppCleanBootTimedOut,
   }));
-  // 不依赖接口：既不是靠时限救的，也不是等数据等到的
+  // 不依赖接口：既不是靠时限救的，也不是等数据等到的。
+  // dataReady 现在会在缓存读完就置位：周次解析已移出首屏阻塞路径，不再等 /index 与教室接口
   expect(state.cacheReady).toBe(true);
-  expect(state.dataReady).toBe(false);
+  expect(state.timedOut).toBe(false);
   expect(elapsed).toBeLessThan(2500);
 });
 

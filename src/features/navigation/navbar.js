@@ -1,4 +1,5 @@
 import { markBound } from '../../core/bind.js';
+import { menuIconSvg } from './menu-icons.js';
 
 export function createNavbarController({
   theme,
@@ -179,6 +180,37 @@ export function createNavbarController({
       force(icon, { top: 'auto', 'vertical-align': 'middle', 'line-height': '1', 'margin-top': '0' });
     });
 
+    // 2.1 顶栏菜单图标换成自绘 SVG（搜索按钮单独处理，它不在 <a> 里）
+    aceNav.querySelectorAll(':scope > li > a').forEach((anchor) => {
+      if (anchor.querySelector('.urppp-navbar-icon')) return;
+      const iconEl = anchor.querySelector('.ace-icon, .glyphicon, .fa');
+      if (!iconEl) return;
+      // 搜索区的图标由下方搜索逻辑单独处理，这里插手会出现两个放大镜叠在一起
+      if (iconEl.closest('#form-search, #intellegenceUDiv, #clickdiv')) return;
+      // 下拉箭头不是菜单图标，保持原样
+      if (/fa-angle-|fa-caret-/.test(iconEl.className)) return;
+      const label = String(anchor.getAttribute('title') || anchor.textContent || '').trim();
+      const holder = documentRef.createElement('i');
+      holder.className = 'urppp-navbar-icon';
+      holder.setAttribute('aria-hidden', 'true');
+      holder.innerHTML = menuIconSvg({ text: label, iconClass: String(iconEl.className || ''), size: 17 });
+      iconEl.replaceWith(holder);
+    });
+
+    // 2.2 顶栏下拉菜单（用户菜单等）：同样换掉站点字体图标
+    aceNav.querySelectorAll('.dropdown-menu a').forEach((item) => {
+      if (item.querySelector('.urppp-nav-icon')) return;
+      const iconEl = item.querySelector('.ace-icon, .glyphicon, .fa');
+      if (!iconEl) return;
+      const label = String(item.textContent || '').trim();
+      if (!label) return;
+      const holder = documentRef.createElement('i');
+      holder.className = 'urppp-nav-icon urppp-dropdown-icon';
+      holder.setAttribute('aria-hidden', 'true');
+      holder.innerHTML = menuIconSvg({ text: label, iconClass: String(iconEl.className || ''), size: 16 });
+      iconEl.replaceWith(holder);
+    });
+
     // 帮助图标所在的 a 标签保持最小宽度
     const helpLink = aceNav.querySelector(':scope > li > a[href*="customerServiceCenter"]');
     if (helpLink) {
@@ -219,8 +251,17 @@ export function createNavbarController({
         'z-index': '30',
       });
 
-      const clicki = documentRef.getElementById('clicki');
-      if (clicki) force(clicki, { color: 'var(--text-secondary)', 'margin-top': '0' });
+      const clicki = documentRef.getElementById('clicki')
+        || documentRef.querySelector('#clickdiv > i, #clickdiv > .ace-icon, #clickdiv > svg');
+      if (clicki && !clicki.classList.contains('urppp-navbar-icon')) {
+        // 必须换掉整个元素：FA 图标是靠 <i> 的 ::before 画的，留在同一节点里会和自绘图标重叠
+        const holder = documentRef.createElement('i');
+        holder.className = 'urppp-navbar-icon';
+        if (clicki.id) holder.id = clicki.id;
+        holder.setAttribute('aria-hidden', 'true');
+        holder.innerHTML = menuIconSvg({ text: '搜索', size: 17 });
+        clicki.replaceWith(holder);
+      }
 
       if (markBound(clickDiv, 'navbarClick')) {
         clickDiv.addEventListener('mouseenter', () => clickDiv.style.setProperty('background-color', 'var(--input-bg)', 'important'));
@@ -292,8 +333,10 @@ export function createNavbarController({
         });
       }
 
-      const innerIcon = formSearch.querySelector('.input-icon > .ace-icon.fa-search');
-      if (innerIcon) innerIcon.style.display = 'none';
+      // 搜索框自带的内嵌图标一律隐藏：我们的放大镜只在按钮上出现一次
+      formSearch.querySelectorAll('.input-icon i, .input-icon svg, .input-icon img').forEach((icon) => {
+        icon.style.setProperty('display', 'none', 'important');
+      });
     }
 
     // 4. 用户项强制对齐
