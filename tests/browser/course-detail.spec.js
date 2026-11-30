@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { loadUrpFixture } from './support/urp-fixture.js';
 
-// 清爽模式课程详情：学分/课程号/课序号/课程属性/课程类别/考试类型/修读方式/选课状态
+// 清爽模式课程详情：课程号/课序号/学分/课程属性/课程类别/考试类型
 const schedulePayload = {
   xkxx: [
     {
@@ -12,8 +12,6 @@ const schedulePayload = {
         coursePropertiesName: '任选',
         courseCategoryName: '通识选修',
         examTypeName: '考查',
-        studyModeName: '正常',
-        selectCourseStatusName: '选中',
         attendClassTeacher: '励轩',
         timeAndPlaceList: [
           {
@@ -74,13 +72,12 @@ test('course detail shows credit, course code and exam type', async ({ page }) =
   await openFirstCourseDetail(page);
 
   const fields = page.locator('.uc-cd-fields');
+  await expect(fields.locator('.uc-cd-field')).toHaveCount(6);
   await expect(fields).toContainText('106788020');
   await expect(fields).toContainText('2 分');
   await expect(fields).toContainText('任选');
   await expect(fields).toContainText('通识选修');
   await expect(fields).toContainText('考查');
-  await expect(fields).toContainText('正常');
-  await expect(fields).toContainText('选中');
 });
 
 test('stale clean cache without schema version is discarded so new fields appear', async ({ page }) => {

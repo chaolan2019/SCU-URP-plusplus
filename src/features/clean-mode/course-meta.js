@@ -26,7 +26,7 @@ function pickByPattern(source, pattern) {
 
 /**
  * @param {object} course 站点 xkxx 包里的课程对象
- * @returns {{code:string,sequence:string,credit:number,attribute:string,category:string,examType:string,studyMode:string,status:string}}
+ * @returns {{code:string,sequence:string,credit:number,attribute:string,category:string,examType:string}}
  */
 export function courseMetaFromRaw(course) {
   const c = course || {};
@@ -40,8 +40,6 @@ export function courseMetaFromRaw(course) {
     attribute: pick(c.coursePropertiesName, c.coursePropertyName, c.courseAttribute, c.kcsxmc),
     category: pick(c.courseCategoryName, c.courseCategory, c.kclbmc),
     examType: pick(c.examTypeName, c.examType, c.examMethodName, c.kslxmc) || pickByPattern(c, /^exam/i),
-    studyMode: pick(c.studyModeName, c.courseStudyTypeName, c.readingModeName, c.xdffs) || pickByPattern(c, /^(study|read)/i),
-    status: pick(c.selectCourseStatusName, c.selectStatus, c.xkzt),
   };
 }
 
@@ -50,14 +48,12 @@ export function courseMetaRows(meta) {
   const m = meta || {};
   const credit = Number(m.credit) || 0;
   const rows = [
-    ['学分', credit > 0 ? credit + ' 分' : ''],
     ['课程号', m.code],
     ['课序号', m.sequence],
+    ['学分', credit > 0 ? credit + ' 分' : ''],
     ['课程属性', m.attribute],
     ['课程类别', m.category],
     ['考试类型', m.examType],
-    ['修读方式', m.studyMode],
-    ['选课状态', m.status],
   ];
   return rows.filter((row) => !!row[1]);
 }

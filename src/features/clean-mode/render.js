@@ -127,7 +127,7 @@ export function createCleanModeRenderer({ state, deps }) {
           day: primary.day, section: primary.section, span: primary.span, thisWeek: primary.thisWeek,
           code: primary.code || '', sequence: primary.sequence || '', credit: primary.credit || 0,
           attribute: primary.attribute || '', category: primary.category || '',
-          examType: primary.examType || '', studyMode: primary.studyMode || '', status: primary.status || '',
+          examType: primary.examType || '',
           others: rest.map((r) => ({ name: r.name, teacher: r.teacher, place: r.place, week: r.week, thisWeek: r.thisWeek, section: r.section, span: r.span, code: r.code || '', credit: r.credit || 0 })),
         }));
         html += `<div class="uc-lesson${primary.thisWeek ? '' : ' is-fade'}" style="${style}" data-course='${payload}'>

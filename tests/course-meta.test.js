@@ -10,8 +10,6 @@ const RAW = {
   coursePropertiesName: '任选',
   courseCategoryName: '通识选修',
   examTypeName: '考查',
-  studyModeName: '正常',
-  selectCourseStatusName: '选中',
   attendClassTeacher: '励轩',
 };
 
@@ -23,8 +21,6 @@ test('courseMetaFromRaw reads the standard site field names', () => {
   assert.equal(meta.attribute, '任选');
   assert.equal(meta.category, '通识选修');
   assert.equal(meta.examType, '考查');
-  assert.equal(meta.studyMode, '正常');
-  assert.equal(meta.status, '选中');
 });
 
 test('courseMetaFromRaw falls back to legacy short keys', () => {
@@ -54,8 +50,9 @@ test('courseMetaFromRaw tolerates missing and malformed input', () => {
 
 test('courseMetaRows keeps fixed order and drops empty values', () => {
   const rows = courseMetaRows(courseMetaFromRaw(RAW));
-  assert.deepEqual(rows.map((row) => row[0]), ['学分', '课程号', '课序号', '课程属性', '课程类别', '考试类型', '修读方式', '选课状态']);
-  assert.equal(rows[0][1], '2 分');
+  assert.deepEqual(rows.map((row) => row[0]), ['课程号', '课序号', '学分', '课程属性', '课程类别', '考试类型']);
+  assert.equal(rows[0][1], '106788020');
+  assert.equal(rows[2][1], '2 分');
 });
 
 test('courseMetaRows omits credit when it is zero or unknown', () => {
