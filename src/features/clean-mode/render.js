@@ -125,7 +125,10 @@ export function createCleanModeRenderer({ state, deps }) {
         const payload = deps.escapeHtml(JSON.stringify({
           name: primary.name, teacher: primary.teacher, place: primary.place, week: primary.week,
           day: primary.day, section: primary.section, span: primary.span, thisWeek: primary.thisWeek,
-          others: rest.map((r) => ({ name: r.name, teacher: r.teacher, place: r.place, week: r.week, thisWeek: r.thisWeek, section: r.section, span: r.span })),
+          code: primary.code || '', sequence: primary.sequence || '', credit: primary.credit || 0,
+          attribute: primary.attribute || '', category: primary.category || '',
+          examType: primary.examType || '',
+          others: rest.map((r) => ({ name: r.name, teacher: r.teacher, place: r.place, week: r.week, thisWeek: r.thisWeek, section: r.section, span: r.span, code: r.code || '', credit: r.credit || 0 })),
         }));
         html += `<div class="uc-lesson${primary.thisWeek ? '' : ' is-fade'}" style="${style}" data-course='${payload}'>
           <b>${deps.escapeHtml(primary.name)}</b>

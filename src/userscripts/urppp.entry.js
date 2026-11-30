@@ -94,6 +94,8 @@ import { startLayerGuard } from '../features/layer-guard/index.js';
 import { startDrawerOffsetSync } from '../features/drawer-offset-sync/index.js';
 import { installConfirmDialog } from '../features/confirm-dialog/index.js';
 import { createCleanModeState, resetCleanModeData } from '../features/clean-mode/state.js';
+import { CLEAN_CACHE_SCHEMA } from '../features/clean-mode/cache-schema.js';
+import { courseMetaFromRaw } from '../features/clean-mode/course-meta.js';
 import { createCleanModeDataLoader } from '../features/clean-mode/data.js';
 import { parseApplicationJson } from '../features/clean-mode/applications.js';
 import { createCleanModeRenderer } from '../features/clean-mode/render.js';
@@ -9293,6 +9295,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
   }
 
   const COURSE_PALETTE = ['#3B82F6','#10B981','#F59E0B','#EF4444','#8B5CF6','#06B6D4','#EC4899','#84CC16','#F97316','#6366F1'];
+  let _courseMetaKeyWarned = false;
 
   function courseColor(name) {
     let h = 0;
@@ -9305,12 +9308,19 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     const courses = [];
     const weekNo = getCurrentWeekNumber();
     const packs = (data && data.xkxx) || [];
+    let sawMeta = false;
+    let sawExamType = false;
+    let firstRawKeys = '';
     packs.forEach((pack) => {
       Object.keys(pack || {}).forEach((key) => {
         const c = pack[key];
         if (!c) return;
         const name = c.courseName || c.englishCourseName || key;
         const teacher = c.attendClassTeacher || '';
+        const meta = courseMetaFromRaw(c);
+        if (!firstRawKeys) firstRawKeys = Object.keys(c).join(',');
+        if (meta.examType) sawExamType = true;
+        if (meta.code || meta.credit || meta.attribute || meta.category || meta.examType || meta.studyMode || meta.status) sawMeta = true;
         const list = c.timeAndPlaceList || [];
         list.forEach((tp) => {
           const d = Number(tp.classDay) || 0;
@@ -9330,13 +9340,29 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
             section: start,
             span,
             thisWeek: !!thisWeek,
-            color: courseColor(name)
+            color: courseColor(name),
+            code: meta.code,
+            sequence: meta.sequence,
+            credit: meta.credit,
+            attribute: meta.attribute,
+            category: meta.category,
+            examType: meta.examType,
+            studyMode: meta.studyMode,
+            status: meta.status,
           });
         });
       });
     });
     // 合并同一 day/start/name/place 的重复
     const seen = new Set();
+    if (courses.length && !sawMeta && !_courseMetaKeyWarned) {
+      // 字段名漂移时靠这条定位（只打一次），不影响界面
+      _courseMetaKeyWarned = true;
+      try { console.info('[URP++] 课程详情未解析到任何字段，原始字段：' + firstRawKeys); } catch (_) {}
+    } else if (courses.length && sawMeta && !sawExamType && !_courseMetaKeyWarned) {
+      _courseMetaKeyWarned = true;
+      try { console.info('[URP++] 课程详情未解析到考试类型，原始字段：' + firstRawKeys); } catch (_) {}
+    }
     return courses.filter((c) => {
       const k = [c.day, c.section, c.span, c.name, c.place, c.week].join('|');
       if (seen.has(k)) return false;
@@ -9352,11 +9378,12 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       const raw = gmGetJson(CLEAN_CACHE_KEY_PREFIX + kind, null);
       if (!raw || typeof raw !== 'object' || !('data' in raw)) return null;
       if (raw.v !== URPPP_VERSION) return null; // 版本变更时废弃旧缓存（数据结构可能变）
+      if (raw.s !== CLEAN_CACHE_SCHEMA) return null; // 数据结构变更时废弃旧缓存
       return raw;
     } catch (_) { return null; }
   }
   function cleanCacheWrite(kind, data) {
-    try { gmSetJson(CLEAN_CACHE_KEY_PREFIX + kind, { v: URPPP_VERSION, ts: Date.now(), data }); } catch (_) {}
+    try { gmSetJson(CLEAN_CACHE_KEY_PREFIX + kind, { v: URPPP_VERSION, s: CLEAN_CACHE_SCHEMA, ts: Date.now(), data }); } catch (_) {}
   }
   function cleanCacheLog(...args) {
     try { console.log('[URP++ cache]', ...args); } catch (_) {}

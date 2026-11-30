@@ -102,6 +102,10 @@
 #urppp-clean-root .uc-course-detail .uc-cd-name{font-size:16px;font-weight:700;line-height:1.35;margin:0 0 8px;color:var(--text)}
 #urppp-clean-root .uc-course-detail .uc-cd-meta{font-size:13px;color:var(--text-secondary);line-height:1.55;margin:0 0 6px}
 #urppp-clean-root .uc-course-detail .uc-cd-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--input-bg);border:1px solid var(--border);font-size:12px;color:var(--text-secondary);margin-top:4px}
+#urppp-clean-root .uc-cd-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 18px;margin:12px 0 2px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--input-bg)}
+#urppp-clean-root .uc-cd-field{display:grid;grid-template-columns:5.5em minmax(0,1fr);align-items:baseline;gap:10px;font-size:12.5px;line-height:1.55}
+#urppp-clean-root .uc-cd-field span{color:var(--text-secondary)}
+#urppp-clean-root .uc-cd-field b{min-width:0;font-weight:600;color:var(--text);overflow-wrap:anywhere}
 #urppp-clean-root .uc-course-sub{margin-top:10px;padding:10px 12px;border:1px solid var(--border);border-radius:16px;background:var(--input-bg)}
 #urppp-clean-root .uc-course-sub .uc-cd-name{font-size:14px;margin-bottom:4px}
 #urppp-clean-root .uc-course-sub.is-fade{opacity:.72}
@@ -375,6 +379,7 @@ html body #navbar #urppp-nav-clean,#urppp-nav-cal,html body #urppp-nav-theme #ur
   #sidebar.urppp-clean-sidebar{top:52px !important;height:calc(100vh - 52px) !important}
   #urppp-clean-root .uc-top-actions .uc-btn span{display:none}
   #urppp-clean-root .uc-top-actions .uc-btn{width:34px;padding:0;justify-content:center}
+  #urppp-clean-root .uc-cd-fields{grid-template-columns:minmax(0,1fr)}
   #urppp-clean-root .uc-shell{padding:0 10px calc(12px + env(safe-area-inset-bottom));align-items:stretch;justify-content:flex-start}
   #urppp-clean-root .uc-shell-inner{padding:0 6px}
   #urppp-clean-root .uc-mobile > .uc-card:first-child{margin-top:8px}

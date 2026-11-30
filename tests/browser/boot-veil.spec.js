@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { loadUrpFixture } from './support/urp-fixture.js';
+import { CLEAN_CACHE_SCHEMA } from '../../src/features/clean-mode/cache-schema.js';
 
-// 缓存按脚本版本号校验；写死版本号会让版本一改就静默失效（断言变成假失败），所以从元数据读。
+// 缓存按脚本版本号与数据结构版本校验；写死数字会让版本一改就静默失效（断言变成假失败），所以从源头读。
 const APP_VERSION = JSON.parse(readFileSync(new URL('../../src/metadata/urppp.json', import.meta.url), 'utf8')).version;
-const cacheEntry = (data) => JSON.stringify({ v: APP_VERSION, ts: Date.now(), data });
+const cacheEntry = (data) => JSON.stringify({ v: APP_VERSION, s: CLEAN_CACHE_SCHEMA, ts: Date.now(), data });
 
 /*
  * 遮罩的撤除判据是「首屏几何连续两帧不变」，观察器挂在 document.body 上。
