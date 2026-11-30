@@ -109,6 +109,7 @@ import { bandsChartSvg as renderScoreBandsChart, trendChartSvg as renderScoreTre
 import { createBreadcrumbController } from '../features/navigation/breadcrumb.js';
 import { createSidebarController } from '../features/navigation/sidebar.js';
 import { createNavbarController } from '../features/navigation/navbar.js';
+import { menuIconSvg } from '../features/navigation/menu-icons.js';
 
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Chao_Lan
@@ -5308,7 +5309,9 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
           // 站点有些入口把行为挂在内联 onclick 上（作息时间表、菜单推荐），这类要连行为一起保留。
           // 白名单先算出来，因为它是“是否算下拉”的判据之一。
           const rawOnclick = String(anchor.getAttribute('onclick') || '');
-          const keepOnclick = /openWorkRestSchedule|openMenuRecommend|open\w*Schedule/i.test(rawOnclick);
+          // 站点把「应用推荐」升级成了「智能服务」，onclick 由 openMenuRecommend 换成 openIntelligentService；
+          // 两者都是内联行为 + dropdown-toggle 类，白名单要同时认，否则侧边栏快捷区会直接丢掉这个入口
+          const keepOnclick = /openWorkRestSchedule|openMenuRecommend|openIntelligentService|open\w*Schedule/i.test(rawOnclick);
           if (anchor === helpSource) return;
           // dropdown-toggle 一律跳过是为了不把顶栏下拉菜单搬进快捷区；
           // 但带白名单 onclick 的入口不是下拉，它只是站点给加了同一个 class。
@@ -5320,6 +5323,17 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
           // 克隆上不保留下拉语义（class 已被替换，data-toggle 也去掉），只留站点的 onclick
           clone.removeAttribute('data-toggle');
           if (!keepOnclick) clone.removeAttribute('onclick');
+          // 快捷区图标与前边栏同源：把克隆过来的字体图标换成自绘 SVG
+          {
+            const label = String(clone.textContent || '').trim();
+            const originalIcon = clone.querySelector('i');
+            const originalIconClass = originalIcon ? Array.from(originalIcon.classList).join(' ') : '';
+            const icon = document.createElement('i');
+            icon.className = 'urppp-quick-icon';
+            icon.innerHTML = menuIconSvg({ text: label, iconClass: originalIconClass, size: 16 });
+            if (originalIcon) originalIcon.replaceWith(icon);
+            else clone.insertBefore(icon, clone.firstChild);
+          }
           // 假期状态等静态项：清爽模式下完全不可点（删 href 变纯文本）
           if (opts.cleanMode) {
             const href = String(anchor.getAttribute('href') || '');
@@ -10296,9 +10310,6 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     schedule: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/></svg>',
     score: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 3.5h10v17H7z"/><path d="M10 8h4M10 12h4M10 16h3"/></svg>',
     room: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20V8l8-4 8 4v12"/><path d="M9 20v-7h6v7"/><path d="M9 10h.01M15 10h.01"/></svg>',
-    eval: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 7h11M8 12h11M8 17h8"/><path d="M5 7h.01M5 12h.01M5 17h.01"/></svg>',
-    plan: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 3.5h8l3 3V20.5H7z"/><path d="M15 3.5V7h3M10 12h5M10 16h5"/></svg>',
-    apply: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6" y="3.5" width="12" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
     home: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m4 11 8-7 8 7"/><path d="M7 10.5V20h10v-9.5"/></svg>',
     more: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>',
     close: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'
@@ -10329,6 +10340,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       firstContentChar,
       getViewWeekNumber,
       ico,
+      serviceIcon: (text) => menuIconSvg({ text, size: 26 }),
       isCleanAnalysisDirect,
       occupancyKindClass,
       occupancyTypeLabel,

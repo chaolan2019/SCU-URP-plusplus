@@ -1,0 +1,67 @@
+import { expect, test } from '@playwright/test';
+import { loadUrpFixture } from './support/urp-fixture.js';
+
+// 站点的真实菜单结构（一级带图标、二级多为纯文字），用于验证自绘图标与快捷区入口
+const MENU_HTML = `
+<li><a href="#"><i class="menu-icon fa fa-cloud"></i><span class="menu-text">线上服务</span></a>
+  <ul class="submenu"><li><a href="/student/teachingResources/freeClassroom/index"><span class="menu-text">空闲教室</span></a></li></ul>
+</li>
+<li><a href="#"><i class="menu-icon fa fa-user"></i><span class="menu-text">个人管理</span></a></li>
+<li><a href="#"><i class="menu-icon fa fa-list"></i><span class="menu-text">选课管理</span></a></li>
+<li><a href="#"><i class="menu-icon fa fa-star"></i><span class="menu-text">教师课堂评价</span></a></li>
+<li><a href="#"><i class="menu-icon fa fa-book"></i><span class="menu-text">教学资源</span></a></li>
+<li><a href="#"><i class="menu-icon fa fa-search"></i><span class="menu-text">综合查询</span></a></li>
+<li><a href="#"><i class="menu-icon fa fa-check-square-o"></i><span class="menu-text">考务管理</span></a></li>
+`;
+
+// 站点把「应用推荐」升级成了「智能服务」：同一个 dropdown-toggle 类，onclick 换成了 openIntelligentService
+const INTELLIGENT_SERVICE_HTML = '<li class="green menu-recommend-entry"><a data-toggle="dropdown" class="dropdown-toggle" href="#" onclick="openIntelligentService();return false;" title="智能服务"><span class="span_bbzx">智能服务</span></a></li>';
+
+async function seedSiteMenu(page) {
+  await page.evaluate(({ menu, service }) => {
+    document.getElementById('menus').insertAdjacentHTML('beforeend', menu);
+    const nav = document.querySelector('.ace-nav');
+    const userItem = nav.querySelector('.light-blue');
+    nav.insertAdjacentHTML('afterbegin', service);
+    if (userItem) nav.appendChild(userItem);
+    window.openIntelligentService = () => { window.__intServiceCalls = (window.__intServiceCalls || 0) + 1; };
+    // 真实站点把快捷入口包在 .navbar-buttons 里，移端快捷区靠这个选择器定位
+    if (!nav.closest('.navbar-buttons')) {
+      const wrap = document.createElement('div');
+      wrap.className = 'navbar-buttons';
+      nav.parentNode.insertBefore(wrap, nav);
+      wrap.appendChild(nav);
+    }
+  }, { menu: MENU_HTML, service: INTELLIGENT_SERVICE_HTML });
+}
+
+test('侧边栏一级菜单改用自绘 SVG 图标', async ({ page }) => {
+  await loadUrpFixture(page, { fixture: 'home', beforeUserscript: seedSiteMenu });
+
+  const icons = page.locator('#urppp-menus > .urppp-nav-item > .urppp-nav-link > .urppp-nav-icon svg');
+  // fixture 自带的「首页」+ 注入的 7 项
+  await expect(icons).toHaveCount(8);
+  // 站点原字体图标不再留在链接里
+  await expect(page.locator('#urppp-menus > .urppp-nav-item > .urppp-nav-link > .fa')).toHaveCount(0);
+  // 二级菜单默认不画图标，保持缩进列表干净
+  await expect(page.locator('#urppp-menus .urppp-nav-submenu .urppp-nav-icon')).toHaveCount(0);
+  // 同一批菜单里图标不能全都一样（兜底图标不该吃掉全部分类）
+  const paths = await icons.evaluateAll((nodes) => nodes.map((node) => node.innerHTML));
+  expect(new Set(paths).size).toBeGreaterThanOrEqual(6);
+});
+
+test('移动端快捷区保留智能服务入口并换成自绘图标', async ({ page }) => {
+  await loadUrpFixture(page, { fixture: 'home', viewport: { width: 390, height: 844 }, beforeUserscript: seedSiteMenu });
+
+  const quick = page.locator('#urppp-mobile-quick .urppp-mobile-quick-links');
+  await expect(quick).toHaveCount(1);
+  const service = quick.locator('.urppp-mobile-quick-link', { hasText: '智能服务' });
+  await expect(service).toHaveCount(1);
+  await expect(service.locator('svg')).toHaveCount(1);
+
+  // 点击仍然走站点自己的 openIntelligentService
+  await expect(service).toHaveAttribute('onclick', /openIntelligentService/);
+  await service.evaluate((el) => el.click());
+  const calls = await page.evaluate(() => window.__intServiceCalls || 0);
+  expect(calls).toBeGreaterThan(0);
+});

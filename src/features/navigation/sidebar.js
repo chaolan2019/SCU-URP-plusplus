@@ -1,3 +1,5 @@
+import { menuIconSvg } from './menu-icons.js';
+
 export function createSidebarController({
   documentRef = document,
   windowRef = window,
@@ -169,7 +171,7 @@ export function createSidebarController({
       }
     }
 
-    function buildItem(item, container) {
+    function buildItem(item, container, level = 0) {
       const li = documentRef.createElement('li');
       li.className = 'urppp-nav-item';
       if (item.id) li.id = item.id;
@@ -182,9 +184,12 @@ export function createSidebarController({
       link.href = hasRealHref ? href : 'javascript:void(0)';
       if (item.target) link.setAttribute('target', item.target);
 
-      if (item.iconClass) {
+      // 一级菜单一定有图标；二级菜单只在站点原本就带图标时才画，避免缩进列表里满屏图标
+      if (level === 0 || item.iconClass) {
+        // 图标统一自绘 SVG：站点换字体图标、改类名都不再影响侧边栏视觉
         const icon = documentRef.createElement('i');
-        item.iconClass.split(' ').forEach((c) => { if (c) icon.classList.add(c); });
+        icon.className = 'urppp-nav-icon';
+        icon.innerHTML = menuIconSvg({ text: item.text, iconClass: item.iconClass, size: level === 0 ? 18 : 16 });
         link.appendChild(icon);
       }
 
@@ -220,7 +225,7 @@ export function createSidebarController({
       if (hasSub) {
         const sub = documentRef.createElement('ul');
         sub.className = 'urppp-nav-submenu';
-        item.children.forEach((child) => buildItem(child, sub));
+        item.children.forEach((child) => buildItem(child, sub, level + 1));
         li.appendChild(sub);
       }
 

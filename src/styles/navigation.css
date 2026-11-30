@@ -688,6 +688,22 @@
         flex-shrink: 0;
         transition: margin .25s ease;
       }
+      .urppp-nav-link > .urppp-nav-icon {
+        width: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 11px;
+        color: inherit;
+        flex-shrink: 0;
+        pointer-events: none;
+        transition: margin-right .25s ease;
+      }
+      .urppp-nav-link > .urppp-nav-icon svg { display: block; width: 18px; height: 18px; }
+      .urppp-nav-submenu .urppp-nav-link > .urppp-nav-icon { margin-right: 9px; }
+      .urppp-nav-submenu .urppp-nav-link > .urppp-nav-icon svg { width: 16px; height: 16px; }
+      .sidebar.menu-min .urppp-nav-link > .urppp-nav-icon,
+      body.menu-min .sidebar .urppp-nav-link > .urppp-nav-icon { margin-right: 0; }
       .urppp-nav-text {
         display: block;
         flex: 1;
