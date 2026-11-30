@@ -16,7 +16,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "esbuild": "0.28.1",
-    "jimp": "^1.6.1"
+    "jimp": "^2.2.0"
   },
   "engines": {
     "node": ">=22"
