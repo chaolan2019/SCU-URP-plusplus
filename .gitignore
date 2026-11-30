@@ -13,7 +13,7 @@ blob-report/
 Design/
 # 功能备忘/可复用片段：本地保留，不上传 GitHub
 list/
-# captcha OCR: 仅保留两个训练模型，其余（脚�?样本/文档）本地保留不上传
+# captcha OCR: 仅保留两个训练模型，其余（脚�?样本/文档）本地保留不上传
 ocr-training/*
 !ocr-training/model/
 ocr-training/model/*
@@ -24,10 +24,13 @@ ocr-training/model/*
 /docs/scu-urppp-logo-cli.svg
 /docs/scu-urppp-logo.svg
 
-# �̵��嵥׼��Ŀ¼(�����ֿ���, �������ֿ�)
-/store-prep/
+# 商店发布材料：.store-prep/repo/urpppp.plugin.js 作为构建产物入库（CI build:check 依赖）
+# 签名私钥与临时脚本不入库
+.store-prep/catalog.signing-key
+.store-prep/verify-catalog.mjs
+*.signing-key
 
-# �������ģ�黯������Ǩ�Ƶ��̵�ֿ�
+# �������ģ�黯������Ǩ�Ƶ��̵�ֿ�
 /urpppp.plugin.js
 
 *.plugin.js.map

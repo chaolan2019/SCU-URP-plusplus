@@ -9,6 +9,7 @@ import {
 import { createFeatureRuntime, defineFeature } from '../core/feature-runtime.js';
 import { escapeHtml } from '../core/html.js';
 import { compareVersions, parseUserscriptVersion } from '../core/version.js';
+import { normalizeSignaturePayload as normalizeEntry } from '../core/signature.js';
 import { sha256Bytes, ed25519Verify } from './pure-crypto.js';
 import { gmGet, gmSet, gmGetJson, gmSetJson } from '../core/gm.js';
 import { createApplySkinAttr } from '../styles/skins.js';
@@ -113,7 +114,7 @@ import { createNavbarController } from '../features/navigation/navbar.js';
   'use strict';
 
   // 与脚本头 @version 保持同步
-  const URPPP_VERSION = '2.0.9';
+  const URPPP_VERSION = '2.0.10';
 
   // @match 需要覆盖 SCU 子域名以兼容脚本运行环境，但主站美化严格限定在两个旧版 URP 入口。
   // 其他 SCU 站点在任何 DOM/CSS/viewport 副作用发生前退出，避免被误套用整套教务美化。
@@ -6356,15 +6357,6 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       if (g && g.crypto && g.crypto.subtle) return g.crypto.subtle;
     } catch (_) {}
     return null;
-  }
-  function normalizeEntry(obj) {
-    if (Array.isArray(obj)) return obj.map(normalizeEntry);
-    if (obj && typeof obj === 'object') {
-      const out = {};
-      for (const k of Object.keys(obj).filter((x) => x !== 'signature' && x !== '_srcPub').sort()) out[k] = normalizeEntry(obj[k]);
-      return out;
-    }
-    return obj;
   }
   function b64ToU8(s) {
     try {

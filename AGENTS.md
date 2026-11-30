@@ -7,10 +7,12 @@ README 面向用户，`src/README.md` 说明源码结构，本文件负责约束
 
 URP++ 是四川大学 URP 教务系统的 Tampermonkey 用户脚本项目，包含：
 
-- `urppp.user.js`：主脚本，负责 UI 美化、清爽模式、隐私显示和课表导出。
+- `urppp.user.js`：主脚本，负责 UI 美化、清爽模式、隐私显示、课表导出与插件宿主。
 - `urpppp.user.js`：可选辅助脚本，负责登录与评教自动化，具有更高的账号和误操作风险。
+- `.store-prep/repo/urpppp.plugin.js`：辅助插件的「商店插件形态」，与 `urpppp.user.js` 同源，不带 UserScript 元数据块；构建产物，随仓库提交（CI 的 build:check 依赖它）。
 - `src/`：唯一可编辑源码目录。
 - 根目录两个 `*.user.js`：由构建生成、需要提交的安装制品。
+- 商店仓库 `URP-plusplus-Repository`（独立 Git 仓库）：`catalog.json`、官方主题 CSS、辅助插件产物。主插件从这里拉取商店列表。
 
 主脚本更新地址直接指向远端 `main/urppp.user.js`。因此：
 
@@ -22,23 +24,35 @@ URP++ 是四川大学 URP 教务系统的 Tampermonkey 用户脚本项目，包�
 
 ```text
 src/
-├── assist/                    # 辅助脚本配置、存储、OCR 与工具
-├── core/                      # HTML 转义、版本比较等共享纯函数
-├── features/
-│   └── schedule-export/       # 课表导出解析、布局与 PDF 支撑模块
-├── metadata/                  # 用户脚本头部 metadata
-├── styles/                    # 构建时内联的可读 CSS
-└── userscripts/               # 浏览器入口与页面生命周期编排
-
-tests/                         # Node 内置测试运行器测试
-tools/build.mjs                # esbuild 单文件构建器
-.github/workflows/validate.yml # PR/main 校验
-.github/workflows/release.yml  # main 版本变更后创建 tag 与 GitHub Release
-urppp.user.js                  # 生成制品，禁止手改
-urpppp.user.js                 # 生成制品，禁止手改
+├── assist/                     # 辅助脚本：配置、存储、OCR、登录、评教、会话保持
+├── core/                       # 共享纯函数：转义、版本、颜色、HTTP、GM、签名归一化
+├── features/                   # 功能模块，可脱离页面单测
+│   ├── clean-mode/             # 清爽模式（数据、渲染、UI、控制器）
+│   ├── schedule-export/        # 课表导出（原生 PDF / ICS / JSON / 图片）
+│   ├── score-analysis/         # 成绩分析（图表、数据、渲染）
+│   ├── plugin-manager/         # 插件宿主：注册协议 + 数据/动作 API
+│   ├── interactive-calendar/   # 交互校历
+│   ├── navigation/             # 顶栏、侧栏、面包屑
+│   ├── settings/               # 设置面板、主题、隐私、JSON 设置
+│   ├── table-beautify/         # 表格、分页、通知卡片美化
+│   ├── dashboard/              # 仪表盘
+│   ├── plan-enhance/           # 培养方案增强
+│   ├── layer-guard/            # 浮层层级守卫
+│   ├── confirm-dialog/         # 确认框
+│   └── drawer-offset-sync/     # 抽屉偏移同步
+├── metadata/                   # 用户脚本头部 metadata
+├── styles/                     # 构建时内联的 CSS 与皮肤引擎
+└── userscripts/                # 浏览器入口与页面生命周期编排
+tools/
+├── build.mjs                   # esbuild 构建三份产物
+├── prepare-release.mjs         # 发布准备：版本同步、changelog 提升、重建、校验
+├── sign-catalog.mjs            # 商店 catalog Ed25519 签名
+└── verify-catalog.mjs          # 商店 catalog 签名校验（含运行时字段模拟）
+.store-prep/                    # 商店发布材料（本地暂存，不入库）
+tests/                          # Node 测试 + Playwright 浏览器回归
 ```
 
-当前模块化仍在进行中。`src/userscripts/urppp.entry.js` 和 `src/styles/internal.css` 体积较大；新功能应优先落在 `src/core/`、`src/features/` 或独立样式文件，避免继续扩大入口文件。
+模块化仍在进行中。`src/userscripts/urppp.entry.js`（约 1 万行）和 `src/styles/internal.css` 体积较大；新功能应优先落在 `src/core/`、`src/features/` 或独立样式文件，避免继续扩大入口文件。
 
 ## 3. 不可破坏的工程约束
 
@@ -51,11 +65,13 @@ urpppp.user.js                 # 生成制品，禁止手改
    - `README.md` 首屏版本
    - `CHANGELOG.md` 最新正式版本
    - 生成脚本的 `@version`
-3. 辅助脚本版本必须在 metadata、运行时常量、README 和生成制品中一致。
-4. `npm run build:check` 必须证明生成制品未过期。
-5. 生成制品保持单文件、可读、未混淆，并小于 Greasy Fork 的 2 MiB 限制。
-6. 不提交账号、密码、Cookie、教务响应数据、真实学号姓名、访问令牌或临时调试文件。
-7. 不删除或覆盖与当前任务无关的工作树改动。
+3. 辅助脚本版本必须在 metadata、运行时常量、README_.md 和生成制品中一致。
+4. `npm run build:check` 必须证明三份产物未过期：`urppp.user.js`、`urpppp.user.js`、`.store-prep/repo/urpppp.plugin.js`。
+5. 生成制品保持单文件、无字符串加密、无动态 eval 加载，并小于 Greasy Fork 的 2 MiB 限制。构建使用 esbuild 压缩（移除空白、缩短标识符），不保证源码可读性；许可证与文件头 banner 保留。
+6. 商店相关的签名实现只有一份：`src/core/signature.js`。主插件与 `tools/sign-catalog.mjs` 必须共用，不得各自维护归一化逻辑。
+7. `.store-prep/repo/urpppp.plugin.js` 与商店仓库 `plugins/urpppp.plugin.js` 必须逐字节一致；发布辅助插件时同步更新两处。
+8. 不提交账号、密码、Cookie、教务响应数据、真实学号姓名、访问令牌、签名私钥或临时调试文件。
+9. 不删除或覆盖与当前任务无关的工作树改动。
 
 ## 4. 分支模型
 
@@ -65,13 +81,15 @@ urpppp.user.js                 # 生成制品，禁止手改
 - `feat/<topic>`：向后兼容的新功能。
 - `fix/<topic>`：缺陷修复。
 - `refactor/<topic>`：不改变用户行为的结构调整。
+- `chore/<topic>`：工程、依赖、CI、仓库卫生。
+- `docs/<topic>`：文档补充与重排。
 - `experiment/<topic>`：长期验证，不直接发布。
 - `release/vX.Y.Z`：整合多个已经验证的改动。
 - `hotfix/vX.Y.Z`：线上严重缺陷的最小修复。
 
 ### 4.2 开始开发
 
-```powershell
+```bash
 git switch main
 git fetch origin
 git pull --ff-only
@@ -106,6 +124,7 @@ release: v1.6.0
 - 涉及页面、主题和设备尺寸。
 - 正常路径、失败路径和恢复路径。
 - 是否触及账号、隐私、自动提交或外部服务。
+- 是否触及商店 catalog、签名或插件协议。
 - 如何判断功能已经完成。
 
 ### 5.2 实现原则
@@ -116,6 +135,7 @@ release: v1.6.0
 - 不依赖硬编码延时保证正确性；延时只能用于兼容站点异步渲染，并且必须有次数上限。
 - 所有用户输入、服务器文本和远端文本在进入 `innerHTML` 前必须转义。
 - 外部请求必须有超时、错误处理和明确的隐私说明。
+- 改动签名、catalog 字段或插件协议时，同步检查主插件、签名工具与商店仓库三处。
 
 ### 5.3 DOM 与生命周期规则
 
@@ -138,13 +158,16 @@ release: v1.6.0
 - 课程卡片样式不得改变课表单元格、表格几何或原生 PDF 捕获样式。
 - UI 修改至少检查简约白、深邃暗，以及本次涉及的全部界面风格。
 - 支持 `prefers-reduced-motion`，避免动画改变稳定布局尺寸。
+- 独立主题（flat / organic / brutal / neu）的样式由商店下发，主插件只保留 `brutal` 调色板变量接口；不要把商店主题样式重新内建回 `src/styles/`。
 
 ### 5.5 浮层、动画与验签约束（P3 实践沉淀）
 
 - **复用型浮窗（toast/confirm）的动画必须用 JS inline style 驱动**：`display/opacity/transform/transition/pointer-events` 全部写在元素上，配合 `requestAnimationFrame` 触发过渡；不要依赖 CSS class 的 transition/keyframes/WAAPI fill:forwards——复用实例时残留动画与类切换时序会互相覆盖（实测会二次不显示、被旧动画压在 opacity:0）。
 - 浮窗显示时必须同步 `pointer-events:auto`，隐藏时恢复 `none`；基础样式里带 `pointer-events:none` 的话，JS 只改 opacity 不改它会出现“看得见点不了”。
 - 浮窗宽度对齐设置面板：`position:fixed; left:18px; width:min(460px, calc(100vw - 36px)); right:auto`，不要 `left+right` 双约束横跨视口。
-- 教务系统是 http，页面内 `crypto.subtle` 不可用；涉及加解密/验签一律用纯 JS 实现（pure-crypto.js），并以 RFC 向量 + 签名 catalog 做双测。
+- 教务系统是 http，页面内 `crypto.subtle` 不可用；涉及加解密/验签一律用纯 JS 实现（`pure-crypto.js`），并以 RFC 向量 + 签名 catalog 做双测。
+- 商店签名输入只包含条目自身字段：`signature`、`_srcPub`、`_srcUrl` 三个传输期字段必须排除（`src/core/signature.js`）。漏掉任何一个都会让官方签名永远验不过，表现为所有主题/插件下载被拦截。
+- 官方 catalog 使用 Ed25519 签名，私钥存放在主仓库 `.store-prep/catalog.signing-key`（本地，不入库）；更换私钥必须重签全部条目并确认 `tools/verify-catalog.mjs` 通过。
 - GM 迁移逻辑判断“是否已下载/已存在”只认**值非空**，键残留空串不算存在，避免删除后刷新复活。
 - 清爽模式顶栏高度参与占位计算（桌面 60px / 移动端 52px）；全屏 fixed 弹窗 top 必须从顶栏下方开始，层级调高不代表可以忽略占位。
 
@@ -154,13 +177,13 @@ release: v1.6.0
 
 安装依赖：
 
-```powershell
+```bash
 npm ci
 ```
 
 开发中执行针对性测试；交付前必须执行：
 
-```powershell
+```bash
 npm run build
 npm run check
 npm run test:browser
@@ -168,18 +191,21 @@ git diff --check
 git status --short
 ```
 
-`npm run check` 当前覆盖：
+`npm run check` 当前等价于：
 
-- Node 单元与契约测试。
-- metadata、运行时版本和 package 一致性。
-- README 展示版本一致性。
-- 生成制品是否最新。
-- 两个用户脚本的 JavaScript 语法。
-- 制品大小、许可证和单文件约束。
+- `npm test`：Node 单元与契约测试（约 200 项，覆盖各 feature 模块、metadata 一致性、workflow 安全、签名归一化）。
+- `npm run build:check`：重新构建并逐字节核对三份产物是否最新。
+- `node --check urppp.user.js` 与 `node --check urpppp.user.js`：产物语法检查。
 
-`npm run test:browser` 使用 Playwright 和脱敏 fixture 验证 DOM、PJAX/观察器生命周期及 PDF 隔离恢复。`npm run test:visual` 覆盖六套课表皮肤、暗色桌面和移动端代表状态；快照必须人工审查。视觉快照具有操作系统和字体依赖，未生成并复跑固定 Ubuntu 基线前，不得把视觉任务作为 CI 像素门禁。详细 fixture 规则和 Linux 基线命令见 `tests/browser/README.md`。
+`npm run test:browser` 使用 Playwright 和脱敏 fixture 验证 DOM、PJAX/观察器生命周期、PDF 隔离恢复、清爽模式、成绩分析与移动端布局。`npm run test:visual` 覆盖六套课表皮肤、暗色桌面和移动端代表状态；快照必须人工审查。视觉快照具有操作系统和字体依赖，未生成并复跑固定 Ubuntu 基线前，不得把视觉任务作为 CI 像素门禁。详细 fixture 规则和 Linux 基线命令见 `tests/browser/README.md`。
 
 字符串契约测试只能防止结构被意外删除，不能替代真实 DOM 行为测试。新模块应优先测试输入输出、异常和边界条件。
+
+商店签名相关改动额外执行：
+
+```bash
+node tools/verify-catalog.mjs
+```
 
 ### 6.2 真实教务环境验收
 
@@ -201,6 +227,13 @@ PDF 专项检查：
 - 未安排课程、实验课等附加表格完整。
 - 成功、失败、取消、超时后均恢复页面。
 - 连续导出结果一致。
+
+商店专项检查：
+
+- 主题商店能拉到官方 catalog，卡片样式完整。
+- 已下载主题能正常切换、检查更新、卸载。
+- 官方主题下载不被签名校验拦截（`tools/verify-catalog.mjs` 通过是必要条件，不是充分条件）。
+- 自建源条目签名失败时被拦截，未签名源提示自担风险。
 
 辅助脚本专项检查：
 
@@ -230,21 +263,21 @@ PDF 专项检查：
 1. 确定 `X.Y.Z`，并确认 `CHANGELOG.md` 的 `[Unreleased]` 已包含本次用户可感知变化。
 2. 执行发布准备工具：
 
-```powershell
+```bash
 npm run release:prepare -- X.Y.Z
 ```
 
 如果本次包含辅助插件的用户可见改动，同时指定其独立版本：
 
-```powershell
+```bash
 npm run release:prepare -- X.Y.Z --assist A.B.C
 ```
 
-该工具会校验版本递增、把 `[Unreleased]` 提升为带日期的正式版本、同步 package/lockfile/metadata/运行时常量/README、重新构建两个用户脚本并执行 `npm run check`。传入 `--assist` 时同步辅助插件版本。任一步失败时会恢复全部被修改文件。
+该工具会校验版本递增、把 `[Unreleased]` 提升为带日期的正式版本、同步 package/lockfile/metadata/运行时常量/README、重新构建三份产物并执行 `npm run check`。传入 `--assist` 时同步辅助插件版本。任一步失败时会恢复全部被修改文件。
 
 3. 再执行：
 
-```powershell
+```bash
 git diff --check
 git status --short
 ```
@@ -253,7 +286,7 @@ git status --short
 5. 在真实教务环境完成最终验收。
 6. 提交：
 
-```powershell
+```bash
 git commit -m "release: vX.Y.Z"
 ```
 
@@ -265,7 +298,15 @@ git commit -m "release: vX.Y.Z"
 - 推送到 `main` 后，`.github/workflows/release.yml` 会读取主脚本 `@version`、运行检查、创建 `vX.Y.Z` tag 和 GitHub Release，并上传两个用户脚本。
 - 若同名 tag 已存在，自动流程默认跳过，防止覆盖不可变版本。
 
-### 8.3 发布后确认
+### 8.3 商店与签名发布顺序
+
+商店仓库的 catalog 签名与主插件的验签逻辑存在版本耦合：
+
+- 修改验签归一化（`src/core/signature.js`）属于主插件行为变化，必须先发布主插件，再让商店 catalog 依赖新逻辑。
+- 给官方 catalog 首次签名或更换私钥后，旧版本主插件可能因归一化差异拒绝安装；发布前确认当前线上主插件版本能通过 `tools/verify-catalog.mjs` 的等价逻辑。
+- 商店仓库的改动独立提交、独立推送，不与主仓库发版混在同一个 PR。
+
+### 8.4 发布后确认
 
 按顺序核对：
 
@@ -276,6 +317,7 @@ git commit -m "release: vX.Y.Z"
 5. `vX.Y.Z` tag 指向发布提交。
 6. GitHub Release 正文和附件正确。
 7. Tampermonkey 更新检测能识别新版本。
+8. 商店仓库 `catalog.json` 签名有效，主插件商店能正常拉取与安装。
 
 完成后删除已合并开发分支。不要删除未合并实验分支或他人的工作。
 
@@ -297,6 +339,7 @@ git commit -m "release: vX.Y.Z"
 - 自定义 OCR 服务属于用户主动配置的外部服务，必须明确发送内容、超时和失败行为。
 - 任何自动提交功能都要假设操作不可撤销，默认值必须保守。
 - 更新检查只信任仓库配置的 HTTPS 地址，并对远端文本做解析和转义。
+- 商店 catalog 签名私钥（`.store-prep/catalog.signing-key`）只保存在本地，不提交、不写入脚本、不通过聊天传输。
 - 不引入来源不明的构建依赖；升级依赖后执行 `npm audit` 和完整构建检查。
 
 ## 11. 仓库卫生
@@ -304,6 +347,8 @@ git commit -m "release: vX.Y.Z"
 - `node_modules/`、临时文件、个人分析文档和未采用设计稿不得提交。
 - 用户截图若包含姓名、学号、课程或 Cookie，提交前必须脱敏。
 - 生成制品必须提交；构建缓存和中间文件不得提交。
+- `.store-prep/` 是商店发布材料暂存区：`repo/urpppp.plugin.js` 作为构建产物入库；签名私钥（`catalog.signing-key`）与临时脚本不入库。
+- `scripts/` 下是历史一次性迁移脚本（部分仍带 Windows 路径），保留作参考，不作为常规构建入口。
 - `AGENTS.md`、工作流、测试和发布工具属于工程基础设施，应随规则变化同步维护。
 - 对未跟踪文件先确认归属，禁止因为“清理工作树”而直接删除。
 
@@ -315,7 +360,8 @@ git commit -m "release: vX.Y.Z"
 - 正常、异常和恢复路径均处理。
 - 新逻辑有与风险匹配的测试。
 - `npm run check` 通过。
-- 生成用户脚本与源码一致。
+- 生成用户脚本与源码一致（三份产物）。
+- 涉及商店的改动：`node tools/verify-catalog.mjs` 通过，catalog 签名与主插件归一化一致。
 - 真实教务环境完成必要回归。
 - 没有新增敏感信息、无限观察器或永久全局污染。
 - changelog 已记录用户可感知变化。

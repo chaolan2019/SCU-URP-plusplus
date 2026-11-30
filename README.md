@@ -11,7 +11,7 @@
     <a href="https://github.com/chaolan2019/SCU-URP-plusplus/commits/main"><img src="https://img.shields.io/github/last-commit/chaolan2019/SCU-URP-plusplus?style=flat-square&amp;logo=github&amp;label=Last%20commit" alt="Last Commit"></a>
   </p>
 
-  <p><strong>主脚本 v2.0.9</strong> · 辅助插件 v1.5.4</p>
+  <p><strong>主脚本 v2.0.10</strong> · 辅助插件 v1.5.4</p>
   <p>作者：<code>Chao_Lan, Hanako</code></p>
 
   <p><strong>目录</strong></p>
@@ -288,7 +288,7 @@ npm run build
 npm run build:check
 ```
 
-`npm run build:check` 会重新构建并逐字节核对根目录产物，防止源码与发布文件不同步。正式输出不压缩、不混淆，并保留函数名和许可证声明。
+`npm run build:check` 会重新构建并逐字节核对根目录产物，防止源码与发布文件不同步。产物经 esbuild 压缩为单文件（移除空白、缩短标识符），不含字符串加密或动态加载；文件头 banner 与许可证声明保留。
 
 常见调试入口：`window.__urpppCleanMode`、`window.urppp`、`window.__urppppAssist`。
 
