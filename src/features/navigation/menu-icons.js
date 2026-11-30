@@ -8,7 +8,7 @@
  * 所以匹配顺序是：文案关键词 → 站点图标类名 → 兜底图标。
  */
 
-const SVG_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+const SVG_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
 
 const ICONS = {
   home: '<path d="M4 10.8 12 4l8 6.8"/><path d="M6.5 9.8V20h11V9.8"/><path d="M10 20v-5.5h4V20"/>',
@@ -116,9 +116,9 @@ export function resolveMenuIconKey(text, iconClass) {
   return 'more';
 }
 
-/** 生成图标 SVG；size 为 CSS 像素边长 */
-export function menuIconSvg({ text, iconClass, size = 18 } = {}) {
+/** 生成图标 SVG；size 为 CSS 像素边长，strokeWidth 默认略粗一档（菜单图标观感更重） */
+export function menuIconSvg({ text, iconClass, size = 18, strokeWidth = 1.9 } = {}) {
   const key = resolveMenuIconKey(text, iconClass);
   const body = ICONS[key] || ICONS.more;
-  return `<svg ${SVG_ATTRS} width="${size}" height="${size}" aria-hidden="true" focusable="false">${body}</svg>`;
+  return `<svg ${SVG_ATTRS} stroke-width="${strokeWidth}" width="${size}" height="${size}" aria-hidden="true" focusable="false">${body}</svg>`;
 }

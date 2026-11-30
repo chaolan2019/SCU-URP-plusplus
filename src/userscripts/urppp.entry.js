@@ -3393,7 +3393,7 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
         const holder = document.createElement('i');
         holder.className = 'urppp-app-tile-icon';
         holder.setAttribute('aria-hidden', 'true');
-        holder.innerHTML = menuIconSvg({ text: label, size: 26 });
+        holder.innerHTML = menuIconSvg({ text: label, size: 26, strokeWidth: 1.7 });
         if (existing) {
           existing.replaceWith(holder);
         } else {
@@ -5238,7 +5238,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         if (!icon) return;
         const holder = document.createElement('i');
         holder.className = 'urppp-nav-icon';
-        holder.innerHTML = menuIconSvg({ text: label, size: 14 });
+        holder.innerHTML = menuIconSvg({ text: label, size: 16 });
         icon.replaceWith(holder);
       };
 
@@ -5250,7 +5250,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         if (!source && fallback) {
           link.href = fallback.href;
           if (fallback.onclick) link.setAttribute('onclick', fallback.onclick);
-          link.innerHTML = '<i class="urppp-nav-icon" aria-hidden="true">' + menuIconSvg({ text: fallback.label, size: 14 }) + '</i><span>' + fallback.label + '</span>';
+          link.innerHTML = '<i class="urppp-nav-icon" aria-hidden="true">' + menuIconSvg({ text: fallback.label, size: 16 }) + '</i><span>' + fallback.label + '</span>';
         } else if (source) {
           swapActionIcon(link, String(link.textContent || '').trim());
         }
@@ -5334,7 +5334,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
           const helpIcon = help.querySelector('i');
           const holder = document.createElement('i');
           holder.className = 'urppp-nav-icon';
-          holder.innerHTML = menuIconSvg({ text: '帮助', size: 16 });
+          holder.innerHTML = menuIconSvg({ text: '帮助', size: 17 });
           if (helpIcon) helpIcon.replaceWith(holder);
           else help.insertBefore(holder, help.firstChild);
         }
@@ -5347,7 +5347,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         searchButton.id = 'urppp-mobile-search-button';
         searchButton.className = 'urppp-mobile-tool-button';
         searchButton.setAttribute('aria-expanded', 'false');
-        searchButton.innerHTML = '<i class="urppp-nav-icon" aria-hidden="true">' + menuIconSvg({ text: '搜索', size: 16 }) + '</i><span>搜索</span>';
+        searchButton.innerHTML = '<i class="urppp-nav-icon" aria-hidden="true">' + menuIconSvg({ text: '搜索', size: 17 }) + '</i><span>搜索</span>';
         toolRow.appendChild(searchButton);
         quick.appendChild(toolRow);
 
@@ -5381,7 +5381,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
             const originalIconClass = originalIcon ? Array.from(originalIcon.classList).join(' ') : '';
             const icon = document.createElement('i');
             icon.className = 'urppp-quick-icon';
-            icon.innerHTML = menuIconSvg({ text: label, iconClass: originalIconClass, size: 16 });
+            icon.innerHTML = menuIconSvg({ text: label, iconClass: originalIconClass, size: 17 });
             if (originalIcon) originalIcon.replaceWith(icon);
             else clone.insertBefore(icon, clone.firstChild);
           }
@@ -10393,7 +10393,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       firstContentChar,
       getViewWeekNumber,
       ico,
-      serviceIcon: (text) => menuIconSvg({ text, size: 26 }),
+      serviceIcon: (text) => menuIconSvg({ text, size: 26, strokeWidth: 1.7 }),
       isCleanAnalysisDirect,
       occupancyKindClass,
       occupancyTypeLabel,

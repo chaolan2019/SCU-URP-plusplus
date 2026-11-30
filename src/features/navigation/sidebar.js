@@ -189,7 +189,7 @@ export function createSidebarController({
         // 图标统一自绘 SVG：站点换字体图标、改类名都不再影响侧边栏视觉
         const icon = documentRef.createElement('i');
         icon.className = 'urppp-nav-icon';
-        icon.innerHTML = menuIconSvg({ text: item.text, iconClass: item.iconClass, size: level === 0 ? 18 : 16 });
+        icon.innerHTML = menuIconSvg({ text: item.text, iconClass: item.iconClass, size: level === 0 ? 20 : 18 });
         link.appendChild(icon);
       }
 

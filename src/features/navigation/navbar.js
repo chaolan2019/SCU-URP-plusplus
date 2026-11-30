@@ -193,6 +193,20 @@ export function createNavbarController({
       const holder = documentRef.createElement('i');
       holder.className = 'urppp-navbar-icon';
       holder.setAttribute('aria-hidden', 'true');
+      holder.innerHTML = menuIconSvg({ text: label, iconClass: String(iconEl.className || ''), size: 17 });
+      iconEl.replaceWith(holder);
+    });
+
+    // 2.2 顶栏下拉菜单（用户菜单等）：同样换掉站点字体图标
+    aceNav.querySelectorAll('.dropdown-menu a').forEach((item) => {
+      if (item.querySelector('.urppp-nav-icon')) return;
+      const iconEl = item.querySelector('.ace-icon, .glyphicon, .fa');
+      if (!iconEl) return;
+      const label = String(item.textContent || '').trim();
+      if (!label) return;
+      const holder = documentRef.createElement('i');
+      holder.className = 'urppp-nav-icon urppp-dropdown-icon';
+      holder.setAttribute('aria-hidden', 'true');
       holder.innerHTML = menuIconSvg({ text: label, iconClass: String(iconEl.className || ''), size: 16 });
       iconEl.replaceWith(holder);
     });
@@ -245,7 +259,7 @@ export function createNavbarController({
         holder.className = 'urppp-navbar-icon';
         if (clicki.id) holder.id = clicki.id;
         holder.setAttribute('aria-hidden', 'true');
-        holder.innerHTML = menuIconSvg({ text: '搜索', size: 16 });
+        holder.innerHTML = menuIconSvg({ text: '搜索', size: 17 });
         clicki.replaceWith(holder);
       }
 
