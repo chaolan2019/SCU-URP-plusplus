@@ -478,3 +478,10 @@ html body #navbar #urppp-nav-clean,#urppp-nav-cal,html body #urppp-nav-theme #ur
       /* 成绩分析图表 hover 遮罩跟随主题 */
       #urppp-clean-root .urppp-sa-hover{cursor:pointer}
       #urppp-clean-root .urppp-sa-hover:hover{fill:color-mix(in srgb,var(--primary) 7%,transparent)}
+
+/* 自定义背景：清爽根层自己带一份图片，开合的 clip-path 揭示动画照旧作用于它 */
+html.urppp-custom-bg #urppp-clean-root{
+  background-color:var(--bg,#F4F6F9);
+  background-image:var(--urppp-bg-image)!important;
+  background-size:cover;background-position:center center;background-repeat:no-repeat;background-attachment:fixed;
+}

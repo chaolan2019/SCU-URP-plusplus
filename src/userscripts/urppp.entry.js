@@ -56,6 +56,7 @@ import {
 } from '../features/settings/privacy-model.js';
 import { createPrivacySettingsController } from '../features/settings/privacy-settings.js';
 import { createThemeSettingsController } from '../features/settings/theme-controller.js';
+import { BACKGROUND_KEY, applyBackground, createBackgroundController, normalizeBackground } from '../features/settings/background.js';
 import { syncThemeSettingsControls } from '../features/settings/theme-settings.js';
 import {
   isBusinessDataTable as classifyBusinessDataTable,
@@ -1482,6 +1483,24 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   }
   function isGlobalPreload() { try { return !!GM_getValue(PRELOAD_KEY, false); } catch (_) { return false; } }
   function setGlobalPreload(on) { gmSet(PRELOAD_KEY, !!on); return !!on; }
+
+  // ---- 自定义背景 ----
+  function readCustomBackground() {
+    try { return normalizeBackground(gmGetJson(BACKGROUND_KEY, null)); } catch (_) { return { kind: 'none', value: '' }; }
+  }
+  function applyCustomBackground(bg) {
+    try { return applyBackground(document, bg || readCustomBackground()); } catch (_) { return false; }
+  }
+  const backgroundController = createBackgroundController({
+    document,
+    read: readCustomBackground,
+    write: (bg) => gmSetJson(BACKGROUND_KEY, bg),
+    apply: (bg) => applyCustomBackground(bg),
+    onApplied: () => {
+      // 清爽模式开着时立即重绘，背景变量由样式表直接生效
+      try { if (window.__urpppCleanMode && window.__urpppCleanMode.refreshRender) window.__urpppCleanMode.refreshRender(); } catch (_) { /* ignore */ }
+    },
+  });
 
   function readJsonSetting(key, fallback) {
     try {
@@ -5781,6 +5800,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       modeAvailability,
     });
     if (fixedPalettes) renderBrutalPaletteCards(panel);
+    try { backgroundController.sync(panel); } catch (_) { /* ignore */ }
     try { syncPrivacySettingsUI(panel); } catch (_) {}
     try { syncScheduleJsonSettingsUI(panel); } catch (_) {}
 
@@ -6020,6 +6040,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
     panel.querySelector('#urppp-set-close').addEventListener('click', closeSettingsPanel);
     try { bindPrivacySettingsUI(panel); } catch (e) { console.warn('[URP++] privacy settings', e); }
+    try { backgroundController.bind(panel); } catch (e) { console.warn('[URP++] background settings', e); }
     try { bindScheduleJsonSettingsUI(panel); } catch (e) { console.warn('[URP++] JSON settings', e); }
     try { ensureAboutLogo(panel); } catch (_) {}
     const aboutLogo = panel.querySelector('#urppp-about-logo');
@@ -10550,6 +10571,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
   // 这里只补幂等项，然后立刻报到，让宿主的 layer-guard 尽早放行 iframe。
   function initEmbeddedRecommend() {
     try { applyTheme(getCurrent()); } catch (_) {}
+    try { applyCustomBackground(); } catch (_) {}
     try { applySkinAttr(); } catch (_) {}
     try { ensureMenuRecommendStyles(); } catch (_) {}
     try { document.body.classList.add('urppp-ready'); hideBootLoader(); } catch (_) {}
@@ -10574,6 +10596,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     }
     injectAllStoreThemeStyles();
     applyTheme(getCurrent());
+    try { applyCustomBackground(); } catch (_) { /* ignore */ }
 
     // 官方 4 主题卡片样式已脱离主插件内置，统一由 catalog cardCss 提供——初始化即异步拉取注入（设置页/商店皮肤卡可用）
     setTimeout(() => { try { fetchCatalogList().then((t) => ensureStoreCardStyles(t)); } catch (_) {} }, 0);

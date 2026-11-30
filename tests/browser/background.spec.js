@@ -1,0 +1,44 @@
+import { expect, test } from '@playwright/test';
+import { loadUrpFixture } from './support/urp-fixture.js';
+
+const BG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ec5ff"/><stop offset="1" stop-color="#f7b2d9"/></linearGradient></defs><rect width="800" height="500" fill="url(#g)"/></svg>'
+);
+
+async function applyBackgroundUrl(page) {
+  await page.evaluate(() => document.getElementById('urppp-nav-settings').click());
+  await page.waitForSelector('#urppp-settings-panel');
+  await page.fill('#urppp-bg-url', BG);
+  await page.click('#urppp-bg-apply-url');
+  await page.waitForTimeout(250);
+  await page.evaluate(() => document.getElementById('urppp-settings-mask')?.click());
+}
+
+test('自定义背景作用于页面与清爽模式根层', async ({ page }) => {
+  await loadUrpFixture(page, { fixture: 'home' });
+  await applyBackgroundUrl(page);
+
+  await expect(page.locator('html')).toHaveClass(/urppp-custom-bg/);
+  const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+  expect(bodyBg).toContain('url(');
+  // 内容容器让出底色，图片才透得出来
+  const pageBg = await page.evaluate(() => getComputedStyle(document.querySelector('.page-content')).backgroundColor);
+  expect(pageBg).toBe('rgba(0, 0, 0, 0)');
+
+  await page.evaluate(() => document.getElementById('urppp-nav-clean')?.click());
+  await page.waitForSelector('#urppp-clean-root.open', { timeout: 15000 });
+  const rootBg = await page.evaluate(() => getComputedStyle(document.getElementById('urppp-clean-root')).backgroundImage);
+  expect(rootBg).toContain('url(');
+});
+
+test('恢复纯色会移除背景类名与变量', async ({ page }) => {
+  await loadUrpFixture(page, { fixture: 'home' });
+  await applyBackgroundUrl(page);
+  await page.evaluate(() => document.getElementById('urppp-nav-settings').click());
+  await page.waitForSelector('#urppp-settings-panel');
+  await page.click('#urppp-bg-clear');
+  await page.waitForTimeout(200);
+  await expect(page.locator('html')).not.toHaveClass(/urppp-custom-bg/);
+  const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+  expect(bodyBg === 'none' || bodyBg === '').toBe(true);
+});
