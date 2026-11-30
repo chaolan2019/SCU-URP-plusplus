@@ -59,3 +59,13 @@ test('本地图片先经过选区对话框再应用', async ({ page }) => {
   await expect(page.locator('html')).toHaveClass(/urppp-custom-bg/);
   await expect(page.locator('#urppp-bg-hint')).toContainText('本地图片');
 });
+
+test('暗色主题下内容容器同样让出底色', async ({ page }) => {
+  await loadUrpFixture(page, { fixture: 'home', values: { urppp_theme_v3: 'dark' } });
+  await applyBackgroundUrl(page);
+  await expect(page.locator('html')).toHaveClass(/urppp-theme-dark/);
+  const pageBg = await page.evaluate(() => getComputedStyle(document.querySelector('.page-content')).backgroundColor);
+  expect(pageBg).toBe('rgba(0, 0, 0, 0)');
+  const mainBg = await page.evaluate(() => getComputedStyle(document.querySelector('.main-content')).backgroundColor);
+  expect(mainBg).toBe('rgba(0, 0, 0, 0)');
+});

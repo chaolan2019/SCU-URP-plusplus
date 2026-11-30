@@ -14,11 +14,16 @@
           var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))),
           var(--urppp-bg-image);
       }
-      html.urppp-custom-bg .main-container,
-      html.urppp-custom-bg .main-container::before,
-      html.urppp-custom-bg .main-content,
-      html.urppp-custom-bg .page-content {
+      /* 需要压过暗色主题里 html.urppp-theme-dark .page-content 这类同等特异性的规则，所以多带一层 body */
+      html.urppp-custom-bg body .main-container,
+      html.urppp-custom-bg body .main-container::before,
+      html.urppp-custom-bg body .main-content,
+      html.urppp-custom-bg body .page-content,
+      html.urppp-custom-bg body #page-content-template,
+      body.urppp-dark.urppp-custom-bg .page-content,
+      body.urppp-dark.urppp-custom-bg .main-content {
         background-color: transparent !important;
+        background-image: none !important;
       }
       a, a:link, a:visited { color: var(--primary) !important; }
       a:hover, a:focus { color: var(--primary-hover) !important; }
