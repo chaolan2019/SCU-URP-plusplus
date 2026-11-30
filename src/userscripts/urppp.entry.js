@@ -3380,22 +3380,31 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   }
 
   // 作息时间表：轻量美化（不改数据；标题提出为整行居中横幅）
-  // 可申请业务页：站点用 .btn-app 方块按钮，自带图标与整套美化风格不搭，按文案换成自绘 SVG
+  // 可申请业务按钮：站点用 .btn-app 方块（首页 dashboard 里也有一套），自带图标与整套美化风格不搭，按文案换成自绘 SVG
   function beautifyApplicationTiles(scope) {
     try {
-      if (!/\/student\/application/i.test(String(location.pathname || ''))) return;
       const root = scope && scope.querySelectorAll ? scope : document;
       root.querySelectorAll('.btn-app').forEach((tile) => {
         if (!tile || tile.dataset.urpppIcon === '1') return;
         const label = String(tile.textContent || '').replace(/\s+/g, ' ').trim();
         if (!label) return;
-        const existing = tile.querySelector(':scope > i, :scope > img, :scope > svg, :scope > .icon, :scope > [class*="iconfont"]');
+        // 图标可能是内联元素，也可能是背景图；两种都清掉，避免新旧叠在一起
+        const existing = tile.querySelector('i, img, svg');
         const holder = document.createElement('i');
         holder.className = 'urppp-app-tile-icon';
         holder.setAttribute('aria-hidden', 'true');
         holder.innerHTML = menuIconSvg({ text: label, size: 26 });
-        if (existing) existing.replaceWith(holder);
-        else tile.insertBefore(holder, tile.firstChild);
+        if (existing) {
+          existing.replaceWith(holder);
+        } else {
+          try {
+            const style = window.getComputedStyle(tile);
+            if (style && style.backgroundImage && style.backgroundImage !== 'none') {
+              tile.style.setProperty('background-image', 'none', 'important');
+            }
+          } catch (_) { /* ignore */ }
+          tile.insertBefore(holder, tile.firstChild);
+        }
         tile.dataset.urpppIcon = '1';
       });
     } catch (_) { /* ignore */ }
@@ -4931,6 +4940,9 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     const pageContent = document.querySelector('.page-content');
     const hasWidgets = pageContent && pageContent.querySelectorAll('.widget-box').length >= 4;
     if (hasWidgets) rebuildDashboard();
+    // 可申请业务方块：首页 dashboard 里的那批由 dashboard 渲染，要等它画完再换图标
+    beautifyApplicationTiles();
+    [300, 1200].forEach((delay) => setTimeout(beautifyApplicationTiles, delay));
 
     // 完全重构侧边栏为 Hanako 风格
     rebuildSidebarCompletely();

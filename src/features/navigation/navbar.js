@@ -185,6 +185,8 @@ export function createNavbarController({
       if (anchor.querySelector('.urppp-navbar-icon')) return;
       const iconEl = anchor.querySelector('.ace-icon, .glyphicon, .fa');
       if (!iconEl) return;
+      // 搜索区的图标由下方搜索逻辑单独处理，这里插手会出现两个放大镜叠在一起
+      if (iconEl.closest('#form-search, #intellegenceUDiv, #clickdiv')) return;
       // 下拉箭头不是菜单图标，保持原样
       if (/fa-angle-|fa-caret-/.test(iconEl.className)) return;
       const label = String(anchor.getAttribute('title') || anchor.textContent || '').trim();
@@ -235,10 +237,16 @@ export function createNavbarController({
         'z-index': '30',
       });
 
-      const clicki = documentRef.getElementById('clicki');
-      if (clicki) {
-        force(clicki, { color: 'var(--text-secondary)', 'margin-top': '0' });
-        if (!clicki.querySelector('svg')) clicki.innerHTML = menuIconSvg({ text: '搜索', size: 16 });
+      const clicki = documentRef.getElementById('clicki')
+        || documentRef.querySelector('#clickdiv > i, #clickdiv > .ace-icon, #clickdiv > svg');
+      if (clicki && !clicki.classList.contains('urppp-navbar-icon')) {
+        // 必须换掉整个元素：FA 图标是靠 <i> 的 ::before 画的，留在同一节点里会和自绘图标重叠
+        const holder = documentRef.createElement('i');
+        holder.className = 'urppp-navbar-icon';
+        if (clicki.id) holder.id = clicki.id;
+        holder.setAttribute('aria-hidden', 'true');
+        holder.innerHTML = menuIconSvg({ text: '搜索', size: 16 });
+        clicki.replaceWith(holder);
       }
 
       if (markBound(clickDiv, 'navbarClick')) {
@@ -311,8 +319,10 @@ export function createNavbarController({
         });
       }
 
-      const innerIcon = formSearch.querySelector('.input-icon > .ace-icon.fa-search');
-      if (innerIcon) innerIcon.style.display = 'none';
+      // 搜索框自带的内嵌图标一律隐藏：我们的放大镜只在按钮上出现一次
+      formSearch.querySelectorAll('.input-icon i, .input-icon svg, .input-icon img').forEach((icon) => {
+        icon.style.setProperty('display', 'none', 'important');
+      });
     }
 
     // 4. 用户项强制对齐
