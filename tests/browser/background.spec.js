@@ -19,7 +19,8 @@ test('自定义背景作用于页面与清爽模式根层', async ({ page }) => 
   await applyBackgroundUrl(page);
 
   await expect(page.locator('html')).toHaveClass(/urppp-custom-bg/);
-  const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+  // 图片与遮罩画在 body::before 上
+  const bodyBg = await page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage);
   expect(bodyBg).toContain('url(');
   // 内容容器让出底色，图片才透得出来
   const pageBg = await page.evaluate(() => getComputedStyle(document.querySelector('.page-content')).backgroundColor);
@@ -27,7 +28,7 @@ test('自定义背景作用于页面与清爽模式根层', async ({ page }) => 
 
   await page.evaluate(() => document.getElementById('urppp-nav-clean')?.click());
   await page.waitForSelector('#urppp-clean-root.open', { timeout: 15000 });
-  const rootBg = await page.evaluate(() => getComputedStyle(document.getElementById('urppp-clean-root')).backgroundImage);
+  const rootBg = await page.evaluate(() => getComputedStyle(document.getElementById('urppp-clean-root'), '::before').backgroundImage);
   expect(rootBg).toContain('url(');
 });
 
@@ -39,6 +40,22 @@ test('恢复纯色会移除背景类名与变量', async ({ page }) => {
   await page.click('#urppp-bg-clear');
   await page.waitForTimeout(200);
   await expect(page.locator('html')).not.toHaveClass(/urppp-custom-bg/);
-  const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+  const bodyBg = await page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage);
   expect(bodyBg === 'none' || bodyBg === '').toBe(true);
+});
+
+test('本地图片先经过选区对话框再应用', async ({ page }) => {
+  await loadUrpFixture(page, { fixture: 'home' });
+  await page.evaluate(() => document.getElementById('urppp-nav-settings').click());
+  await page.waitForSelector('#urppp-settings-panel');
+  await page.setInputFiles('#urppp-bg-file', process.cwd() + '/docs/icon.png');
+  await page.waitForSelector('#urppp-bg-crop.ready', { timeout: 15000 });
+
+  // 选区对话框默认全图；切到 4:3 后确认
+  await page.click('[data-aspect="4:3"]');
+  await page.click('.urppp-crop-ok');
+  await page.waitForTimeout(500);
+
+  await expect(page.locator('html')).toHaveClass(/urppp-custom-bg/);
+  await expect(page.locator('#urppp-bg-hint')).toContainText('本地图片');
 });

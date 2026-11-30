@@ -1,12 +1,18 @@
       /* 全局 */
       html, body { background: var(--bg) !important; color: var(--text) !important; }
-      /* 自定义背景：图片铺在 body 上，内容容器让出底色才看得见 */
-      html.urppp-custom-bg body {
-        background-image: var(--urppp-bg-image) !important;
-        background-size: cover !important;
-        background-position: center center !important;
-        background-repeat: no-repeat !important;
-        background-attachment: fixed !important;
+      /* 自定义背景：图片与遮罩都画在 body::before 上（z-index:-1），模糊才不会牵连内容 */
+      html.urppp-custom-bg body { background-color: transparent !important; background-image: none !important; }
+      html.urppp-custom-bg body::before {
+        content: ''; position: fixed; inset: -32px; z-index: -1; pointer-events: none;
+        background-image: var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))), var(--urppp-bg-image);
+        background-size: cover; background-position: center center; background-repeat: no-repeat;
+        filter: blur(var(--urppp-bg-blur, 0px));
+      }
+      html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark body::before {
+        background-image:
+          linear-gradient(rgba(0,0,0,.42), rgba(0,0,0,.42)),
+          var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))),
+          var(--urppp-bg-image);
       }
       html.urppp-custom-bg .main-container,
       html.urppp-custom-bg .main-container::before,

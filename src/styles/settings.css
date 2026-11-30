@@ -720,3 +720,54 @@ html.urppp-theme-dark #urppp-settings-panel .urppp-skin-card[data-skin="apple"] 
 }
 #urppp-settings-panel .urppp-bg-input:focus{outline:none;border-color:var(--primary,#4a7bfa)}
 #urppp-settings-panel .urppp-bg-status{min-height:16px;color:var(--primary,#4a7bfa)}
+#urppp-settings-panel .urppp-bg-file{display:none!important}
+#urppp-settings-panel .urppp-bg-effect{display:grid;gap:8px;margin-top:12px}
+#urppp-settings-panel .urppp-bg-effect-row{display:flex;align-items:center;gap:10px}
+#urppp-settings-panel .urppp-bg-effect-row .urppp-bg-toggle{
+  width:auto!important;flex:0 0 auto!important;margin-top:0!important;min-width:104px!important;
+}
+#urppp-settings-panel .urppp-bg-effect > .urppp-bg-toggle{margin-top:0!important}
+#urppp-settings-panel .urppp-bg-range{flex:1;min-width:0;accent-color:var(--primary,#4a7bfa)}
+#urppp-settings-panel .urppp-bg-range:disabled{opacity:.45}
+#urppp-settings-panel .urppp-bg-color{
+  width:34px;height:28px;padding:0;border:1px solid var(--border,#e5e5ea);border-radius:8px;
+  background:transparent;cursor:pointer;flex:0 0 auto;
+}
+#urppp-settings-panel .urppp-bg-color:disabled{opacity:.45;cursor:default}
+#urppp-settings-panel .urppp-bg-color::-webkit-color-swatch-wrapper{padding:0}
+#urppp-settings-panel .urppp-bg-color::-webkit-color-swatch{border:none;border-radius:6px}
+#urppp-settings-panel .urppp-bg-val{flex:0 0 auto;min-width:34px;text-align:right;font-size:12px;color:var(--text-secondary,#6e6e73);font-variant-numeric:tabular-nums}
+
+/* 本地背景图选区对话框 */
+#urppp-bg-crop.urppp-crop-mask{
+  position:fixed;inset:0;z-index:13100;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,12,18,.55);backdrop-filter:blur(2px);opacity:0;transition:opacity .16s ease;
+}
+#urppp-bg-crop.ready{opacity:1}
+.urppp-crop-dialog{
+  width:min(900px,94vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--surface,#fff);color:var(--text,#16181d);
+  border:1px solid var(--border,#e5e5ea);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.28);
+}
+.urppp-crop-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border,#e5e5ea);font-size:14px;font-weight:600}
+.urppp-crop-close{width:28px;height:28px;border-radius:8px;border:none;background:transparent;color:var(--text-secondary,#6e6e73);font-size:18px;line-height:1;cursor:pointer}
+.urppp-crop-close:hover{background:var(--input-bg,#f5f5f7)}
+.urppp-crop-stage{flex:1;min-height:220px;display:flex;align-items:center;justify-content:center;padding:14px;background:var(--input-bg,#f5f5f7);overflow:hidden}
+.urppp-crop-frame{position:relative;display:inline-block;line-height:0}
+.urppp-crop-frame img{max-width:100%;max-height:min(58vh,520px);display:block;user-select:none;-webkit-user-drag:none}
+.urppp-crop-box{
+  position:absolute;left:0;top:0;border:2px solid #fff;cursor:move;touch-action:none;
+  box-shadow:0 0 0 9999px rgba(0,0,0,.42);
+}
+.urppp-crop-box i{position:absolute;width:12px;height:12px;background:#fff;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.urppp-crop-box i[data-handle="nw"]{left:-7px;top:-7px;cursor:nwse-resize}
+.urppp-crop-box i[data-handle="ne"]{right:-7px;top:-7px;cursor:nesw-resize}
+.urppp-crop-box i[data-handle="sw"]{left:-7px;bottom:-7px;cursor:nesw-resize}
+.urppp-crop-box i[data-handle="se"]{right:-7px;bottom:-7px;cursor:nwse-resize}
+.urppp-crop-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--border,#e5e5ea);flex-wrap:wrap}
+.urppp-crop-aspects{display:flex;gap:6px;flex-wrap:wrap}
+.urppp-crop-aspects button{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--border,#e5e5ea);background:var(--input-bg,#f5f5f7);color:var(--text,#16181d);font-size:12px;cursor:pointer}
+.urppp-crop-aspects button.ac{background:var(--primary,#4a7bfa);border-color:var(--primary,#4a7bfa);color:#fff}
+.urppp-crop-actions{display:flex;gap:8px}
+.urppp-crop-cancel,.urppp-crop-ok{height:32px;padding:0 14px;border-radius:10px;border:1px solid var(--border,#e5e5ea);background:var(--input-bg,#f5f5f7);color:var(--text,#16181d);font-size:13px;cursor:pointer}
+.urppp-crop-ok{background:var(--primary,#4a7bfa);border-color:var(--primary,#4a7bfa);color:#fff;font-weight:600}

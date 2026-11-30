@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  backgroundBlurValue,
   backgroundCssValue,
+  backgroundMaskValue,
   normalizeBackground,
   normalizeBackgroundUrl,
 } from '../src/features/settings/background.js';
@@ -22,16 +24,37 @@ test('normalizeBackgroundUrl rejects scripts and junk', () => {
 });
 
 test('normalizeBackground keeps only usable shapes', () => {
-  assert.deepEqual(normalizeBackground(null), { kind: 'none', value: '' });
-  assert.deepEqual(normalizeBackground({ kind: 'local', value: 'https://a.com/b.jpg' }), { kind: 'none', value: '' });
-  assert.deepEqual(normalizeBackground({ kind: 'local', value: 'data:image/webp;base64,AAA' }), { kind: 'local', value: 'data:image/webp;base64,AAA' });
-  assert.deepEqual(normalizeBackground({ kind: 'url', value: 'a.com/b.jpg' }), { kind: 'url', value: 'https://a.com/b.jpg' });
+  assert.equal(normalizeBackground(null).kind, 'none');
+  assert.equal(normalizeBackground({ kind: 'local', value: 'https://a.com/b.jpg' }).kind, 'none');
+  assert.equal(normalizeBackground({ kind: 'local', value: 'data:image/webp;base64,AAA' }).kind, 'local');
+  assert.equal(normalizeBackground({ kind: 'url', value: 'a.com/b.jpg' }).value, 'https://a.com/b.jpg');
   // 字符串形态（旧存储或手写配置）
-  assert.deepEqual(normalizeBackground('{"kind":"url","value":"https://a.com/b.jpg"}'), { kind: 'url', value: 'https://a.com/b.jpg' });
+  assert.equal(normalizeBackground('{"kind":"url","value":"https://a.com/b.jpg"}').kind, 'url');
+});
+
+test('normalizeBackground clamps effect options', () => {
+  const bg = normalizeBackground({ kind: 'url', value: 'https://a.com/b.jpg', blur: 999, maskOpacity: 5, maskColor: 'red' });
+  assert.equal(bg.blur, 24);
+  assert.equal(bg.maskOpacity, 0.85);
+  assert.equal(bg.maskColor, '#000000');
+  const defaults = normalizeBackground({ kind: 'url', value: 'https://a.com/b.jpg' });
+  assert.equal(defaults.blurEnabled, false);
+  assert.equal(defaults.maskEnabled, false);
+  assert.equal(defaults.darkBoost, false);
 });
 
 test('backgroundCssValue quotes the url and escapes quotes', () => {
   assert.equal(backgroundCssValue({ kind: 'none', value: '' }), 'none');
   assert.equal(backgroundCssValue({ kind: 'url', value: 'https://a.com/b.jpg' }), 'url("https://a.com/b.jpg")');
   assert.equal(backgroundCssValue({ kind: 'url', value: 'https://a.com/"x".jpg' }), 'url("https://a.com/\\"x\\".jpg")');
+});
+
+test('mask and blur values follow the toggles', () => {
+  const off = normalizeBackground({ kind: 'url', value: 'https://a.com/b.jpg', maskEnabled: false, maskOpacity: 0.4 });
+  assert.match(backgroundMaskValue(off), /rgba\(0,0,0,0\)/);
+  assert.equal(backgroundBlurValue(off), '0px');
+
+  const on = normalizeBackground({ kind: 'url', value: 'https://a.com/b.jpg', maskEnabled: true, maskColor: '#112233', maskOpacity: 0.4, blurEnabled: true, blur: 8 });
+  assert.match(backgroundMaskValue(on), /rgba\(17,34,51,0.4\)/);
+  assert.equal(backgroundBlurValue(on), '8px');
 });
