@@ -407,8 +407,20 @@ git commit -m "release: vX.Y.Z"
 
 ### 13.3 节奏
 
-- 每个任务独立分支、独立提交，验证通过后合并 `main` 并推送，不积压多个未合并分支。
+- 每个任务独立分支、独立提交，改动 `src/` 的走 PR，验证通过后合并 `main`，不积压多个未合并分支。
 - 主插件行为变化才升版本：PATCH 修缺陷，MINOR 加功能，MAJOR 破坏兼容。版本只通过 `npm run release:prepare -- X.Y.Z` 修改。
 - 只改文档、注释、测试、CI、依赖且不影响脚本产物的改动，不升版本、不发版。
 - 商店仓库内容变化独立提交、独立推送，不等主插件发版；但涉及验签、插件协议时，先发主插件，再更新商店。
 - 发布后核对：CI 绿、tag 指向发布提交、raw 版本正确、商店 catalog 签名有效。
+
+### 13.4 PR 流程（仅主仓库）
+
+`main` 已开启分支保护：必需检查为 `validate`，禁止强推与删除分支，`enforce_admins` 关闭（仓库管理员可绕过）。
+
+- 走 PR 的改动：`feat/`、`fix/`、`refactor/`，以及任何触碰 `src/` 或产物的提交。
+- 直推 `main` 的改动：只动文档、注释、CI、依赖的 `chore/` `docs/`，以及发布提交。
+- 发布提交（`release: vX.Y.Z`）不经过 PR：版本号与产物必须原子提交，绕开 CI 才不会出现「版本已 bump、CI 才发现产物过期」的卡死状态。
+- 标准步骤：`git push -u origin <branch>` → `gh pr create --fill` → 等 `validate` 变绿 → 合并方式选 **Create a merge commit**（与现有历史一致）→ 删除远端分支 → 本地切回 `main` 并 `git pull --ff-only`。
+- PR 标题用 Conventional Commit 风格；描述写清用户可见变化、验证方式、风险与回滚点。
+- 产物文件（`urppp.user.js` / `urpppp.user.js` / `.store-prep/repo/urpppp.plugin.js`）在 PR 里是压缩后的整块 diff，审阅只看 `Files changed` 中的 `src/`、`tests/`、`tools/`。
+- PR 只用于主仓库。商店仓库没有 CI，直接提交 `main`。

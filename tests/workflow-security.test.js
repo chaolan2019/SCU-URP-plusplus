@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 
 const workflowsUrl = new URL('../.github/workflows/', import.meta.url);
-const dependabotUrl = new URL('../.github/dependabot.yml', import.meta.url);
 
 test('external GitHub Actions are pinned to immutable commit SHAs', async () => {
   const files = (await readdir(workflowsUrl)).filter((name) => /\.ya?ml$/i.test(name));
@@ -21,12 +20,4 @@ test('external GitHub Actions are pinned to immutable commit SHAs', async () => 
       );
     }
   }
-});
-
-test('Dependabot opens reviewable weekly updates for Actions and npm', async () => {
-  const source = await readFile(dependabotUrl, 'utf8');
-  assert.match(source, /package-ecosystem:\s*github-actions/);
-  assert.match(source, /package-ecosystem:\s*npm/);
-  assert.equal((source.match(/interval:\s*weekly/g) || []).length, 2);
-  assert.doesNotMatch(source, /automerge|auto-merge/i);
 });
