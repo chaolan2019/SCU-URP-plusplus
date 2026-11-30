@@ -9,6 +9,7 @@ import {
 import { createFeatureRuntime, defineFeature } from '../core/feature-runtime.js';
 import { escapeHtml } from '../core/html.js';
 import { compareVersions, parseUserscriptVersion } from '../core/version.js';
+import { advanceWeek, mondayOf, toIsoDate, weekFromTermStart } from '../core/term-week.js';
 import { normalizeSignaturePayload as normalizeEntry } from '../core/signature.js';
 import { sha256Bytes, ed25519Verify } from './pure-crypto.js';
 import { gmGet, gmSet, gmGetJson, gmSetJson } from '../core/gm.js';
@@ -98,7 +99,7 @@ import { parseApplicationJson } from '../features/clean-mode/applications.js';
 import { createCleanModeRenderer } from '../features/clean-mode/render.js';
 import { createCleanModeUI } from '../features/clean-mode/ui.js';
 import { createCleanModeController } from '../features/clean-mode/controller.js';
-import { ensureCalendarData } from '../features/interactive-calendar/index.js';
+import { CAL_TERMS, calActiveTerm, ensureCalendarData } from '../features/interactive-calendar/index.js';
 import { createDashboardController } from '../features/dashboard/dashboard.js';
 import { createScoreAnalysisController } from '../features/score-analysis/controller.js';
 import { createScoreAnalysisData } from '../features/score-analysis/data.js';
@@ -8397,6 +8398,17 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
 
   function deriveCurrentSemesterMonday(planCode) {
+    // 优先校历：学期起点是官方静态数据，不受顶栏文案与周次选择器影响
+    const calInfo = calendarTermInfo();
+    if (calInfo.start && calInfo.week >= 1) {
+      const startYear = Number(String(calInfo.start).slice(0, 4)) || 0;
+      const range = calInfo.termId === 'autumn' ? startYear + '-' + (startYear + 1) : (startYear - 1) + '-' + startYear;
+      const termNo = calInfo.termId === 'autumn' ? '1' : '2';
+      if (startYear && (!planCode || String(planCode).startsWith(range + '-' + termNo))) {
+        const monday = toIsoDate(mondayOf(calInfo.start));
+        if (monday) return monday;
+      }
+    }
     const text = (Array.from(document.querySelectorAll('.span_bbzx')).map((el) => el.textContent || '').join(' ') + ' ' + (document.querySelector('#navbar')?.textContent || '')).replace(/\s+/g, ' ');
     const match = text.match(/(\d{4})-(\d{4})\s*(春|秋).*?第\s*(\d{1,2})\s*周/);
     if (!match) return '';
@@ -8999,22 +9011,75 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   // 课表真实数据在 JSON callback，index 页只是壳
   const TERM_WEEK_KEY = 'urppp_term_week_v1';
-  function rememberTermWeek(n) {
+
+  /** 校历推算的教学周与学期起点（与校历时间线同源；校历数据未加载时 week 为 0） */
+  function calendarTermInfo() {
+    try {
+      const termId = calActiveTerm();
+      const term = termId ? CAL_TERMS[termId] : null;
+      if (!term || !term.start) return { termId: '', start: '', weeks: 0, week: 0 };
+      const weeks = Number(term.weeks) || 0;
+      const raw = weekFromTermStart(term.start, calTodayStr());
+      const week = raw >= 1 ? (weeks >= 1 ? Math.min(raw, weeks) : raw) : 0;
+      return { termId, start: term.start, weeks, week };
+    } catch (_) {
+      return { termId: '', start: '', weeks: 0, week: 0 };
+    }
+  }
+
+  function rememberTermWeek(n, source) {
     const w = Number(n) || 0;
     if (w < 1 || w > 30) return 0;
     state._termWeek = w;
     state._termWeekResolved = true;
-    try { GM_setValue(TERM_WEEK_KEY, w); } catch (_) {}
+    state._termWeekSource = source || 'site';
+    try {
+      // 一并记录观测日期与学期起点：下次读缓存时按经过的周数自推进，学期换了直接作废
+      GM_setValue(TERM_WEEK_KEY, JSON.stringify({ w, d: calTodayStr(), s: calendarTermInfo().start || '' }));
+    } catch (_) {}
     return w;
   }
+
+  /** 站点读数（接口字段可信，DOM 文案可能来自周次选择器）与校历冲突时的取舍 */
+  function observeTermWeek(n, authoritative) {
+    const w = Number(n) || 0;
+    if (!(w >= 1 && w <= 30)) return state._termWeek || 0;
+    const calInfo = calendarTermInfo();
+    if (calInfo.week >= 1 && calInfo.week !== w) {
+      try {
+        console.info('[URP++] 教学周不一致：校历第' + calInfo.week + '周，站点第' + w + '周，采用' + (authoritative ? '站点' : '校历'));
+      } catch (_) {}
+      return authoritative ? rememberTermWeek(w, 'site-api') : rememberTermWeek(calInfo.week, 'calendar');
+    }
+    return rememberTermWeek(w, authoritative ? 'site-api' : 'site');
+  }
+
   function readRememberedTermWeek() {
     if (state && state._termWeek >= 1) {
-      state._termWeekResolved = true;
+      if (state._termWeekSource !== 'cache-legacy') state._termWeekResolved = true;
       return state._termWeek;
     }
     try {
-      const w = Number(GM_getValue(TERM_WEEK_KEY, 0)) || 0;
-      if (w >= 1 && w <= 30) return rememberTermWeek(w);
+      const raw = GM_getValue(TERM_WEEK_KEY, '');
+      const info = calendarTermInfo();
+      if (typeof raw === 'number') {
+        // 旧版只存数字、没有观测日期，无法自推进：只当兜底，不锁定为已解析
+        const legacy = Number(raw) || 0;
+        if (legacy >= 1 && legacy <= 30) {
+          state._termWeek = legacy;
+          state._termWeekSource = 'cache-legacy';
+          return legacy;
+        }
+        return 0;
+      }
+      const doc = raw ? JSON.parse(String(raw)) : null;
+      let cached = Number(doc && doc.w) || 0;
+      const observed = String((doc && doc.d) || '');
+      const termStart = String((doc && doc.s) || '');
+      // 学期换了（校历起点不同）：旧周次作废，避免上学期末的周次带到新学期
+      if (cached >= 1 && termStart && info.start && termStart !== info.start) cached = 0;
+      const w = cached >= 1 ? Math.min(30, advanceWeek(cached, observed, calTodayStr())) : 0;
+      if (w >= 1) return rememberTermWeek(w, 'cache');
     } catch (_) {}
     return 0;
   }
@@ -9039,10 +9104,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     return 0;
   }
 
-  function getCurrentWeekNumber() {
-    if (state._termWeekResolved && state._termWeek >= 1 && state._termWeek <= 30) {
-      return state._termWeek;
-    }
+  /** 站点顶栏/页头/正文里的教学周文本（读不到返回 0，不写缓存） */
+  function scanSiteTermWeek() {
     try {
       // 1) 顶栏/页头：同时扫 text + HTML（小屏时 text 可能被折叠，HTML 仍在）
       const headNodes = [
@@ -9061,21 +9124,30 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         const node = headNodes[i];
         const n = extractTermWeekFromText(node.innerText || node.textContent || '')
           || extractTermWeekFromText(node.innerHTML || '');
-        if (n) return rememberTermWeek(n);
+        if (n) return n;
       }
       // 2) 全页 HTML（比 innerText 更稳，小屏折叠文字也能扫到）
       const html = (document.documentElement && document.documentElement.innerHTML) || '';
       const nHtml = extractTermWeekFromText(html);
-      if (nHtml) return rememberTermWeek(nHtml);
+      if (nHtml) return nHtml;
       // 3) 正文（带上下文）
       const body = (document.body && document.body.innerText) || '';
-      const n2 = extractTermWeekFromText(body);
-      if (n2) return rememberTermWeek(n2);
-      // 4) 持久化缓存（跨桌面/小屏）
-      const cached = readRememberedTermWeek();
-      if (cached) return cached;
-    } catch (_) {}
-    return 0;
+      return extractTermWeekFromText(body) || 0;
+    } catch (_) { return 0; }
+  }
+
+  function getCurrentWeekNumber() {
+    if (state._termWeekResolved && state._termWeek >= 1 && state._termWeek <= 30) {
+      return state._termWeek;
+    }
+    // 1) 校历推算：与校历时间线同源，不依赖顶栏文案是否可见
+    const calInfo = calendarTermInfo();
+    if (calInfo.week >= 1) return rememberTermWeek(calInfo.week, 'calendar');
+    // 2) 站点文本（可能读到周次选择器里的旧值，仅作次选）
+    const site = scanSiteTermWeek();
+    if (site) return observeTermWeek(site, false);
+    // 3) 持久化缓存（按观测日期自推进，学期变化作废）
+    return readRememberedTermWeek();
   }
 
   /* 课表时间状态（季节相位）：term 学期中 / summer 暑假 / winter 寒假 / springfestival 春节（正月初一 +7天） */
@@ -9161,13 +9233,23 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
   }
 
   async function ensureTermWeekResolved() {
+    // 0) 先让校历数据就位：命中 GM 缓存时同步填充，不阻塞；无缓存时后台拉
+    try { ensureCalendarData(); } catch (_) {}
+    const calInfo = calendarTermInfo();
+    if (calInfo.week >= 1) {
+      const site = scanSiteTermWeek();
+      if (site && site !== calInfo.week) {
+        try { console.info('[URP++] 教学周不一致：校历第' + calInfo.week + '周，站点第' + site + '周，采用校历'); } catch (_) {}
+      }
+      return rememberTermWeek(calInfo.week, 'calendar');
+    }
     let w = getCurrentWeekNumber();
     if (w >= 1) return w;
     // 主动拉首页 HTML 解析顶栏周次（小屏/清爽遮罩下 DOM 可能读不全）
     try {
       const html = await fetchText('/index');
       w = extractTermWeekFromText(html);
-      if (w) return rememberTermWeek(w);
+      if (w) return observeTermWeek(w, false);
     } catch (_) {}
     // 再试教室占用接口的教学周 jxzc
     try {
@@ -9184,7 +9266,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       });
       const data = JSON.parse(raw);
       const tw = Number(data && data.jxzc);
-      if (tw >= 1 && tw <= 30) return rememberTermWeek(tw);
+      if (tw >= 1 && tw <= 30) return observeTermWeek(tw, true);
     } catch (_) {}
     return readRememberedTermWeek() || 0;
   }
@@ -9396,8 +9478,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         const tw = Number(data && (data.jxzc || data.zc || data.currentWeek));
         // 注意：data.week 在教室接口里常是星期，不能当教学周
         if (tw >= 1 && tw <= 30) {
-          state._termWeek = Math.max(state._termWeek || 0, tw);
-          if (!state.weekLocked) state.viewWeek = state._termWeek;
+          const week = observeTermWeek(tw, true);
+          if (!state.weekLocked) state.viewWeek = week;
         }
         courses = parseScheduleFromJson(data);
       } catch (_) {
@@ -10145,9 +10227,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       plan = data.classrooms[0].id.executiveEducationPlanNumber || '';
     }
     if (data.jxzc != null && Number(data.jxzc) >= 1) {
-      const tw = Number(data.jxzc);
-      state._termWeek = Math.max(state._termWeek || 0, tw);
-      if (!state.weekLocked) state.viewWeek = state._termWeek;
+      const week = observeTermWeek(Number(data.jxzc), true);
+      if (!state.weekLocked) state.viewWeek = week;
     }
     const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
     const dObj = parseLocalDate(data.date || date) || addDays(new Date(), offset);
@@ -10341,6 +10422,14 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
   if (!isEmbeddedRecommendPage()) {
     try {
       ensureCalendarData(() => {
+        // 校历数据到位后校准教学周：冷缓存首次进页可能先落到站点文本或旧缓存
+        try {
+          const calInfo = calendarTermInfo();
+          if (calInfo.week >= 1 && state._termWeekSource !== 'site-api' && state._termWeek !== calInfo.week) {
+            rememberTermWeek(calInfo.week, 'calendar');
+            if (!state.weekLocked) state.viewWeek = calInfo.week;
+          }
+        } catch (_) {}
         try { if (window.__urpppCleanMode && window.__urpppCleanMode.refreshRender) window.__urpppCleanMode.refreshRender(); } catch (_) {}
         try { if (window.__urpppCleanMode && window.__urpppCleanMode.refresh) window.__urpppCleanMode.refresh(); } catch (_) {}
       });
