@@ -9307,6 +9307,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     const courses = [];
     const weekNo = getCurrentWeekNumber();
     const packs = (data && data.xkxx) || [];
+    let sawMeta = false;
     let sawExamType = false;
     let firstRawKeys = '';
     packs.forEach((pack) => {
@@ -9318,6 +9319,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         const meta = courseMetaFromRaw(c);
         if (!firstRawKeys) firstRawKeys = Object.keys(c).join(',');
         if (meta.examType) sawExamType = true;
+        if (meta.code || meta.credit || meta.attribute || meta.category || meta.examType || meta.studyMode || meta.status) sawMeta = true;
         const list = c.timeAndPlaceList || [];
         list.forEach((tp) => {
           const d = Number(tp.classDay) || 0;
@@ -9352,8 +9354,11 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     });
     // 合并同一 day/start/name/place 的重复
     const seen = new Set();
-    if (courses.length && !sawExamType && !_courseMetaKeyWarned) {
-      // 站点字段名漂移时靠这条定位（只打一次），不影响界面
+    if (courses.length && !sawMeta && !_courseMetaKeyWarned) {
+      // 字段名漂移时靠这条定位（只打一次），不影响界面
+      _courseMetaKeyWarned = true;
+      try { console.info('[URP++] 课程详情未解析到任何字段，原始字段：' + firstRawKeys); } catch (_) {}
+    } else if (courses.length && sawMeta && !sawExamType && !_courseMetaKeyWarned) {
       _courseMetaKeyWarned = true;
       try { console.info('[URP++] 课程详情未解析到考试类型，原始字段：' + firstRawKeys); } catch (_) {}
     }
@@ -9367,16 +9372,20 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   // ---- 清爽模式持久缓存（GM 存储，跨会话）：先读缓存立即渲染，后台拉新覆盖 ----
   const CLEAN_CACHE_KEY_PREFIX = 'urppp_clean_cache_';
+  // 缓存数据结构版本：解析出的数据形状变化（如新增字段）时必须 +1，
+  // 否则旧缓存会被当成有效数据继续渲染，新字段永远不出现（版本号不变时尤其隐蔽）
+  const CLEAN_CACHE_SCHEMA = 2;
   function cleanCacheRead(kind) {
     try {
       const raw = gmGetJson(CLEAN_CACHE_KEY_PREFIX + kind, null);
       if (!raw || typeof raw !== 'object' || !('data' in raw)) return null;
       if (raw.v !== URPPP_VERSION) return null; // 版本变更时废弃旧缓存（数据结构可能变）
+      if (raw.s !== CLEAN_CACHE_SCHEMA) return null; // 数据结构变更时废弃旧缓存
       return raw;
     } catch (_) { return null; }
   }
   function cleanCacheWrite(kind, data) {
-    try { gmSetJson(CLEAN_CACHE_KEY_PREFIX + kind, { v: URPPP_VERSION, ts: Date.now(), data }); } catch (_) {}
+    try { gmSetJson(CLEAN_CACHE_KEY_PREFIX + kind, { v: URPPP_VERSION, s: CLEAN_CACHE_SCHEMA, ts: Date.now(), data }); } catch (_) {}
   }
   function cleanCacheLog(...args) {
     try { console.log('[URP++ cache]', ...args); } catch (_) {}
