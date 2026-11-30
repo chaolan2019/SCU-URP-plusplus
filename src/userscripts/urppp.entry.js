@@ -4940,9 +4940,20 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     const pageContent = document.querySelector('.page-content');
     const hasWidgets = pageContent && pageContent.querySelectorAll('.widget-box').length >= 4;
     if (hasWidgets) rebuildDashboard();
-    // 可申请业务方块：首页 dashboard 里的那批由 dashboard 渲染，要等它画完再换图标
-    beautifyApplicationTiles();
-    [300, 1200].forEach((delay) => setTimeout(beautifyApplicationTiles, delay));
+    // 可申请业务方块：首页 dashboard 里的那批由 dashboard 渲染。
+    // 等遮罩撤掉再处理：这批图标会改变方块几何，赶在首屏稳定性判定前插入会把遮罩拖长
+    let tilePassWaited = 0;
+    const scheduleTilePass = () => {
+      const loader = document.getElementById('urppp-boot-loader');
+      if (loader && tilePassWaited < 20) {
+        tilePassWaited += 1;
+        setTimeout(scheduleTilePass, 150);
+        return;
+      }
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(() => beautifyApplicationTiles(), { timeout: 1200 });
+      else setTimeout(beautifyApplicationTiles, 120);
+    };
+    scheduleTilePass();
 
     // 完全重构侧边栏为 Hanako 风格
     rebuildSidebarCompletely();
@@ -9306,9 +9317,12 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     try { ensureCalendarData(); } catch (_) {}
     const calInfo = calendarTermInfo();
     if (calInfo.week >= 1) {
-      const site = scanSiteTermWeek();
-      if (site && site !== calInfo.week) {
-        try { console.info('[URP++] 教学周不一致：校历第' + calInfo.week + '周，站点第' + site + '周，采用校历'); } catch (_) {}
+      // 诊断扫描只在显式开启调试时做：整页 HTML 的正则扫描在大页面上很贵，不应进每次启动
+      if (window.__urpppWeekDebug) {
+        const site = scanSiteTermWeek();
+        if (site && site !== calInfo.week) {
+          try { console.info('[URP++] 教学周不一致：校历第' + calInfo.week + '周，站点第' + site + '周，采用校历'); } catch (_) {}
+        }
       }
       return rememberTermWeek(calInfo.week, 'calendar');
     }
