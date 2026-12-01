@@ -46,30 +46,65 @@ export function hslToHex(h, s, l) {
   return ('#' + toHex(r) + toHex(g) + toHex(b)).toUpperCase();
 }
 
-export function syncColorStudio(panel, hex) {
+export function hexToHsv(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return { h: 0, s: 71, v: 71 };
+  const num = parseInt(m[1], 16);
+  const r = ((num >> 16) & 255) / 255;
+  const g = ((num >> 8) & 255) / 255;
+  const b = (num & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  let h = 0;
+  if (d > 0) {
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  const s = max === 0 ? 0 : d / max;
+  return {
+    h: Math.round(h * 360) % 360,
+    s: Math.round(s * 100),
+    v: Math.round(max * 100),
+  };
+}
+
+export function hsvToHex(h, s, v) {
+  const hh = (((Number(h) || 0) % 360) + 360) % 360;
+  const ss = Math.max(0, Math.min(100, Number(s) || 0)) / 100;
+  const vv = Math.max(0, Math.min(100, Number(v) || 0)) / 100;
+  const c = vv * ss;
+  const x = c * (1 - Math.abs(((hh / 60) % 2) - 1));
+  const m = vv - c;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hh < 60) { r = c; g = x; }
+  else if (hh < 120) { r = x; g = c; }
+  else if (hh < 180) { g = c; b = x; }
+  else if (hh < 240) { g = x; b = c; }
+  else if (hh < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0');
+  return ('#' + toHex(r) + toHex(g) + toHex(b)).toUpperCase();
+}
+
+export function syncColorStudio(panel, hex, hsvOverride) {
   if (!panel || !hex) return;
-  const { h, s, l } = hexToHsl(hex);
-  const satVal = Math.max(15, Math.min(100, s));
-  const litVal = Math.max(22, Math.min(72, l));
+  const hsv = hsvOverride || hexToHsv(hex);
+  const h = Math.round((((Number(hsv.h) || 0) % 360) + 360) % 360);
+  const s = Math.max(0, Math.min(100, Math.round(Number(hsv.s) || 0)));
+  const v = Math.max(0, Math.min(100, Math.round(Number(hsv.v) || 0)));
   const studio = panel.querySelector('#urppp-color-studio');
   if (studio && studio.style && typeof studio.style.setProperty === 'function') {
     studio.style.setProperty('--urppp-hue', String(h));
-    studio.style.setProperty('--urppp-sat', satVal + '%');
-    studio.style.setProperty('--urppp-lit', litVal + '%');
     studio.style.setProperty('--urppp-seed-preview', hex);
+    studio.style.setProperty('--urppp-sv-x', s + '%');
+    studio.style.setProperty('--urppp-sv-y', (100 - v) + '%');
   }
   const hueRange = panel.querySelector('#urppp-set-hue');
-  const satRange = panel.querySelector('#urppp-set-sat');
-  const litRange = panel.querySelector('#urppp-set-lit');
   if (hueRange) hueRange.value = String(h);
-  if (satRange) satRange.value = String(satVal);
-  if (litRange) litRange.value = String(litVal);
-  const hueText = panel.querySelector('#urppp-set-hue-val');
-  const satText = panel.querySelector('#urppp-set-sat-val');
-  const litText = panel.querySelector('#urppp-set-lit-val');
-  if (hueText) hueText.textContent = h + '°';
-  if (satText) satText.textContent = satVal + '%';
-  if (litText) litText.textContent = litVal + '%';
 }
 
 export function syncThemeSettingsControls(panel, state) {

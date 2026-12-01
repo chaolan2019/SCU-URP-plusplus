@@ -1,5 +1,5 @@
 // Theme settings commands with theme algorithms and persistence injected by the entry adapter.
-import { hslToHex, syncColorStudio } from './theme-settings.js';
+import { hexToHsv, hsvToHex, syncColorStudio } from './theme-settings.js';
 
 export function createThemeSettingsController(options) {
   const {
@@ -121,12 +121,15 @@ export function createThemeSettingsController(options) {
     const hexInput = panel.querySelector('#urppp-set-hex');
     if (!colorInput || !hexInput) return;
 
-    const previewColor = (rawHex) => {
+    let currentHsv = hexToHsv(colorInput.value || hexInput.value || '#B53434');
+
+    const previewColor = (rawHex, hsvKeep) => {
       const normalized = accent.normalize(rawHex);
       if (!normalized) return '';
       colorInput.value = normalized;
       hexInput.value = normalized;
-      syncColorStudio(panel, normalized);
+      currentHsv = hsvKeep || hexToHsv(normalized);
+      syncColorStudio(panel, normalized, currentHsv);
       renderSchemeChoices(panel, normalized);
       return normalized;
     };
@@ -135,13 +138,17 @@ export function createThemeSettingsController(options) {
       const upper = String(colorInput.value || '').toUpperCase();
       hexInput.value = upper;
       const normalized = accent.normalize(upper);
-      if (normalized) syncColorStudio(panel, normalized);
+      if (normalized) {
+        currentHsv = hexToHsv(normalized);
+        syncColorStudio(panel, normalized, currentHsv);
+      }
     });
     hexInput.addEventListener('input', () => {
       const normalized = accent.normalize(hexInput.value);
       if (normalized) {
         colorInput.value = normalized;
-        syncColorStudio(panel, normalized);
+        currentHsv = hexToHsv(normalized);
+        syncColorStudio(panel, normalized, currentHsv);
         renderSchemeChoices(panel, normalized);
       }
     });
@@ -150,18 +157,59 @@ export function createThemeSettingsController(options) {
       if (color) previewColor(color);
     });
 
+    const tuneButton = panel.querySelector('#urppp-set-tune');
+    const popover = panel.querySelector('#urppp-color-popover');
+    if (tuneButton && popover) {
+      tuneButton.addEventListener('click', () => {
+        const nextOpen = !!popover.hidden;
+        popover.hidden = !nextOpen;
+        tuneButton.classList.toggle('ac', nextOpen);
+        tuneButton.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+        if (nextOpen) {
+          const seed = accent.normalize(hexInput.value) || accent.normalize(colorInput.value);
+          if (seed) {
+            currentHsv = hexToHsv(seed);
+            syncColorStudio(panel, seed, currentHsv);
+          }
+        }
+      });
+    }
+
     const hueRange = panel.querySelector('#urppp-set-hue');
-    const satRange = panel.querySelector('#urppp-set-sat');
-    const litRange = panel.querySelector('#urppp-set-lit');
-    const onSliderInput = () => {
-      const h = hueRange ? Number(hueRange.value) : 0;
-      const s = satRange ? Number(satRange.value) : 56;
-      const l = litRange ? Number(litRange.value) : 46;
-      previewColor(hslToHex(h, s, l));
-    };
-    if (hueRange) hueRange.addEventListener('input', onSliderInput);
-    if (satRange) satRange.addEventListener('input', onSliderInput);
-    if (litRange) litRange.addEventListener('input', onSliderInput);
+    if (hueRange) {
+      hueRange.addEventListener('input', () => {
+        const h = Number(hueRange.value) || 0;
+        const nextHsv = { h, s: Math.max(12, currentHsv.s), v: Math.max(20, currentHsv.v) };
+        previewColor(hsvToHex(nextHsv.h, nextHsv.s, nextHsv.v), nextHsv);
+      });
+    }
+
+    const svPad = panel.querySelector('#urppp-sv-pad');
+    if (svPad) {
+      let dragging = false;
+      const pickFromEvent = (ev) => {
+        if (!svPad.getBoundingClientRect) return;
+        const rect = svPad.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const s = Math.max(0, Math.min(100, Math.round(((ev.clientX - rect.left) / rect.width) * 100)));
+        const v = Math.max(0, Math.min(100, Math.round((1 - (ev.clientY - rect.top) / rect.height) * 100)));
+        const h = hueRange ? (Number(hueRange.value) || currentHsv.h) : currentHsv.h;
+        const nextHsv = { h, s, v };
+        previewColor(hsvToHex(h, s, v), nextHsv);
+      };
+      svPad.addEventListener('pointerdown', (ev) => {
+        dragging = true;
+        try { svPad.setPointerCapture(ev.pointerId); } catch (_) {}
+        pickFromEvent(ev);
+      });
+      svPad.addEventListener('pointermove', (ev) => {
+        if (!dragging) return;
+        pickFromEvent(ev);
+      });
+      const stopDrag = () => { dragging = false; };
+      svPad.addEventListener('pointerup', stopDrag);
+      svPad.addEventListener('pointercancel', stopDrag);
+    }
 
     const generateButton = panel.querySelector('#urppp-set-gen');
     if (generateButton) generateButton.addEventListener('click', () => {
@@ -186,7 +234,8 @@ export function createThemeSettingsController(options) {
       const color = accent.normalize(colorInput.value);
       if (!color) return;
       hexInput.value = color;
-      syncColorStudio(panel, color);
+      currentHsv = hexToHsv(color);
+      syncColorStudio(panel, color, currentHsv);
       renderSchemeChoices(panel, color);
     });
   }

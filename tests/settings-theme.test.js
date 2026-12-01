@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createThemeSettingsController } from '../src/features/settings/theme-controller.js';
-import { hexToHsl, hslToHex, syncThemeSettingsControls } from '../src/features/settings/theme-settings.js';
+import { hexToHsl, hexToHsv, hslToHex, hsvToHex, syncThemeSettingsControls } from '../src/features/settings/theme-settings.js';
 
 function createControl(dataset = {}) {
   const listeners = {};
@@ -276,38 +276,40 @@ test('theme settings controller translates controls into ordered theme commands'
   ]);
 });
 
-test('color studio HSL helpers and sliders stay synchronized with hex and scheme previews', () => {
+test('color studio HSV helpers, 2D pad popover, and hue bar stay synchronized', () => {
   const hsl = hexToHsl('#0F766E');
   assert.equal(hsl.h, 175);
-  assert.ok(hsl.s >= 75 && hsl.s <= 80);
-  assert.ok(hsl.l >= 24 && hsl.l <= 28);
   assert.equal(hslToHex(210, 80, 50), '#1980E6');
+
+  const hsv = hexToHsv('#0F766E');
+  assert.equal(hsv.h, 175);
+  assert.ok(hsv.s >= 85 && hsv.s <= 90);
+  assert.ok(hsv.v >= 45 && hsv.v <= 48);
+  assert.equal(hsvToHex(210, 80, 90), '#2E8AE6');
 
   const panel = createPanel();
   const studio = createControl();
   const vars = {};
   studio.style = { setProperty: (k, v) => { vars[k] = v; } };
   const hue = createControl();
-  const sat = createControl();
-  const lit = createControl();
-  const hueVal = createControl();
-  const satVal = createControl();
-  const litVal = createControl();
+  const tune = createControl();
+  const popover = createControl();
+  popover.hidden = true;
+  const svPad = createControl();
+  svPad.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
   const origQuery = panel.querySelector;
   panel.querySelector = (sel) => ({
     '#urppp-color-studio': studio,
     '#urppp-set-hue': hue,
-    '#urppp-set-sat': sat,
-    '#urppp-set-lit': lit,
-    '#urppp-set-hue-val': hueVal,
-    '#urppp-set-sat-val': satVal,
-    '#urppp-set-lit-val': litVal,
+    '#urppp-set-tune': tune,
+    '#urppp-color-popover': popover,
+    '#urppp-sv-pad': svPad,
   }[sel] || origQuery(sel));
 
   syncThemeSettingsControls(panel, baseState({ seed: '#0F766E' }));
   assert.equal(hue.value, '175');
-  assert.equal(hueVal.textContent, '175°');
   assert.equal(vars['--urppp-seed-preview'], '#0F766E');
+  assert.equal(vars['--urppp-sv-x'], hsv.s + '%');
 
   const controller = createThemeSettingsController({
     document: { createElement: () => createControl() },
@@ -345,12 +347,17 @@ test('color studio HSL helpers and sliders stay synchronized with hex and scheme
     syncPanel: () => {},
   });
   controller.bind(panel);
+  tune.emit('click');
+  assert.equal(popover.hidden, false);
+  assert.equal(tune.attributes['aria-expanded'], 'true');
+
   hue.value = '210';
-  sat.value = '80';
-  lit.value = '50';
-  hue.emit('input');
-  assert.equal(panel.hex.value, '#1980E6');
-  assert.equal(panel.color.value, '#1980E6');
+  const listeners = {};
+  svPad.addEventListener = (n, fn) => { listeners[n] = fn; };
+  controller.bind(panel);
+  listeners.pointerdown({ clientX: 80, clientY: 10, pointerId: 1 });
+  assert.equal(panel.hex.value, '#2E8AE6');
+  assert.equal(panel.color.value, '#2E8AE6');
   assert.equal(vars['--urppp-hue'], '210');
   assert.equal(panel.schemes.children.length, 1);
 });
