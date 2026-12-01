@@ -89,6 +89,9 @@ test('normalizeBackground supports preset, video-url and local-video', () => {
   assert.equal(preset.kind, 'preset');
   assert.equal(preset.value, firstId);
   assert.match(backgroundCssValue(preset), /^url\("data:image\/svg\+xml;charset=utf-8,/);
+  assert.equal(normalizeBackground({ kind: 'preset', value: 'aurora' }).value, 'golden-gate');
+  assert.equal(normalizeBackground({ kind: 'preset', value: 'waves' }).value, 'ventura');
+  assert.equal(normalizeBackground({ kind: 'preset', value: 'orbs' }).value, 'monterey');
   assert.equal(normalizeBackground({ kind: 'preset', value: 'non-existent' }).kind, 'none');
 
   const vUrl = normalizeBackground({ kind: 'video-url', value: 'cdn.a.com/loop.mp4' });
