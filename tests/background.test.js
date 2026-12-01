@@ -13,6 +13,12 @@ import {
   normalizeBackgroundUrl,
 } from '../src/features/settings/background.js';
 import { buildSettingsPanelHtml } from '../src/features/settings/panel-template.js';
+import {
+  compositeBackgroundColor,
+  evaluateBackgroundTone,
+  relativeLuminance,
+  resolveBackgroundTone,
+} from '../src/features/settings/background-contrast.js';
 
 test('normalizeBackgroundUrl accepts http(s), protocol-relative and bare hosts', () => {
   assert.equal(normalizeBackgroundUrl('https://a.com/b.jpg'), 'https://a.com/b.jpg');
@@ -107,4 +113,26 @@ test('settings panel template renders 3 animated SVG presets and video file acce
   for (const preset of BACKGROUND_PRESETS) {
     assert.match(preset.svg, /<animate(?:Transform)?\b/);
   }
+  assert.match(html, /id="urppp-bg-auto-text"/);
+});
+
+test('background contrast composites mask/darkBoost and uses hysteresis', () => {
+  assert.equal(normalizeBackground({ kind: 'url', value: 'https://a.com/b.jpg' }).autoTextColor, true);
+  assert.equal(normalizeBackground({ kind: 'url', value: 'https://a.com/b.jpg', autoTextColor: false }).autoTextColor, false);
+
+  assert.ok(relativeLuminance({ r: 255, g: 255, b: 255 }) > 0.99);
+  assert.ok(relativeLuminance({ r: 0, g: 0, b: 0 }) < 0.01);
+
+  // 白底加 70% 黑色遮罩后应判为深底（需要浅色字）
+  const whiteRgb = { r: 245, g: 245, b: 245 };
+  const masked = compositeBackgroundColor(whiteRgb, { maskEnabled: true, maskColor: '#000000', maskOpacity: 0.7, darkBoost: false }, false);
+  assert.ok(masked.r < 90);
+  assert.equal(evaluateBackgroundTone(whiteRgb, { maskEnabled: false, darkBoost: false }, false, ''), 'light');
+  assert.equal(evaluateBackgroundTone(whiteRgb, { maskEnabled: true, maskColor: '#000000', maskOpacity: 0.7, darkBoost: false }, false, ''), 'dark');
+
+  // 中间亮度的迟滞带维持上一次判定，防止动态背景反复闪烁
+  assert.equal(resolveBackgroundTone(0.5, 'dark'), 'dark');
+  assert.equal(resolveBackgroundTone(0.5, 'light'), 'light');
+  assert.equal(resolveBackgroundTone(0.3, 'light'), 'dark');
+  assert.equal(resolveBackgroundTone(0.7, 'dark'), 'light');
 });

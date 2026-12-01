@@ -11,6 +11,11 @@ import { hexToRgb } from '../../core/color.js';
 import { openBackgroundCrop } from './background-crop.js';
 import { BACKGROUND_PRESETS, getBackgroundPreset } from './background-presets.js';
 import {
+  evaluateBackgroundTone,
+  sampleImageUrlRgb,
+  sampleVideoElementRgb,
+} from './background-contrast.js';
+import {
   VIDEO_IDB_KEY,
   VIDEO_MAX_BYTES,
   clearLocalVideoBlob,
@@ -26,6 +31,7 @@ export { BACKGROUND_PRESETS, VIDEO_IDB_KEY, VIDEO_MAX_BYTES };
 
 const MAX_BLUR = 24;
 const MAX_MASK = 0.85;
+const VIDEO_SAMPLE_INTERVAL_MS = 2500;
 const VIDEO_EXT_RE = /\.(?:mp4|webm|mov|m4v|ogv)(?:$|[?#])/i;
 const VALID_KINDS = new Set(['none', 'url', 'local', 'preset', 'video-url', 'local-video']);
 
@@ -37,6 +43,15 @@ const videoRuntime = {
   cleanOpen: false,
   bodyPauseTimer: 0,
   visibilityBoundDocs: new WeakSet(),
+};
+
+const toneRuntime = {
+  token: 0,
+  sourceKey: '',
+  baseRgb: null,
+  tone: '',
+  lastBg: null,
+  sampleTimer: 0,
 };
 
 function clamp(value, min, max) {
@@ -120,6 +135,7 @@ export function normalizeBackground(raw) {
     maskColor: normalizeHexColor(raw.maskColor),
     maskOpacity: clamp(raw.maskOpacity == null ? 0.35 : raw.maskOpacity, 0, MAX_MASK),
     darkBoost: !!raw.darkBoost,
+    autoTextColor: raw.autoTextColor !== false,
   };
   if (source.kind === 'local-video') {
     base.videoSize = source.videoSize;
@@ -192,6 +208,102 @@ function createVideoElement(doc, className) {
   return video;
 }
 
+function stopVideoToneSampling() {
+  if (toneRuntime.sampleTimer) {
+    clearInterval(toneRuntime.sampleTimer);
+    toneRuntime.sampleTimer = 0;
+  }
+}
+
+function clearToneState(doc) {
+  stopVideoToneSampling();
+  toneRuntime.tone = '';
+  const root = doc && doc.documentElement;
+  if (!root) return;
+  root.classList.remove('urppp-bg-auto-text');
+  root.removeAttribute('data-urppp-bg-tone');
+}
+
+function commitToneToRoot(doc, bg) {
+  const root = doc && doc.documentElement;
+  if (!root) return;
+  if (!bg || bg.kind === 'none' || !bg.autoTextColor) {
+    clearToneState(doc);
+    return;
+  }
+  if (!toneRuntime.baseRgb) return;
+  const isDark = root.classList.contains('urppp-theme-dark');
+  const nextTone = evaluateBackgroundTone(toneRuntime.baseRgb, bg, isDark, toneRuntime.tone);
+  if (!nextTone) return;
+  toneRuntime.tone = nextTone;
+  root.dataset.urpppBgTone = nextTone;
+  root.classList.add('urppp-bg-auto-text');
+}
+
+function sampleActiveVideoTone(doc) {
+  const bg = toneRuntime.lastBg;
+  if (!doc || !bg || !bg.autoTextColor || !isVideoBackground(bg)) return;
+  if (doc.hidden) return;
+  const cleanVideo = doc.querySelector('#urppp-clean-root > .urppp-bg-video-layer video');
+  const bodyVideo = doc.querySelector('#urppp-bg-video-layer video');
+  const target = (videoRuntime.cleanOpen && cleanVideo) ? cleanVideo : (bodyVideo || cleanVideo);
+  const rgb = sampleVideoElementRgb(target, doc);
+  if (!rgb) return;
+  toneRuntime.baseRgb = rgb;
+  commitToneToRoot(doc, bg);
+}
+
+function startVideoToneSampling(doc) {
+  stopVideoToneSampling();
+  const bg = toneRuntime.lastBg;
+  if (!doc || !bg || !bg.autoTextColor || !isVideoBackground(bg)) return;
+  sampleActiveVideoTone(doc);
+  toneRuntime.sampleTimer = setInterval(() => sampleActiveVideoTone(doc), VIDEO_SAMPLE_INTERVAL_MS);
+}
+
+function updateImageContrast(doc, bg, gmXmlHttp) {
+  stopVideoToneSampling();
+  toneRuntime.lastBg = bg;
+  if (!bg || bg.kind === 'none' || !bg.autoTextColor) {
+    clearToneState(doc);
+    return;
+  }
+  const sourceKey = bg.kind + ':' + bg.value;
+  if (toneRuntime.sourceKey === sourceKey && toneRuntime.baseRgb) {
+    commitToneToRoot(doc, bg);
+    return;
+  }
+  const myToken = ++toneRuntime.token;
+  toneRuntime.sourceKey = sourceKey;
+  toneRuntime.baseRgb = null;
+  toneRuntime.tone = '';
+  const url = bg.kind === 'preset' ? (getBackgroundPreset(bg.value)?.dataUrl || '') : bg.value;
+  if (!url) {
+    clearToneState(doc);
+    return;
+  }
+  sampleImageUrlRgb(url, doc, gmXmlHttp).then((rgb) => {
+    if (toneRuntime.token !== myToken) return;
+    if (!rgb) {
+      clearToneState(doc);
+      return;
+    }
+    toneRuntime.baseRgb = rgb;
+    commitToneToRoot(doc, toneRuntime.lastBg || bg);
+  });
+}
+
+/** 主题亮暗切换时立刻结合暗色压暗与遮罩重算背景文字自适应色调 */
+export function refreshBackgroundContrast(doc, background) {
+  const bg = background ? normalizeBackground(background) : toneRuntime.lastBg;
+  if (!doc || !bg || bg.kind === 'none' || !bg.autoTextColor) {
+    clearToneState(doc);
+    return;
+  }
+  toneRuntime.lastBg = bg;
+  commitToneToRoot(doc, bg);
+}
+
 function ensureHostVideoLayer(doc, host, id) {
   if (!host) return null;
   let layer = id ? doc.getElementById(id) : host.querySelector(':scope > .urppp-bg-video-layer');
@@ -201,7 +313,10 @@ function ensureHostVideoLayer(doc, host, id) {
     layer.className = 'urppp-bg-video-layer';
     layer.setAttribute('aria-hidden', 'true');
     const video = createVideoElement(doc, 'urppp-bg-video');
-    video.addEventListener('loadeddata', () => layer.classList.add('is-ready'));
+    video.addEventListener('loadeddata', () => {
+      layer.classList.add('is-ready');
+      sampleActiveVideoTone(doc);
+    });
     video.addEventListener('canplay', () => layer.classList.add('is-ready'));
     const mask = doc.createElement('div');
     mask.className = 'urppp-bg-video-mask';
@@ -373,6 +488,10 @@ export function applyBackground(doc, background, options = {}) {
   if (bg.kind === 'none') {
     videoRuntime.kind = 'none';
     videoRuntime.activeUrl = '';
+    toneRuntime.lastBg = bg;
+    toneRuntime.sourceKey = '';
+    toneRuntime.baseRgb = null;
+    clearToneState(doc);
     clearAllVideoLayers(doc);
     revokeManagedObjectUrl();
     root.classList.remove('urppp-custom-bg', 'urppp-custom-bg-video');
@@ -393,12 +512,26 @@ export function applyBackground(doc, background, options = {}) {
     revokeManagedObjectUrl();
     root.classList.remove('urppp-custom-bg-video');
     root.style.setProperty('--urppp-bg-image', backgroundCssValue(bg));
+    updateImageContrast(doc, bg, options.gmXmlHttp);
     return true;
   }
 
   videoRuntime.kind = bg.kind;
+  const videoKey = bg.kind + ':' + bg.value + ':' + (bg.videoSize || 0);
+  toneRuntime.lastBg = bg;
+  if (toneRuntime.sourceKey !== videoKey) {
+    toneRuntime.sourceKey = videoKey;
+    toneRuntime.baseRgb = null;
+    toneRuntime.tone = '';
+  }
   root.style.removeProperty('--urppp-bg-image');
   root.classList.add('urppp-custom-bg-video');
+  if (!bg.autoTextColor) {
+    clearToneState(doc);
+  } else {
+    commitToneToRoot(doc, bg);
+    startVideoToneSampling(doc);
+  }
 
   if (bg.kind === 'video-url' || /^data:video\//i.test(bg.value)) {
     revokeManagedObjectUrl();
@@ -586,7 +719,8 @@ export function createBackgroundController({ doc = document, read, write, apply,
     };
     setToggle('#urppp-bg-blur-toggle', '模糊遮罩', bg.blurEnabled);
     setToggle('#urppp-bg-mask-toggle', '颜色遮罩', bg.maskEnabled);
-    setToggle('#urppp-bg-dark-boost', '暗色模式下压暗', bg.darkBoost);
+    setToggle('#urppp-bg-dark-boost', '暗色压暗', bg.darkBoost);
+    setToggle('#urppp-bg-auto-text', '自适应字色', bg.autoTextColor);
 
     const blurRange = panel.querySelector('#urppp-bg-blur');
     if (blurRange) {
@@ -764,6 +898,9 @@ export function createBackgroundController({ doc = document, read, write, apply,
 
     const darkBoost = panel.querySelector('#urppp-bg-dark-boost');
     if (darkBoost) darkBoost.addEventListener('click', () => patch({ darkBoost: !getBackground().darkBoost }));
+
+    const autoText = panel.querySelector('#urppp-bg-auto-text');
+    if (autoText) autoText.addEventListener('click', () => patch({ autoTextColor: !getBackground().autoTextColor }));
   }
 
   return { bind, sync, getBackground };

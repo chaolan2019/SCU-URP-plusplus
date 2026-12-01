@@ -951,6 +951,8 @@ html.urppp-theme-dark #urppp-settings-panel .urppp-bg-preset.active{
   width:auto!important;flex:0 0 auto!important;margin-top:0!important;min-width:104px!important;
 }
 #urppp-settings-panel .urppp-bg-effect > .urppp-bg-toggle{margin-top:0!important}
+#urppp-settings-panel .urppp-bg-switch-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#urppp-settings-panel .urppp-bg-switch-pair > .urppp-bg-toggle{margin-top:0!important;width:100%!important;min-width:0!important}
 /* 现代化自定义滑动条（覆盖主设置面板内全部 range 控件） */
 #urppp-settings-panel input[type="range"] {
   -webkit-appearance: none !important;

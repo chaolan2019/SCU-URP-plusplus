@@ -129,9 +129,18 @@ export function createApplySkinAttr({ getSkin, getSkinShapeOverrides, isAppleEdg
           html[data-urppp-skin="editorial"] .page-content,
           html[data-urppp-skin="editorial"] #page-content-template,
           html[data-urppp-skin="editorial"] #urppp-clean-root{
-            background:var(--bg)!important;background-image:none!important;color:var(--text)!important;
+            color:var(--text)!important;
             font-family:var(--editorial-body)!important;-webkit-font-smoothing:antialiased!important;
             -moz-osx-font-smoothing:grayscale!important;
+          }
+          html:not(.urppp-custom-bg)[data-urppp-skin="editorial"] body,
+          html:not(.urppp-custom-bg)[data-urppp-skin="editorial"] .main-container,
+          html:not(.urppp-custom-bg)[data-urppp-skin="editorial"] .main-content,
+          html:not(.urppp-custom-bg)[data-urppp-skin="editorial"] .main-content-inner,
+          html:not(.urppp-custom-bg)[data-urppp-skin="editorial"] .page-content,
+          html:not(.urppp-custom-bg)[data-urppp-skin="editorial"] #page-content-template,
+          html:not(.urppp-custom-bg)[data-urppp-skin="editorial"] #urppp-clean-root{
+            background:var(--bg)!important;background-image:none!important;
           }
           html[data-urppp-skin="editorial"] h1,
           html[data-urppp-skin="editorial"] h2,

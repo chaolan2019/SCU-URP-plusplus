@@ -61,6 +61,7 @@ import {
   applyBackground,
   createBackgroundController,
   normalizeBackground,
+  refreshBackgroundContrast,
   syncBackgroundVideoForCleanMode,
 } from '../features/settings/background.js';
 import { syncThemeSettingsControls } from '../features/settings/theme-settings.js';
@@ -1495,7 +1496,11 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
     try { return normalizeBackground(gmGetJson(BACKGROUND_KEY, null)); } catch (_) { return { kind: 'none', value: '' }; }
   }
   function applyCustomBackground(bg, options) {
-    try { return applyBackground(document, bg || readCustomBackground(), options); } catch (_) { return false; }
+    const merged = Object.assign(
+      { gmXmlHttp: typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest : null },
+      options || {}
+    );
+    try { return applyBackground(document, bg || readCustomBackground(), merged); } catch (_) { return false; }
   }
   const backgroundController = createBackgroundController({
     doc: document,
@@ -1704,6 +1709,7 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
       }
     } catch (_) {}
     try { applySkinAttr(); } catch (_) {}
+    try { refreshBackgroundContrast(document, readCustomBackground()); } catch (_) {}
     // 暗色是插件挂上 urppp-theme-dark 才生效的，那次重排可能晚于站点量高度，
     // 这里再校正一次抽屉的收起位移
     try { startDrawerOffsetSync(); } catch (_) {}
