@@ -1751,8 +1751,18 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
         // 只有 css 非空才算已下载（删除只是清成空串，键仍在——空串不能触发补登记）
         let css = ''; try { css = GM_getValue(key, '') || ''; } catch (_) {}
         if (!css) return;
-        if (SKIN_CATALOG.some((s) => s.id === id) || locals[id]) return;
-        locals[id] = { name: id, desc: '下载主题', author: '', version: '1.0.0' };
+        if (SKIN_CATALOG.some((s) => s.id === id)) return;
+        const caps = themeCapabilitiesFromCss(css);
+        if (locals[id]) {
+          // 已登记但缺能力字段（旧版导入）：补上，否则暗色开关一直是灰的
+          let dirty = false;
+          Object.keys(caps).forEach((k) => {
+            if (typeof locals[id][k] !== 'boolean') { locals[id][k] = caps[k]; dirty = true; }
+          });
+          if (dirty) changed = true;
+          return;
+        }
+        locals[id] = Object.assign({ name: id, desc: '下载主题', author: '', version: '1.0.0' }, caps);
         changed = true;
       });
       if (changed) GM_setValue('urppp_local_themes', JSON.stringify(locals));
@@ -1827,10 +1837,25 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
     if (localThemes()[id] && themeDownloaded(id)) return id;
     return 'apple';
   }
+  // 主题能力（暗色/动态配色/固定调色板）：
+  // 内置主题写在 SKIN_CATALOG 里；下载与本地导入的主题不在其中，
+  // 此前一律返回 false，导致「支持暗色的第三方主题装上也切不了暗色」。
+  // 这里的口径是：内置表优先，其次看本地主题登记的能力，最后按 CSS 兜底推断。
+  function themeCapabilitiesFromCss(css) {
+    const text = String(css || '');
+    return {
+      dark: /\.urppp-theme-dark/.test(text),
+      dynamic: /--urppp-accent/.test(text),
+      palettes: false,
+    };
+  }
   function getSkinCapability(skinId, key) {
     const id = skinId || getSkin();
     const hit = SKIN_CATALOG.find((s) => s.id === id);
-    return !!(hit && hit[key]);
+    if (hit && typeof hit[key] === 'boolean') return hit[key];
+    const local = localThemes()[id];
+    if (local && typeof local[key] === 'boolean') return local[key];
+    return false;
   }
   function skinSupportsDark(skinId) {
     return getSkinCapability(skinId, 'dark');
@@ -2055,6 +2080,9 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   }
 
   // 尽早应用主题，让启动遮罩/立方体颜色跟主题一致
+  // 先补主题能力登记：下载/本地导入的主题此前没有 dark/dynamic 字段，
+  // 首次 applyTheme 会把用户选的暗色判成不可用并改存成 default。
+  try { migrateDownloadedThemes(); } catch (_) {}
   try {
     if (isThemeFollowSystem()) applyTheme(resolveFollowThemeName(), { system: true });
     else applyTheme(getCurrent());
@@ -6209,7 +6237,17 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     try { GM_setValue('urppp_theme_css_' + id, css); } catch (_) {}
     // 下载的自定义主题（不在内置 SKIN_CATALOG）需登记为本地主题，否则主题管理/皮肤列表不显示、也无法应用
     if (!SKIN_CATALOG.some((s) => s.id === id)) {
-      saveLocalTheme(id, { name: item.name || id, desc: item.desc || '下载主题', author: item.author || '', version: item.version || '1.0.0' });
+      const caps = themeCapabilitiesFromCss(css);
+      saveLocalTheme(id, {
+        name: item.name || id,
+        desc: item.desc || item.description || '下载主题',
+        author: item.author || '',
+        version: item.version || '1.0.0',
+        // catalog 里显式声明了就按它，没有就按 CSS 推断
+        dark: typeof item.dark === 'boolean' ? item.dark : caps.dark,
+        dynamic: typeof item.dynamic === 'boolean' ? item.dynamic : caps.dynamic,
+        palettes: typeof item.palettes === 'boolean' ? item.palettes : caps.palettes,
+      });
     }
     // 下载时也缓存 cardCss 到本地，皮肤卡/商店直接用本地卡样式（不再依赖线上拉取，避免残缺闪烁）
     // catalog 无 cardCss 时自动从主题 CSS 变量生成，保证卡不裸奔
@@ -6821,7 +6859,10 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       if (!m) { toast('未能从 CSS 中识别主题 id（需要 html[data-urppp-skin="…"]）', 'error'); file.value = ''; return; }
       const id = m[1];
       try { GM_setValue('urppp_theme_css_' + id, text); } catch (_) {}
-      saveLocalTheme(id, { name: id, desc: '本地主题', author: '本地', version: '1.0.0' });
+      saveLocalTheme(id, Object.assign(
+        { name: id, desc: '本地主题', author: '本地', version: '1.0.0' },
+        themeCapabilitiesFromCss(text),
+      ));
       try { storeThemeStyleEl(id).textContent = text; } catch (_) {}
       // 卡片样式：优先提取 CSS 内自带的 cardCss 段（.urppp-skin-card[data-skin="<id>"]）
       // 没有则从主题变量自动生成默认卡样式，保证皮肤卡/商店不裸奔
