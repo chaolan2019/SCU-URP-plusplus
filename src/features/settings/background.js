@@ -183,10 +183,20 @@ export function createBackgroundController({ doc = document, read, write, apply,
     setToggle('#urppp-bg-mask-toggle', '颜色遮罩', bg.maskEnabled, false);
     setToggle('#urppp-bg-dark-boost', '暗色模式下压暗', bg.darkBoost, false);
 
+    const setRangeFill = (el) => {
+      if (!el || !el.style || typeof el.style.setProperty !== 'function') return;
+      const min = Number(el.min || 0);
+      const max = Number(el.max || 100);
+      const val = Number(el.value || 0);
+      const pct = max > min ? clamp(((val - min) / (max - min)) * 100, 0, 100) : 0;
+      el.style.setProperty('--urppp-range-pct', pct.toFixed(1) + '%');
+    };
+
     const blurRange = panel.querySelector('#urppp-bg-blur');
     if (blurRange) {
       blurRange.value = String(bg.blur);
       blurRange.disabled = !bg.blurEnabled;
+      setRangeFill(blurRange);
     }
     const blurVal = panel.querySelector('#urppp-bg-blur-val');
     if (blurVal) blurVal.textContent = bg.blur + 'px';
@@ -200,6 +210,7 @@ export function createBackgroundController({ doc = document, read, write, apply,
     if (maskRange) {
       maskRange.value = String(Math.round(bg.maskOpacity * 100));
       maskRange.disabled = !bg.maskEnabled;
+      setRangeFill(maskRange);
     }
     const maskVal = panel.querySelector('#urppp-bg-mask-val');
     if (maskVal) maskVal.textContent = Math.round(bg.maskOpacity * 100) + '%';
@@ -279,6 +290,15 @@ export function createBackgroundController({ doc = document, read, write, apply,
       sync(panel);
     };
 
+    const updateRangeFill = (el) => {
+      if (!el || !el.style || typeof el.style.setProperty !== 'function') return;
+      const min = Number(el.min || 0);
+      const max = Number(el.max || 100);
+      const val = Number(el.value || 0);
+      const pct = max > min ? clamp(((val - min) / (max - min)) * 100, 0, 100) : 0;
+      el.style.setProperty('--urppp-range-pct', pct.toFixed(1) + '%');
+    };
+
     const blurToggle = panel.querySelector('#urppp-bg-blur-toggle');
     if (blurToggle) blurToggle.addEventListener('click', () => {
       patch({ blurEnabled: !getBackground().blurEnabled });
@@ -286,6 +306,7 @@ export function createBackgroundController({ doc = document, read, write, apply,
     const blurRange = panel.querySelector('#urppp-bg-blur');
     if (blurRange) blurRange.addEventListener('input', () => {
       const blur = clamp(blurRange.value, 0, MAX_BLUR);
+      updateRangeFill(blurRange);
       const val = panel.querySelector('#urppp-bg-blur-val');
       if (val) val.textContent = Math.round(blur) + 'px';
       commit(Object.assign({}, getBackground(), { blur, blurEnabled: true }), '模糊遮罩已更新');
@@ -302,6 +323,7 @@ export function createBackgroundController({ doc = document, read, write, apply,
     const maskRange = panel.querySelector('#urppp-bg-mask-opacity');
     if (maskRange) maskRange.addEventListener('input', () => {
       const opacity = clamp(Number(maskRange.value) / 100, 0, MAX_MASK);
+      updateRangeFill(maskRange);
       const val = panel.querySelector('#urppp-bg-mask-val');
       if (val) val.textContent = Math.round(opacity * 100) + '%';
       commit(Object.assign({}, getBackground(), { maskOpacity: opacity, maskEnabled: true }), '颜色遮罩已更新');

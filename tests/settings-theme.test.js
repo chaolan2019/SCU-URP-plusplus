@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createThemeSettingsController } from '../src/features/settings/theme-controller.js';
-import { syncThemeSettingsControls } from '../src/features/settings/theme-settings.js';
+import { hexToHsl, hslToHex, syncThemeSettingsControls } from '../src/features/settings/theme-settings.js';
 
 function createControl(dataset = {}) {
   const listeners = {};
@@ -274,4 +274,83 @@ test('theme settings controller translates controls into ordered theme commands'
     ['apply', 'dark', { system: true }],
     ['sync'],
   ]);
+});
+
+test('color studio HSL helpers and sliders stay synchronized with hex and scheme previews', () => {
+  const hsl = hexToHsl('#0F766E');
+  assert.equal(hsl.h, 175);
+  assert.ok(hsl.s >= 75 && hsl.s <= 80);
+  assert.ok(hsl.l >= 24 && hsl.l <= 28);
+  assert.equal(hslToHex(210, 80, 50), '#1980E6');
+
+  const panel = createPanel();
+  const studio = createControl();
+  const vars = {};
+  studio.style = { setProperty: (k, v) => { vars[k] = v; } };
+  const hue = createControl();
+  const sat = createControl();
+  const lit = createControl();
+  const hueVal = createControl();
+  const satVal = createControl();
+  const litVal = createControl();
+  const origQuery = panel.querySelector;
+  panel.querySelector = (sel) => ({
+    '#urppp-color-studio': studio,
+    '#urppp-set-hue': hue,
+    '#urppp-set-sat': sat,
+    '#urppp-set-lit': lit,
+    '#urppp-set-hue-val': hueVal,
+    '#urppp-set-sat-val': satVal,
+    '#urppp-set-lit-val': litVal,
+  }[sel] || origQuery(sel));
+
+  syncThemeSettingsControls(panel, baseState({ seed: '#0F766E' }));
+  assert.equal(hue.value, '175');
+  assert.equal(hueVal.textContent, '175°');
+  assert.equal(vars['--urppp-seed-preview'], '#0F766E');
+
+  const controller = createThemeSettingsController({
+    document: { createElement: () => createControl() },
+    theme: {
+      isModeAvailable: () => true,
+      apply: () => {},
+      supportsDark: () => true,
+      supportsDynamic: () => true,
+      getFollowSystem: () => false,
+      setFollowSystem: () => {},
+      resolveFollowTheme: () => 'default',
+      getCurrent: () => 'default',
+      getFollowDynamic: () => false,
+      setFollowDynamic: () => {},
+      syncNavbar: () => {},
+    },
+    preferences: {
+      getCleanDefault: () => false,
+      setCleanDefault: () => {},
+      getAppleEdge: () => true,
+      setAppleEdge: () => {},
+      applySkin: () => {},
+      getAutoUpdate: () => false,
+      setAutoUpdate: () => {},
+      checkUpdates: () => {},
+    },
+    accent: {
+      normalize: (v) => (/^#?[0-9a-f]{6}$/i.test(String(v)) ? ('#' + String(v).replace('#', '').toUpperCase()) : ''),
+      setAccent: () => {},
+      savePreset: () => {},
+      getScheme: () => 'tonal',
+      setScheme: () => {},
+      listSchemePreviews: (s) => [{ id: 'tonal', name: '色调', desc: s, bg: '#fff', surface: '#f5f5f5', border: '#ddd', primary: s }],
+    },
+    syncPanel: () => {},
+  });
+  controller.bind(panel);
+  hue.value = '210';
+  sat.value = '80';
+  lit.value = '50';
+  hue.emit('input');
+  assert.equal(panel.hex.value, '#1980E6');
+  assert.equal(panel.color.value, '#1980E6');
+  assert.equal(vars['--urppp-hue'], '210');
+  assert.equal(panel.schemes.children.length, 1);
 });

@@ -1,5 +1,77 @@
 // Projects a resolved theme/settings snapshot onto settings panel controls.
 
+export function hexToHsl(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return { h: 0, s: 56, l: 46 };
+  const num = parseInt(m[1], 16);
+  const r = ((num >> 16) & 255) / 255;
+  const g = ((num >> 8) & 255) / 255;
+  const b = (num & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  let h = 0;
+  let s = 0;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return {
+    h: Math.round(h * 360) % 360,
+    s: Math.round(s * 100),
+    l: Math.round(l * 100),
+  };
+}
+
+export function hslToHex(h, s, l) {
+  const hh = (((Number(h) || 0) % 360) + 360) % 360;
+  const ss = Math.max(0, Math.min(100, Number(s) || 0)) / 100;
+  const ll = Math.max(0, Math.min(100, Number(l) || 0)) / 100;
+  const c = (1 - Math.abs(2 * ll - 1)) * ss;
+  const x = c * (1 - Math.abs(((hh / 60) % 2) - 1));
+  const m = ll - c / 2;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hh < 60) { r = c; g = x; }
+  else if (hh < 120) { r = x; g = c; }
+  else if (hh < 180) { g = c; b = x; }
+  else if (hh < 240) { g = x; b = c; }
+  else if (hh < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+  return ('#' + toHex(r) + toHex(g) + toHex(b)).toUpperCase();
+}
+
+export function syncColorStudio(panel, hex) {
+  if (!panel || !hex) return;
+  const { h, s, l } = hexToHsl(hex);
+  const satVal = Math.max(15, Math.min(100, s));
+  const litVal = Math.max(22, Math.min(72, l));
+  const studio = panel.querySelector('#urppp-color-studio');
+  if (studio && studio.style && typeof studio.style.setProperty === 'function') {
+    studio.style.setProperty('--urppp-hue', String(h));
+    studio.style.setProperty('--urppp-sat', satVal + '%');
+    studio.style.setProperty('--urppp-lit', litVal + '%');
+    studio.style.setProperty('--urppp-seed-preview', hex);
+  }
+  const hueRange = panel.querySelector('#urppp-set-hue');
+  const satRange = panel.querySelector('#urppp-set-sat');
+  const litRange = panel.querySelector('#urppp-set-lit');
+  if (hueRange) hueRange.value = String(h);
+  if (satRange) satRange.value = String(satVal);
+  if (litRange) litRange.value = String(litVal);
+  const hueText = panel.querySelector('#urppp-set-hue-val');
+  const satText = panel.querySelector('#urppp-set-sat-val');
+  const litText = panel.querySelector('#urppp-set-lit-val');
+  if (hueText) hueText.textContent = h + '°';
+  if (satText) satText.textContent = satVal + '%';
+  if (litText) litText.textContent = litVal + '%';
+}
+
 export function syncThemeSettingsControls(panel, state) {
   const {
     seed,
@@ -21,6 +93,7 @@ export function syncThemeSettingsControls(panel, state) {
   const hexInput = panel.querySelector('#urppp-set-hex');
   if (colorInput) colorInput.value = seed;
   if (hexInput) hexInput.value = seed;
+  syncColorStudio(panel, seed);
 
   panel.querySelectorAll('.urppp-set-mode').forEach((button) => {
     const theme = button.dataset.theme;

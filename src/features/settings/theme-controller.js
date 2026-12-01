@@ -1,4 +1,5 @@
 // Theme settings commands with theme algorithms and persistence injected by the entry adapter.
+import { hslToHex, syncColorStudio } from './theme-settings.js';
 
 export function createThemeSettingsController(options) {
   const {
@@ -119,16 +120,48 @@ export function createThemeSettingsController(options) {
     const colorInput = panel.querySelector('#urppp-set-color');
     const hexInput = panel.querySelector('#urppp-set-hex');
     if (!colorInput || !hexInput) return;
+
+    const previewColor = (rawHex) => {
+      const normalized = accent.normalize(rawHex);
+      if (!normalized) return '';
+      colorInput.value = normalized;
+      hexInput.value = normalized;
+      syncColorStudio(panel, normalized);
+      renderSchemeChoices(panel, normalized);
+      return normalized;
+    };
+
     colorInput.addEventListener('input', () => {
-      hexInput.value = colorInput.value.toUpperCase();
+      const upper = String(colorInput.value || '').toUpperCase();
+      hexInput.value = upper;
+      const normalized = accent.normalize(upper);
+      if (normalized) syncColorStudio(panel, normalized);
+    });
+    hexInput.addEventListener('input', () => {
+      const normalized = accent.normalize(hexInput.value);
+      if (normalized) {
+        colorInput.value = normalized;
+        syncColorStudio(panel, normalized);
+        renderSchemeChoices(panel, normalized);
+      }
     });
     hexInput.addEventListener('change', () => {
       const color = accent.normalize(hexInput.value);
-      if (color) {
-        hexInput.value = color;
-        colorInput.value = color;
-      }
+      if (color) previewColor(color);
     });
+
+    const hueRange = panel.querySelector('#urppp-set-hue');
+    const satRange = panel.querySelector('#urppp-set-sat');
+    const litRange = panel.querySelector('#urppp-set-lit');
+    const onSliderInput = () => {
+      const h = hueRange ? Number(hueRange.value) : 0;
+      const s = satRange ? Number(satRange.value) : 56;
+      const l = litRange ? Number(litRange.value) : 46;
+      previewColor(hslToHex(h, s, l));
+    };
+    if (hueRange) hueRange.addEventListener('input', onSliderInput);
+    if (satRange) satRange.addEventListener('input', onSliderInput);
+    if (litRange) litRange.addEventListener('input', onSliderInput);
 
     const generateButton = panel.querySelector('#urppp-set-gen');
     if (generateButton) generateButton.addEventListener('click', () => {
@@ -153,6 +186,7 @@ export function createThemeSettingsController(options) {
       const color = accent.normalize(colorInput.value);
       if (!color) return;
       hexInput.value = color;
+      syncColorStudio(panel, color);
       renderSchemeChoices(panel, color);
     });
   }

@@ -147,6 +147,9 @@
   color: var(--text-secondary) !important;
   text-transform: none !important;
 }
+#urppp-settings-panel .urppp-set-sec h3.urppp-set-subhead {
+  margin: 16px 0 8px !important;
+}
 #urppp-settings-panel .urppp-set-tip {
   margin: 0 0 10px !important;
   font-size: 12px !important;
@@ -225,47 +228,142 @@ html.urppp-theme-scu-red:not(.urppp-theme-follow) #urppp-settings-panel .urppp-s
 #urppp-settings-panel .urppp-set-presets {
   display: flex !important;
   flex-wrap: wrap !important;
-  gap: 8px !important;
+  gap: 9px !important;
   margin: 0 0 12px !important;
 }
 #urppp-settings-panel .urppp-set-swatch {
-  width: 26px !important;
-  height: 26px !important;
+  position: relative !important;
+  width: 28px !important;
+  height: 28px !important;
   border-radius: 50% !important;
-  border: 2px solid var(--border) !important;
+  border: none !important;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14) !important;
   cursor: pointer !important;
   padding: 0 !important;
   box-sizing: border-box !important;
+  transition: transform .16s ease, box-shadow .16s ease !important;
+}
+#urppp-settings-panel .urppp-set-swatch:hover {
+  transform: scale(1.1) !important;
 }
 #urppp-settings-panel .urppp-set-swatch.ac {
-  box-shadow: 0 0 0 3px var(--ring) !important;
-  border-color: var(--primary) !important;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12), 0 0 0 2px var(--surface), 0 0 0 4px var(--primary) !important;
+}
+#urppp-settings-panel .urppp-set-swatch.ac::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  margin: auto !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.35) !important;
+}
+#urppp-settings-panel .urppp-color-studio {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 10px 12px !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--input-bg) !important;
+  box-sizing: border-box !important;
 }
 #urppp-settings-panel .urppp-set-custom {
   display: flex !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
   align-items: center !important;
   gap: 8px !important;
 }
-#urppp-settings-panel #urppp-set-color {
-  width: 40px !important;
-  height: 32px !important;
-  padding: 0 !important;
+#urppp-settings-panel .urppp-color-chip {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  height: 34px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 10px 0 5px !important;
   border: 1px solid var(--border) !important;
-  border-radius: var(--radius-sm) !important;
-  background: var(--input-bg) !important;
+  border-radius: 10px !important;
+  background: var(--surface) !important;
+  box-sizing: border-box !important;
+  transition: border-color .15s ease, box-shadow .15s ease !important;
+}
+#urppp-settings-panel .urppp-color-chip:focus-within {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px var(--ring) !important;
+}
+#urppp-settings-panel #urppp-set-color {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 24px !important;
+  height: 24px !important;
+  flex: 0 0 24px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.16) !important;
+  overflow: hidden !important;
   cursor: pointer !important;
 }
+#urppp-settings-panel #urppp-set-color::-webkit-color-swatch-wrapper {
+  padding: 0 !important;
+}
+#urppp-settings-panel #urppp-set-color::-webkit-color-swatch {
+  border: none !important;
+  border-radius: 50% !important;
+}
+#urppp-settings-panel #urppp-set-color::-moz-color-swatch {
+  border: none !important;
+  border-radius: 50% !important;
+}
 #urppp-settings-panel #urppp-set-hex {
-  width: 96px !important;
-  height: 32px !important;
-  border: 1px solid var(--border) !important;
-  border-radius: var(--radius-sm) !important;
-  background: var(--input-bg) !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: var(--text) !important;
-  padding: 0 8px !important;
-  font-size: 12px !important;
+  padding: 0 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  outline: none !important;
   box-sizing: border-box !important;
+}
+#urppp-settings-panel .urppp-set-custom .urppp-set-btn {
+  flex: 0 0 auto !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+  white-space: nowrap !important;
+}
+#urppp-settings-panel .urppp-color-sliders {
+  display: grid !important;
+  gap: 8px !important;
+}
+#urppp-settings-panel .urppp-color-slider-row {
+  display: grid !important;
+  grid-template-columns: 32px 1fr 36px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  color: var(--text-secondary) !important;
+}
+#urppp-settings-panel .urppp-color-slider-row em {
+  font-style: normal !important;
+  text-align: right !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--text) !important;
 }
 #urppp-settings-panel .urppp-set-btn {
   height: 32px !important;
@@ -276,6 +374,16 @@ html.urppp-theme-scu-red:not(.urppp-theme-follow) #urppp-settings-panel .urppp-s
   color: #fff !important;
   font-size: 12px !important;
   cursor: pointer !important;
+  transition: background .15s ease, border-color .15s ease, color .15s ease !important;
+}
+#urppp-settings-panel .urppp-set-btn.ghost {
+  background: transparent !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+#urppp-settings-panel .urppp-set-btn.ghost:hover:not(:disabled) {
+  border-color: var(--primary) !important;
+  background: var(--input-bg) !important;
 }
 #urppp-settings-panel .urppp-set-schemes {
   display: flex !important;
@@ -288,37 +396,56 @@ html.urppp-theme-scu-red:not(.urppp-theme-follow) #urppp-settings-panel .urppp-s
   gap: 12px !important;
   width: 100% !important;
   text-align: left !important;
-  padding: 10px !important;
-  border-radius: var(--radius) !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
   border: 1px solid var(--border) !important;
   background: var(--input-bg) !important;
   cursor: pointer !important;
   box-sizing: border-box !important;
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease !important;
 }
 #urppp-settings-panel .urppp-set-scheme:hover { border-color: var(--primary) !important; }
 #urppp-settings-panel .urppp-set-scheme.ac {
   border-color: var(--primary) !important;
-  box-shadow: 0 0 0 3px var(--ring) !important;
-  background: var(--surface) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent) !important;
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface)) !important;
+}
+#urppp-settings-panel .urppp-set-scheme::after {
+  content: "" !important;
+  flex: 0 0 16px !important;
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 50% !important;
+  border: 1.5px solid var(--border) !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease !important;
+}
+#urppp-settings-panel .urppp-set-scheme.ac::after {
+  border-color: var(--primary) !important;
+  background: var(--primary) !important;
+  box-shadow: inset 0 0 0 3.5px var(--surface) !important;
 }
 #urppp-settings-panel .urppp-set-scheme-preview {
-  display: flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-  flex: 0 0 auto !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1.2fr 1fr !important;
+  gap: 0 !important;
+  width: 54px !important;
+  height: 28px !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06) !important;
+  flex: 0 0 54px !important;
+  box-sizing: border-box !important;
 }
 #urppp-settings-panel .urppp-set-scheme-preview span {
   display: block !important;
-  width: 22px !important;
-  height: 22px !important;
-  border-radius: var(--radius-sm) !important;
-  border: 1px solid rgba(0,0,0,0.06) !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  border: none !important;
   box-sizing: border-box !important;
-}
-#urppp-settings-panel .urppp-set-scheme-preview span:nth-child(2) {
-  width: 28px !important;
-  height: 28px !important;
-  border-radius: var(--radius-sm) !important;
 }
 #urppp-settings-panel .urppp-set-scheme-meta { min-width: 0 !important; flex: 1 1 auto !important; }
 #urppp-settings-panel .urppp-set-scheme-meta strong {
@@ -727,15 +854,107 @@ html.urppp-theme-dark #urppp-settings-panel .urppp-skin-card[data-skin="apple"] 
   width:auto!important;flex:0 0 auto!important;margin-top:0!important;min-width:104px!important;
 }
 #urppp-settings-panel .urppp-bg-effect > .urppp-bg-toggle{margin-top:0!important}
-#urppp-settings-panel .urppp-bg-range{flex:1;min-width:0;accent-color:var(--primary,#4a7bfa)}
-#urppp-settings-panel .urppp-bg-range:disabled{opacity:.45}
+/* 现代化自定义滑动条（覆盖主设置面板内全部 range 控件） */
+#urppp-settings-panel input[type="range"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 6px !important;
+  margin: 7px 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: linear-gradient(to right, var(--primary, #0071E3) 0%, var(--primary, #0071E3) var(--urppp-range-pct, 0%), color-mix(in srgb, var(--text, #1D1D1F) 13%, transparent) var(--urppp-range-pct, 0%), color-mix(in srgb, var(--text, #1D1D1F) 13%, transparent) 100%) !important;
+  outline: none !important;
+  cursor: pointer !important;
+  transition: opacity .15s ease !important;
+}
+#urppp-settings-panel input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+#urppp-settings-panel input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 18px !important;
+  height: 18px !important;
+  margin-top: -6px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF !important;
+  border: 2px solid var(--primary, #0071E3) !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.22), 0 0 0 0.5px rgba(0,0,0,0.06) !important;
+  cursor: pointer !important;
+  transition: transform .16s cubic-bezier(0.22, 1.2, 0.36, 1), box-shadow .16s ease !important;
+}
+#urppp-settings-panel input[type="range"]:hover:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(1.1) !important;
+  box-shadow: 0 2px 7px rgba(0,0,0,0.24), 0 0 0 3px var(--ring, rgba(0,113,227,0.18)) !important;
+}
+#urppp-settings-panel input[type="range"]:active:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(1.16) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.28), 0 0 0 5px var(--ring, rgba(0,113,227,0.22)) !important;
+}
+#urppp-settings-panel input[type="range"]::-moz-range-track {
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+#urppp-settings-panel input[type="range"]::-moz-range-thumb {
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF !important;
+  border: 2px solid var(--primary, #0071E3) !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.22) !important;
+  cursor: pointer !important;
+  transition: transform .16s cubic-bezier(0.22, 1.2, 0.36, 1), box-shadow .16s ease !important;
+}
+#urppp-settings-panel input[type="range"]:disabled {
+  opacity: .42 !important;
+  cursor: not-allowed !important;
+}
+/* 调色光谱滑动条（色相 / 饱和 / 明度） */
+#urppp-settings-panel input[type="range"].urppp-color-range {
+  height: 10px !important;
+  margin: 5px 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12) !important;
+}
+#urppp-settings-panel input[type="range"].urppp-color-range::-webkit-slider-runnable-track {
+  height: 10px !important;
+}
+#urppp-settings-panel input[type="range"].urppp-color-range::-webkit-slider-thumb {
+  margin-top: -4px !important;
+  background: var(--urppp-seed-preview, var(--primary, #0071E3)) !important;
+  border: 2.5px solid #FFFFFF !important;
+  box-shadow: 0 1px 5px rgba(0,0,0,0.34), 0 0 0 1px rgba(0,0,0,0.12) !important;
+}
+#urppp-settings-panel input[type="range"].urppp-color-range::-moz-range-thumb {
+  background: var(--urppp-seed-preview, var(--primary, #0071E3)) !important;
+  border: 2.5px solid #FFFFFF !important;
+  box-shadow: 0 1px 5px rgba(0,0,0,0.34), 0 0 0 1px rgba(0,0,0,0.12) !important;
+}
+#urppp-settings-panel input[type="range"].urppp-hue-range {
+  background: linear-gradient(90deg, #ff3b30 0%, #ff9500 17%, #ffcc00 33%, #34c759 50%, #00c7be 60%, #007aff 72%, #af52de 86%, #ff2d55 100%) !important;
+}
+#urppp-settings-panel input[type="range"].urppp-sat-range {
+  background: linear-gradient(90deg, hsl(var(--urppp-hue, 0), 15%, var(--urppp-lit, 46%)), hsl(var(--urppp-hue, 0), 100%, var(--urppp-lit, 46%))) !important;
+}
+#urppp-settings-panel input[type="range"].urppp-lit-range {
+  background: linear-gradient(90deg, hsl(var(--urppp-hue, 0), var(--urppp-sat, 56%), 22%), hsl(var(--urppp-hue, 0), var(--urppp-sat, 56%), 50%), hsl(var(--urppp-hue, 0), var(--urppp-sat, 56%), 72%)) !important;
+}
+#urppp-settings-panel .urppp-bg-range{flex:1 !important;min-width:0 !important}
 #urppp-settings-panel .urppp-bg-color{
-  width:34px;height:28px;padding:0;border:1px solid var(--border,#e5e5ea);border-radius:8px;
-  background:transparent;cursor:pointer;flex:0 0 auto;
+  -webkit-appearance:none;appearance:none;
+  width:28px;height:28px;padding:0;border:none;border-radius:50%;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,0.16);
+  background:transparent;cursor:pointer;flex:0 0 28px;
 }
 #urppp-settings-panel .urppp-bg-color:disabled{opacity:.45;cursor:default}
 #urppp-settings-panel .urppp-bg-color::-webkit-color-swatch-wrapper{padding:0}
-#urppp-settings-panel .urppp-bg-color::-webkit-color-swatch{border:none;border-radius:6px}
+#urppp-settings-panel .urppp-bg-color::-webkit-color-swatch{border:none;border-radius:50%}
+#urppp-settings-panel .urppp-bg-color::-moz-color-swatch{border:none;border-radius:50%}
 #urppp-settings-panel .urppp-bg-val{flex:0 0 auto;min-width:34px;text-align:right;font-size:12px;color:var(--text-secondary,#6e6e73);font-variant-numeric:tabular-nums}
 
 /* 本地背景图选区对话框 */
