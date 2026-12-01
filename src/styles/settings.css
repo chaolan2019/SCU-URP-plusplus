@@ -629,6 +629,81 @@ html.urppp-mobile #urppp-settings-panel{top:max(10px, env(safe-area-inset-top, 0
   cursor: default !important;
   opacity: 1 !important;
 }
+/* 主题卡片排序控制与拖拽态（继承各卡片前景色，不与三方 cardCss 冲突） */
+#urppp-settings-panel .urppp-skin-sort-hint {
+  margin: -12px 0 18px !important;
+}
+#urppp-settings-panel .urppp-skin-list[data-can-drag="1"] .urppp-skin-card {
+  cursor: grab !important;
+}
+#urppp-settings-panel .urppp-skin-list[data-can-drag="1"] .urppp-skin-card.is-dragging {
+  cursor: grabbing !important;
+  opacity: .46 !important;
+  transform: scale(.985) !important;
+}
+#urppp-settings-panel .urppp-skin-list .urppp-skin-card.is-drop-before {
+  outline: 2px dashed var(--primary, #007aff) !important;
+  outline-offset: 4px !important;
+  transform: translateY(3px) !important;
+}
+#urppp-settings-panel .urppp-skin-list .urppp-skin-card.is-drop-after {
+  outline: 2px dashed var(--primary, #007aff) !important;
+  outline-offset: 4px !important;
+  transform: translateY(-3px) !important;
+}
+#urppp-settings-panel .urppp-skin-list.is-sorting .urppp-skin-name {
+  padding-right: 84px !important;
+}
+#urppp-settings-panel .urppp-skin-card > .urppp-skin-sort-ctrl {
+  position: absolute !important;
+  top: 10px !important;
+  right: 10px !important;
+  display: none !important;
+  align-items: center !important;
+  gap: 4px !important;
+  z-index: 3 !important;
+  color: inherit !important;
+}
+#urppp-settings-panel .urppp-skin-list.is-sorting .urppp-skin-card > .urppp-skin-sort-ctrl {
+  display: inline-flex !important;
+}
+#urppp-settings-panel .urppp-skin-card > .urppp-skin-sort-ctrl .urppp-skin-sort-act {
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent) !important;
+  background: color-mix(in srgb, currentColor 8%, transparent) !important;
+  color: inherit !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, opacity 140ms ease, border-color 140ms ease !important;
+}
+#urppp-settings-panel .urppp-skin-card > .urppp-skin-sort-ctrl .urppp-skin-sort-act:not(:disabled):hover {
+  background: color-mix(in srgb, currentColor 18%, transparent) !important;
+  border-color: color-mix(in srgb, currentColor 45%, transparent) !important;
+}
+#urppp-settings-panel .urppp-skin-card > .urppp-skin-sort-ctrl .urppp-skin-sort-act:disabled {
+  opacity: .28 !important;
+  cursor: not-allowed !important;
+}
+#urppp-settings-panel .urppp-skin-card > .urppp-skin-sort-ctrl .urppp-skin-grip {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 18px !important;
+  height: 24px !important;
+  font-size: 13px !important;
+  letter-spacing: -1px !important;
+  opacity: .56 !important;
+  cursor: grab !important;
+  user-select: none !important;
+}
 
 /* Skin preview cards */
 #urppp-settings-panel .urppp-skin-card[data-skin="apple"] {
@@ -794,8 +869,11 @@ html[data-urppp-skin="neu"] #urppp-settings-panel #urppp-set-json-mapping{border
 #urppp-settings-panel .urppp-plugin-sec .urppp-set-btn{width:100%;justify-content:center}
 
 /* 主题商店 / 插件商店：二级页（铺满设置面板，带返回按钮，非就地展开） */
-#urppp-settings-panel .urppp-theme-store-bar{margin:14px 0 26px}
-#urppp-settings-panel .urppp-theme-store-bar .urppp-set-btn{width:100%;justify-content:center}
+#urppp-settings-panel .urppp-theme-store-bar{display:flex;align-items:center;gap:8px;margin:14px 0 22px}
+#urppp-settings-panel .urppp-theme-store-bar #urppp-theme-store{flex:1 1 auto;justify-content:center}
+#urppp-settings-panel .urppp-theme-store-bar .urppp-skin-sort-btn,
+#urppp-settings-panel .urppp-theme-store-bar .urppp-skin-sort-reset{flex:0 0 auto;white-space:nowrap;padding:0 12px!important;justify-content:center}
+#urppp-settings-panel .urppp-theme-store-bar .urppp-skin-sort-btn.ac{background:var(--primary,#007aff)!important;border-color:var(--primary,#007aff)!important;color:var(--primary-foreground,#fff)!important}
 #urppp-settings-panel .urppp-store-subpanel{position:absolute;top:0;left:0;width:100%;height:100%;max-height:none;display:none;flex-direction:column;background:var(--surface,#fff);z-index:6;opacity:1}
 #urppp-settings-panel .urppp-store-subpanel.open{display:flex;opacity:1}
 @keyframes urpppStoreSubIn{from{opacity:0}to{opacity:1}}

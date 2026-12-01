@@ -4,7 +4,7 @@ import { BACKGROUND_PRESETS } from './background-presets.js';
 export function buildSettingsPanelHtml(options) {
   const { logoData, repositoryUrl, version } = options;
   const bgPresetButtons = BACKGROUND_PRESETS.map((item) => (
-    '<button type="button" class="urppp-bg-preset" data-bg-preset="' + item.id + '" title="动态预设：' + item.name + '" aria-label="动态背景：' + item.name + '" aria-pressed="false" style="background-image:url(\'' + item.dataUrl + '\')"></button>'
+    '<button type="button" class="urppp-bg-preset" data-bg-preset="' + item.id + '" title="动态预设：' + item.name + '" aria-label="动态背景：' + item.name + '" aria-pressed="false" style="background-image:url(\'' + (item.thumbUrl || item.dataUrl) + '\')"></button>'
   )).join('');
   return [
     '<div class="urppp-set-head">',
@@ -103,7 +103,12 @@ export function buildSettingsPanelHtml(options) {
     '    <section class="urppp-set-sec">',
     '      <h3>界面风格</h3>',
     '      <p class="urppp-set-tip">在同一布局上切换视觉气质。因适配规模较大，仅保证清爽模式的完整适配，如有影响请使用默认类Apple风格并选择性开启边缘线条。</p>',
-    '      <div class="urppp-theme-store-bar"><button type="button" class="urppp-set-btn ghost" id="urppp-theme-store">主题商店</button></div>',
+    '      <div class="urppp-theme-store-bar">',
+    '        <button type="button" class="urppp-set-btn ghost" id="urppp-theme-store">主题商店</button>',
+    '        <button type="button" class="urppp-set-btn ghost urppp-skin-sort-btn" id="urppp-skin-sort-toggle" aria-pressed="false">卡片排序</button>',
+    '        <button type="button" class="urppp-set-btn ghost urppp-skin-sort-reset" id="urppp-skin-sort-reset" hidden>恢复默认</button>',
+    '      </div>',
+    '      <p class="urppp-set-tip urppp-skin-sort-hint" id="urppp-skin-sort-hint" hidden>拖动卡片或点击右上角箭头调整顺序，改动自动保存。</p>',
     '      <div id="urppp-theme-store-inline" class="urppp-store-inline" style="display:none"></div>',
     '      <div class="urppp-skin-list" id="urppp-skin-list"></div>',
     '    </section>',

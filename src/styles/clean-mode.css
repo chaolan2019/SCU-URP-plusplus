@@ -482,9 +482,13 @@ html body #navbar #urppp-nav-clean,#urppp-nav-cal,html body #urppp-nav-theme #ur
 /* 自定义背景：清爽根层自己带一份图片，开合的 clip-path 揭示动画照旧作用于它 */
 html.urppp-custom-bg #urppp-clean-root{background-image:none!important}
 html.urppp-custom-bg #urppp-clean-root::before{
-  content:'';position:absolute;inset:-32px;z-index:-1;pointer-events:none;
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
   background-image:var(--urppp-bg-mask,linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0))),var(--urppp-bg-image);
   background-size:cover;background-position:center center;background-repeat:no-repeat;
+  contain:strict;will-change:transform;
+}
+html.urppp-custom-bg.urppp-bg-blur-on #urppp-clean-root::before{
+  inset:-32px;
   filter:blur(var(--urppp-bg-blur,0px));
 }
 html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark #urppp-clean-root::before{

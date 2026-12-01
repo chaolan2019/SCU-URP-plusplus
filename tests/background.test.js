@@ -115,6 +115,9 @@ test('settings panel template renders 3 animated SVG presets and video file acce
   assert.match(html, /accept="image\/\*,video\/mp4,video\/webm/);
   for (const preset of BACKGROUND_PRESETS) {
     assert.match(preset.svg, /<animate(?:Transform)?\b/);
+    assert.doesNotMatch(preset.svg, /<filter\b/);
+    assert.ok(preset.thumbUrl && preset.thumbUrl.startsWith('data:image/svg+xml;charset=utf-8,'));
+    assert.doesNotMatch(decodeURIComponent(preset.thumbUrl), /<animate(?:Transform)?\b/);
   }
   assert.match(html, /id="urppp-bg-auto-text"/);
 });

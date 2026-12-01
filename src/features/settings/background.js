@@ -484,6 +484,7 @@ export function applyBackground(doc, background, options = {}) {
   const bg = normalizeBackground(background);
   const myToken = ++videoRuntime.token;
   root.classList.toggle('urppp-bg-dark-boost', bg.darkBoost);
+  root.classList.toggle('urppp-bg-blur-on', bg.kind !== 'none' && bg.blurEnabled && bg.blur > 0);
 
   if (bg.kind === 'none') {
     videoRuntime.kind = 'none';
@@ -494,7 +495,7 @@ export function applyBackground(doc, background, options = {}) {
     clearToneState(doc);
     clearAllVideoLayers(doc);
     revokeManagedObjectUrl();
-    root.classList.remove('urppp-custom-bg', 'urppp-custom-bg-video');
+    root.classList.remove('urppp-custom-bg', 'urppp-custom-bg-video', 'urppp-bg-blur-on');
     root.style.removeProperty('--urppp-bg-image');
     root.style.removeProperty('--urppp-bg-mask');
     root.style.removeProperty('--urppp-bg-blur');
@@ -686,7 +687,10 @@ export function createBackgroundController({ doc = document, read, write, apply,
     }
     syncPreviewVideo(preview, '');
     preview.classList.remove('is-video');
-    preview.style.backgroundImage = backgroundCssValue(bg);
+    const previewCss = bg.kind === 'preset'
+      ? ('url("' + String(getBackgroundPreset(bg.value)?.thumbUrl || '').replace(/["\\]/g, '\\$&') + '")')
+      : backgroundCssValue(bg);
+    preview.style.backgroundImage = previewCss;
     preview.classList.add('has-image');
   }
 

@@ -64,6 +64,14 @@ import {
   refreshBackgroundContrast,
   syncBackgroundVideoForCleanMode,
 } from '../features/settings/background.js';
+import {
+  SKIN_ORDER_KEY,
+  hasCustomSkinOrder,
+  moveSkinInOrder,
+  normalizeSkinOrder,
+  reorderSkinIds,
+  sortSkinsByOrder,
+} from '../features/settings/skin-order.js';
 import { syncThemeSettingsControls } from '../features/settings/theme-settings.js';
 import {
   isBusinessDataTable as classifyBusinessDataTable,
@@ -7085,6 +7093,17 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     });
   }
 
+  let skinSortMode = false;
+  let draggingSkinId = '';
+
+  function readSkinOrder() {
+    return normalizeSkinOrder(gmGetJson(SKIN_ORDER_KEY, []));
+  }
+
+  function writeSkinOrder(ids) {
+    gmSetJson(SKIN_ORDER_KEY, normalizeSkinOrder(ids));
+  }
+
   function renderSkinCards(panel) {
     if (!panel) return;
     const storeBarBtn = panel.querySelector('#urppp-theme-store');
@@ -7094,6 +7113,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     }
     const list = panel.querySelector('#urppp-skin-list');
     if (!list) return;
+    const setBody = panel.querySelector('.urppp-set-body');
+    const savedScrollTop = setBody ? setBody.scrollTop : 0;
     const cur = getSkin();
     list.innerHTML = '';
     if (!SKIN_CATALOG || !SKIN_CATALOG.length) {
@@ -7101,11 +7122,57 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       return;
     }
     const locals = localThemes();
-    const skinList = SKIN_CATALOG.filter((s) => s.installed !== false || themeDownloaded(s.id))
+    const defaultSkinList = SKIN_CATALOG.filter((s) => s.installed !== false || themeDownloaded(s.id))
       .concat(Object.keys(locals).filter((id) => !SKIN_CATALOG.some((s) => s.id === id)).map((id) => ({
         id, name: locals[id].name || id, desc: locals[id].desc || '本地主题', version: locals[id].version || '1.0.0', installed: false,
       })));
-    skinList.forEach((skin) => {
+    const savedOrder = readSkinOrder();
+    const skinList = sortSkinsByOrder(defaultSkinList, savedOrder);
+    const canSort = skinList.length > 1;
+    if (!canSort) skinSortMode = false;
+    const orderedIds = skinList.map((s) => s.id);
+    const customOrdered = hasCustomSkinOrder(defaultSkinList, savedOrder);
+
+    const sortToggleBtn = panel.querySelector('#urppp-skin-sort-toggle');
+    if (sortToggleBtn) {
+      sortToggleBtn.hidden = !canSort;
+      sortToggleBtn.classList.toggle('ac', skinSortMode);
+      sortToggleBtn.setAttribute('aria-pressed', skinSortMode ? 'true' : 'false');
+      sortToggleBtn.textContent = skinSortMode ? '完成排序' : '卡片排序';
+      if (!sortToggleBtn.dataset.bound) {
+        sortToggleBtn.dataset.bound = '1';
+        sortToggleBtn.addEventListener('click', () => {
+          skinSortMode = !skinSortMode;
+          renderSkinCards(panel);
+        });
+      }
+    }
+    const sortResetBtn = panel.querySelector('#urppp-skin-sort-reset');
+    if (sortResetBtn) {
+      sortResetBtn.hidden = !skinSortMode;
+      sortResetBtn.disabled = !customOrdered;
+      if (!sortResetBtn.dataset.bound) {
+        sortResetBtn.dataset.bound = '1';
+        sortResetBtn.addEventListener('click', () => {
+          writeSkinOrder([]);
+          renderSkinCards(panel);
+        });
+      }
+    }
+    const sortHint = panel.querySelector('#urppp-skin-sort-hint');
+    if (sortHint) sortHint.hidden = !skinSortMode;
+
+    list.classList.toggle('is-sorting', skinSortMode);
+    if (canSort) list.dataset.canDrag = '1';
+    else delete list.dataset.canDrag;
+
+    const clearDropMarkers = () => {
+      list.querySelectorAll('.urppp-skin-card').forEach((el) => {
+        el.classList.remove('is-drop-before', 'is-drop-after', 'is-dragging');
+      });
+    };
+
+    skinList.forEach((skin, index) => {
       const isLoc = !!locals[skin.id];
       const card = document.createElement('div');
       card.className = 'urppp-skin-card' + (skin.id === cur ? ' is-active' : '');
@@ -7144,11 +7211,103 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       ].join('');
       card.querySelector('.urppp-skin-name').textContent = skin.name;
       card.querySelector('.urppp-skin-desc').textContent = skin.desc;
+
+      if (canSort) {
+        const sortCtrl = document.createElement('div');
+        sortCtrl.className = 'urppp-skin-sort-ctrl';
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'urppp-skin-sort-act urppp-skin-move-up';
+        upBtn.textContent = '↑';
+        upBtn.title = '上移';
+        upBtn.setAttribute('aria-label', '上移 ' + skin.name);
+        upBtn.disabled = index === 0;
+        upBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          writeSkinOrder(moveSkinInOrder(orderedIds, skin.id, -1));
+          renderSkinCards(panel);
+        });
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.className = 'urppp-skin-sort-act urppp-skin-move-down';
+        downBtn.textContent = '↓';
+        downBtn.title = '下移';
+        downBtn.setAttribute('aria-label', '下移 ' + skin.name);
+        downBtn.disabled = index === skinList.length - 1;
+        downBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          writeSkinOrder(moveSkinInOrder(orderedIds, skin.id, 1));
+          renderSkinCards(panel);
+        });
+        const grip = document.createElement('span');
+        grip.className = 'urppp-skin-grip';
+        grip.textContent = '⋮⋮';
+        grip.title = '拖动调整顺序';
+        grip.setAttribute('aria-hidden', 'true');
+        sortCtrl.appendChild(upBtn);
+        sortCtrl.appendChild(downBtn);
+        sortCtrl.appendChild(grip);
+        card.appendChild(sortCtrl);
+
+        card.draggable = true;
+        card.addEventListener('dragstart', (e) => {
+          if (e.target && e.target.closest && e.target.closest('button')) {
+            e.preventDefault();
+            return;
+          }
+          draggingSkinId = skin.id;
+          card.classList.add('is-dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            try { e.dataTransfer.setData('text/plain', skin.id); } catch (_) { /* ignore */ }
+          }
+        });
+        card.addEventListener('dragover', (e) => {
+          if (!draggingSkinId || draggingSkinId === skin.id) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          const rect = card.getBoundingClientRect();
+          const after = e.clientY > rect.top + rect.height / 2;
+          list.querySelectorAll('.urppp-skin-card').forEach((el) => {
+            if (el !== card) el.classList.remove('is-drop-before', 'is-drop-after');
+          });
+          card.classList.toggle('is-drop-before', !after);
+          card.classList.toggle('is-drop-after', after);
+        });
+        card.addEventListener('dragleave', (e) => {
+          if (e.relatedTarget && card.contains(e.relatedTarget)) return;
+          card.classList.remove('is-drop-before', 'is-drop-after');
+        });
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const fromId = draggingSkinId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+          if (!fromId || fromId === skin.id) {
+            clearDropMarkers();
+            draggingSkinId = '';
+            return;
+          }
+          const rect = card.getBoundingClientRect();
+          const after = e.clientY > rect.top + rect.height / 2;
+          const nextOrder = reorderSkinIds(orderedIds, fromId, skin.id, after);
+          draggingSkinId = '';
+          clearDropMarkers();
+          writeSkinOrder(nextOrder);
+          renderSkinCards(panel);
+        });
+        card.addEventListener('dragend', () => {
+          draggingSkinId = '';
+          clearDropMarkers();
+        });
+      }
+
       card.appendChild(btn);
       // 卡样式直接内嵌随卡渲染（已下载缓存优先），避免独立 style 注入时序延迟
       try { let cc2 = ''; try { cc2 = GM_getValue('urppp_card_css_' + skin.id, '') || ''; } catch (_) {} if (cc2) { const st = document.createElement('style'); st.textContent = cc2; card.appendChild(st); } } catch (_) {}
       list.appendChild(card);
     });
+    if (setBody) setBody.scrollTop = savedScrollTop;
     // 主题选择卡样式：全部从已下载缓存（GM urppp_card_css_<id>）读，不走线上 catalog
     try {
       const ccItems = skinList.map((s) => {

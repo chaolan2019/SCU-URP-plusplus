@@ -8,10 +8,18 @@
         background-image: none !important;
       }
       html.urppp-custom-bg body::before {
-        content: ''; position: fixed; inset: -32px; z-index: -1; pointer-events: none;
+        content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
         background-image: var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))), var(--urppp-bg-image);
         background-size: cover; background-position: center center; background-repeat: no-repeat;
+        contain: strict; will-change: transform;
+      }
+      html.urppp-custom-bg.urppp-bg-blur-on body::before {
+        inset: -32px;
         filter: blur(var(--urppp-bg-blur, 0px));
+      }
+      /* 清爽模式完全展开后隐藏底层 body::before，避免同时双份光栅化动态 SVG */
+      html.urppp-custom-bg:has(#urppp-clean-root.open.uc-settled) body::before {
+        visibility: hidden !important;
       }
       html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark body::before {
         background-image:
@@ -22,13 +30,16 @@
       /* 视频背景层：复用模糊、颜色遮罩与暗色压暗变量，隐藏 ::before 避免叠加 */
       html.urppp-custom-bg.urppp-custom-bg-video body::before { display: none !important; }
       .urppp-bg-video-layer {
-        position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+        position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict;
       }
       .urppp-bg-video-layer > .urppp-bg-video {
-        position: absolute; inset: -32px; width: calc(100% + 64px); height: calc(100% + 64px);
+        position: absolute; inset: 0; width: 100%; height: 100%;
         object-fit: cover; object-position: center center; pointer-events: none;
-        filter: blur(var(--urppp-bg-blur, 0px));
         opacity: 0; transition: opacity .28s ease;
+      }
+      html.urppp-bg-blur-on .urppp-bg-video-layer > .urppp-bg-video {
+        inset: -32px; width: calc(100% + 64px); height: calc(100% + 64px);
+        filter: blur(var(--urppp-bg-blur, 0px));
       }
       .urppp-bg-video-layer.is-ready > .urppp-bg-video { opacity: 1; }
       .urppp-bg-video-layer > .urppp-bg-video-mask {
