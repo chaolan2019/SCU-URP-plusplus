@@ -119,7 +119,7 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   'use strict';
 
   // 与脚本头 @version 保持同步
-  const URPPP_VERSION = '2.0.10';
+  const URPPP_VERSION = '2.1.0';
 
   // @match 需要覆盖 SCU 子域名以兼容脚本运行环境，但主站美化严格限定在两个旧版 URP 入口。
   // 其他 SCU 站点在任何 DOM/CSS/viewport 副作用发生前退出，避免被误套用整套教务美化。

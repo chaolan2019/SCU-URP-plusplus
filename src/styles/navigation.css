@@ -801,6 +801,34 @@
       .sidebar.menu-min .urppp-nav-submenu,
       body.menu-min .sidebar .urppp-nav-submenu { max-height: 0 !important; opacity: 0 !important; display: none !important; }
 
+      /* 清爽模式的侧边栏不会真的折叠，但会继承首页的 menu-min 状态。
+         上面那条把二级菜单 display:none 了，于是清爽模式里点父项也打不开。
+         这里只在清爽模式下恢复展开态，首页折叠样式不受影响。 */
+      html.urppp-clean-open #sidebar .urppp-nav-submenu,
+      html.urppp-clean-open #sidebar.menu-min .urppp-nav-submenu {
+        display: block !important;
+        max-height: 0;
+        opacity: 0;
+        overflow: hidden;
+      }
+      html.urppp-clean-open #sidebar .urppp-nav-item.open > .urppp-nav-submenu,
+      html.urppp-clean-open #sidebar.menu-min .urppp-nav-item.open > .urppp-nav-submenu {
+        max-height: 800px !important;
+        opacity: 1 !important;
+      }
+      html.urppp-clean-open #sidebar.menu-min .urppp-nav-text,
+      html.urppp-clean-open #sidebar.menu-min .urppp-nav-arrow {
+        opacity: 1 !important;
+        max-width: 200px !important;
+        width: auto !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+      }
+      html.urppp-clean-open #sidebar.menu-min .urppp-nav-link {
+        justify-content: flex-start !important;
+        padding: 11px 13px !important;
+      }
+
       /* 面包屑：胶囊路径条，加大字号，与顶栏/侧栏留白 */
       .breadcrumbs, #breadcrumbs {
         display: flex !important;
