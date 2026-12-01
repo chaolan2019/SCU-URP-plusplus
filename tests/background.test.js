@@ -1,12 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BACKGROUND_PRESETS,
+  VIDEO_IDB_KEY,
   backgroundBlurValue,
   backgroundCssValue,
   backgroundMaskValue,
+  isVideoBackground,
+  isVideoFile,
+  isVideoUrl,
   normalizeBackground,
   normalizeBackgroundUrl,
 } from '../src/features/settings/background.js';
+import { buildSettingsPanelHtml } from '../src/features/settings/panel-template.js';
 
 test('normalizeBackgroundUrl accepts http(s), protocol-relative and bare hosts', () => {
   assert.equal(normalizeBackgroundUrl('https://a.com/b.jpg'), 'https://a.com/b.jpg');
@@ -57,4 +63,48 @@ test('mask and blur values follow the toggles', () => {
   const on = normalizeBackground({ kind: 'url', value: 'https://a.com/b.jpg', maskEnabled: true, maskColor: '#112233', maskOpacity: 0.4, blurEnabled: true, blur: 8 });
   assert.match(backgroundMaskValue(on), /rgba\(17,34,51,0.4\)/);
   assert.equal(backgroundBlurValue(on), '8px');
+});
+
+test('isVideoUrl and isVideoFile recognize supported video sources', () => {
+  assert.equal(isVideoUrl('https://cdn.example.com/bg.mp4'), true);
+  assert.equal(isVideoUrl('https://cdn.example.com/bg.webm?token=abc#t=1'), true);
+  assert.equal(isVideoUrl('https://cdn.example.com/bg.MOV'), true);
+  assert.equal(isVideoUrl('data:video/mp4;base64,AAAA'), true);
+  assert.equal(isVideoUrl('https://cdn.example.com/bg.jpg'), false);
+  assert.equal(isVideoFile({ type: 'video/mp4', name: 'clip.bin' }), true);
+  assert.equal(isVideoFile({ type: '', name: 'loop.webm' }), true);
+  assert.equal(isVideoFile({ type: 'image/png', name: 'pic.png' }), false);
+});
+
+test('normalizeBackground supports preset, video-url and local-video', () => {
+  assert.equal(BACKGROUND_PRESETS.length, 3);
+  const firstId = BACKGROUND_PRESETS[0].id;
+  const preset = normalizeBackground({ kind: 'preset', value: firstId });
+  assert.equal(preset.kind, 'preset');
+  assert.equal(preset.value, firstId);
+  assert.match(backgroundCssValue(preset), /^url\("data:image\/svg\+xml;charset=utf-8,/);
+  assert.equal(normalizeBackground({ kind: 'preset', value: 'non-existent' }).kind, 'none');
+
+  const vUrl = normalizeBackground({ kind: 'video-url', value: 'cdn.a.com/loop.mp4' });
+  assert.equal(vUrl.kind, 'video-url');
+  assert.equal(vUrl.value, 'https://cdn.a.com/loop.mp4');
+  assert.equal(isVideoBackground(vUrl), true);
+  assert.equal(backgroundCssValue(vUrl), 'none');
+
+  const vLocal = normalizeBackground({ kind: 'local-video', value: VIDEO_IDB_KEY, videoSize: 2048, videoName: 'rain.mp4' });
+  assert.equal(vLocal.kind, 'local-video');
+  assert.equal(vLocal.videoSize, 2048);
+  assert.equal(vLocal.videoName, 'rain.mp4');
+  assert.equal(isVideoBackground(vLocal), true);
+  assert.equal(normalizeBackground({ kind: 'local-video', value: 'https://a.com/x.mp4' }).kind, 'none');
+});
+
+test('settings panel template renders 3 animated SVG presets and video file accept', () => {
+  const html = buildSettingsPanelHtml({ logoData: '', repositoryUrl: 'https://example.com', version: '2.1.0' });
+  const presetMatches = html.match(/class="urppp-bg-preset"/g) || [];
+  assert.equal(presetMatches.length, 3);
+  assert.match(html, /accept="image\/\*,video\/mp4,video\/webm/);
+  for (const preset of BACKGROUND_PRESETS) {
+    assert.match(preset.svg, /<animate(?:Transform)?\b/);
+  }
 });

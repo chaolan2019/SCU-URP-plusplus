@@ -1,7 +1,11 @@
 // Static settings panel markup. Runtime state and event binding stay in the entry adapter.
+import { BACKGROUND_PRESETS } from './background-presets.js';
 
 export function buildSettingsPanelHtml(options) {
   const { logoData, repositoryUrl, version } = options;
+  const bgPresetButtons = BACKGROUND_PRESETS.map((item) => (
+    '<button type="button" class="urppp-bg-preset" data-bg-preset="' + item.id + '" title="动态预设：' + item.name + '" aria-label="动态背景：' + item.name + '" aria-pressed="false" style="background-image:url(\'' + item.dataUrl + '\')"></button>'
+  )).join('');
   return [
     '<div class="urppp-set-head">',
     '  <div class="urppp-set-title">设置</div>',
@@ -34,14 +38,15 @@ export function buildSettingsPanelHtml(options) {
     '      <h3>自定义背景</h3>',
     '      <div class="urppp-bg-preview" id="urppp-bg-preview" aria-hidden="true"></div>',
     '      <div class="urppp-bg-row">',
-    '        <input type="text" id="urppp-bg-url" class="urppp-bg-input" placeholder="https://example.com/bg.jpg" spellcheck="false" />',
+    '        <input type="text" id="urppp-bg-url" class="urppp-bg-input" placeholder="图片或视频链接 (https://...)" spellcheck="false" />',
     '        <button type="button" class="urppp-set-btn" id="urppp-bg-apply-url">应用</button>',
     '      </div>',
-    '      <div class="urppp-bg-row">',
-    '        <button type="button" class="urppp-set-btn ghost" id="urppp-bg-pick">选择本地图片</button>',
+    '      <div class="urppp-bg-row urppp-bg-actions">',
+    '        <button type="button" class="urppp-set-btn ghost" id="urppp-bg-pick">图片/视频</button>',
     '        <button type="button" class="urppp-set-btn ghost" id="urppp-bg-clear">恢复纯色</button>',
+    '        <div class="urppp-bg-presets" id="urppp-bg-presets" role="group" aria-label="动态背景预设">' + bgPresetButtons + '</div>',
     '      </div>',
-    '      <input type="file" id="urppp-bg-file" class="urppp-bg-file" accept="image/*" hidden />',
+    '      <input type="file" id="urppp-bg-file" class="urppp-bg-file" accept="image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" hidden />',
     '      <p class="urppp-set-tip" id="urppp-bg-hint">未设置，使用主题纯色背景</p>',
     '      <div class="urppp-bg-effect">',
     '        <div class="urppp-bg-effect-row">',

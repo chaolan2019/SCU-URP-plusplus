@@ -245,6 +245,7 @@ export function createCleanModeController({ state, deps }) {
       void el.offsetWidth; // 重触发根层进入动画
       el.classList.add('open');
     }
+    try { if (typeof deps.syncCleanBackgroundVideo === 'function') deps.syncCleanBackgroundVideo('open'); } catch (_) { /* ignore */ }
     // 清爽模式接管前停止站点抽屉可能仍在运行的帧循环，下一次开合仍走同一个 animateDrawer。
     try { deps.stopDrawerAnimation(document.getElementById('sidebar')); } catch (_) { /* ignore */ }
     try { if (el.__syncCleanThemeDots) el.__syncCleanThemeDots(); } catch (_) { /* ignore */ }
@@ -266,6 +267,7 @@ export function createCleanModeController({ state, deps }) {
       // 退出动画：先收回矩形（closing），播完再移除 open
       el.classList.remove('open', 'uc-settled', 'uc-drawer-open');
       el.classList.add('closing');
+      try { if (typeof deps.syncCleanBackgroundVideo === 'function') deps.syncCleanBackgroundVideo('closing'); } catch (_) { /* ignore */ }
       // 先把 sidebar 移回原位置并移除清爽 class，再恢复页面导航结构，避免桌面端短暂显示清爽侧栏样式。
       const mobile = !!(globalThis.matchMedia && globalThis.matchMedia('(max-width: 640px)').matches);
       try { if (el.__closeCleanDrawer) el.__closeCleanDrawer(); } catch (_) { /* ignore */ }
@@ -278,6 +280,7 @@ export function createCleanModeController({ state, deps }) {
         if (closingFinished || !el.isConnected) return;
         closingFinished = true;
         el.classList.remove('closing');
+        try { if (typeof deps.syncCleanBackgroundVideo === 'function') deps.syncCleanBackgroundVideo('closed'); } catch (_) { /* ignore */ }
         if (mobile) {
           try { deps.refreshMobileNavbar(); } catch (_) { /* ignore */ }
         }

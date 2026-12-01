@@ -1,23 +1,43 @@
 /**
- * @file 自定义背景图：设置读写、本地图片压缩、模糊/颜色遮罩、应用到页面。
+ * @file 自定义背景（图片、视频与动态 SVG 预设）：设置读写、本地媒体导入、模糊/颜色遮罩、页面应用。
  *
- * 网络图片直接作为 CSS url 使用；本地图片经 canvas 缩放压缩成 data URL 存进 GM 存储，
- * 避免原图几 MB 直接塞进存储把扩展配额撑爆。
- *
- * 背景与遮罩都画在元素的 ::before 上（z-index:-1），这样 filter: blur 不会牵连内容，
- * 清爽模式根层的 clip-path 揭示动画也会把这一层一起裁切。
+ * - 图片与内置动态 SVG 预设画在 body::before 与 #urppp-clean-root::before（z-index:-1），
+ *   模糊与颜色遮罩均隔离在背景层，清爽模式的 clip-path 揭示动画可自然裁切。
+ * - 视频背景挂在固定定位的 .urppp-bg-video-layer（内部含 <video> 与遮罩层），本地视频原始 Blob
+ *   存入同源 IndexedDB，GM 存储仅保存轻量配置；普通页与清爽模式稳态下始终只解码一路视频。
  */
 
 import { hexToRgb } from '../../core/color.js';
 import { openBackgroundCrop } from './background-crop.js';
+import { BACKGROUND_PRESETS, getBackgroundPreset } from './background-presets.js';
+import {
+  VIDEO_IDB_KEY,
+  VIDEO_MAX_BYTES,
+  clearLocalVideoBlob,
+  isVideoStorageSupported,
+  loadLocalVideoBlob,
+  saveLocalVideoBlob,
+} from './background-video-store.js';
 
 export const BACKGROUND_KEY = '{{SECRET_m4t7bg2c}}';
 export const BACKGROUND_MAX_EDGE = 1920;
 export const BACKGROUND_MAX_DATA_URL = 3 * 1024 * 1024;
+export { BACKGROUND_PRESETS, VIDEO_IDB_KEY, VIDEO_MAX_BYTES };
 
-const DEFAULT_QUALITY = 0.82;
 const MAX_BLUR = 24;
 const MAX_MASK = 0.85;
+const VIDEO_EXT_RE = /\.(?:mp4|webm|mov|m4v|ogv)(?:$|[?#])/i;
+const VALID_KINDS = new Set(['none', 'url', 'local', 'preset', 'video-url', 'local-video']);
+
+const videoRuntime = {
+  token: 0,
+  objectUrl: '',
+  activeUrl: '',
+  kind: 'none',
+  cleanOpen: false,
+  bodyPauseTimer: 0,
+  visibilityBoundDocs: new WeakSet(),
+};
 
 function clamp(value, min, max) {
   const n = Number(value);
@@ -25,39 +45,75 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, n));
 }
 
-/** 去掉协议、相对地址等不可用形态；只接受 http(s)、协议相对、data:image */
-export function normalizeBackgroundUrl(value) {
-  const raw = String(value || '').trim();
-  if (!raw) return '';
-  if (/^javascript:/i.test(raw)) return '';
-  if (/^data:image\//i.test(raw)) return raw;
-  if (/^https?:\/\//i.test(raw)) return raw;
-  if (/^\/\//.test(raw)) return 'https:' + raw;
-  // 省略协议的「example.com/a.jpg」补成 https
-  if (/^[\w.-]+\.[a-z]{2,}\//i.test(raw)) return 'https://' + raw;
-  return '';
-}
-
 function normalizeHexColor(value) {
   const raw = String(value || '').trim();
   return /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : '#000000';
 }
 
-/** 归一化成 { kind, value, blurEnabled, blur, maskEnabled, maskColor, maskOpacity, darkBoost } */
+export function isVideoUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return false;
+  return /^data:video\//i.test(raw) || VIDEO_EXT_RE.test(raw);
+}
+
+export function isVideoFile(file) {
+  if (!file) return false;
+  const type = String(file.type || '');
+  const name = String(file.name || '');
+  return /^video\//i.test(type) || VIDEO_EXT_RE.test(name);
+}
+
+export function isVideoBackground(background) {
+  const kind = background && background.kind;
+  return kind === 'video-url' || kind === 'local-video';
+}
+
+/** 去掉脚本协议等不可用形态；支持 http(s)、协议相对、裸域名、data:image 与 data:video */
+export function normalizeBackgroundUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  if (/^javascript:/i.test(raw)) return '';
+  if (/^data:(?:image|video)\//i.test(raw)) return raw;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (/^\/\//.test(raw)) return 'https:' + raw;
+  if (/^[\w.-]+\.[a-z]{2,}\//i.test(raw)) return 'https://' + raw;
+  return '';
+}
+
+function normalizeBackgroundSource(raw) {
+  const kind = VALID_KINDS.has(raw.kind) ? raw.kind : 'none';
+  if (kind === 'none') return { kind: 'none', value: '' };
+  if (kind === 'preset') {
+    const preset = getBackgroundPreset(raw.value);
+    return preset ? { kind: 'preset', value: preset.id } : { kind: 'none', value: '' };
+  }
+  if (kind === 'local-video') {
+    const rawVal = String(raw.value || '').trim();
+    const ok = rawVal === VIDEO_IDB_KEY || /^data:video\//i.test(rawVal);
+    if (!ok) return { kind: 'none', value: '' };
+    return {
+      kind: 'local-video',
+      value: rawVal,
+      videoSize: Math.max(0, Math.round(Number(raw.videoSize) || 0)),
+      videoName: String(raw.videoName || '').trim().slice(0, 80),
+    };
+  }
+  const value = normalizeBackgroundUrl(raw.value);
+  if (!value) return { kind: 'none', value: '' };
+  if (kind === 'local' && !/^data:image\//i.test(value)) return { kind: 'none', value: '' };
+  return { kind, value };
+}
+
+/** 归一化自定义背景配置，向后兼容旧版图片配置 */
 export function normalizeBackground(raw) {
   if (!raw) return normalizeBackground({});
   if (typeof raw === 'string') {
     try { return normalizeBackground(JSON.parse(raw)); } catch (_) { return normalizeBackground({}); }
   }
-  const kind = raw.kind === 'local' ? 'local' : (raw.kind === 'url' ? 'url' : 'none');
-  const value = kind === 'none' ? '' : normalizeBackgroundUrl(raw.value);
-  const effectiveKind = value ? kind : 'none';
-  if (effectiveKind === 'local' && !/^data:image\//i.test(value)) {
-    return normalizeBackground({});
-  }
-  return {
-    kind: effectiveKind,
-    value: effectiveKind === 'none' ? '' : value,
+  const source = normalizeBackgroundSource(raw);
+  const base = {
+    kind: source.kind,
+    value: source.value,
     blurEnabled: !!raw.blurEnabled,
     blur: clamp(raw.blur == null ? 10 : raw.blur, 0, MAX_BLUR),
     maskEnabled: !!raw.maskEnabled,
@@ -65,13 +121,19 @@ export function normalizeBackground(raw) {
     maskOpacity: clamp(raw.maskOpacity == null ? 0.35 : raw.maskOpacity, 0, MAX_MASK),
     darkBoost: !!raw.darkBoost,
   };
+  if (source.kind === 'local-video') {
+    base.videoSize = source.videoSize;
+    base.videoName = source.videoName;
+  }
+  return base;
 }
 
 export function backgroundCssValue(background) {
   const bg = normalizeBackground(background);
-  if (bg.kind === 'none') return 'none';
-  const safe = bg.value.replace(/["\\]/g, '\\$&');
-  return 'url("' + safe + '")';
+  if (bg.kind === 'none' || isVideoBackground(bg)) return 'none';
+  const rawUrl = bg.kind === 'preset' ? (getBackgroundPreset(bg.value)?.dataUrl || '') : bg.value;
+  if (!rawUrl) return 'none';
+  return 'url("' + rawUrl.replace(/["\\]/g, '\\$&') + '")';
 }
 
 /** 颜色遮罩层：关闭或无透明度时返回透明渐变，保持背景层列表结构稳定 */
@@ -89,24 +151,279 @@ export function backgroundBlurValue(background) {
   return (bg.blurEnabled ? bg.blur : 0) + 'px';
 }
 
-/** 把背景写到 documentElement：变量给 CSS，类名给样式表挂规则 */
-export function applyBackground(doc, background) {
+function revokeManagedObjectUrl() {
+  if (!videoRuntime.objectUrl) return;
+  const oldUrl = videoRuntime.objectUrl;
+  videoRuntime.objectUrl = '';
+  try {
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(oldUrl);
+    }
+  } catch (_) { /* ignore */ }
+}
+
+function safePlay(video) {
+  if (!video || typeof video.play !== 'function') return;
+  try {
+    const p = video.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch (_) { /* ignore */ }
+}
+
+function safePause(video) {
+  if (!video || typeof video.pause !== 'function') return;
+  try { video.pause(); } catch (_) { /* ignore */ }
+}
+
+function createVideoElement(doc, className) {
+  const video = doc.createElement('video');
+  video.className = className;
+  video.muted = true;
+  video.defaultMuted = true;
+  video.loop = true;
+  video.autoplay = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.setAttribute('muted', '');
+  video.setAttribute('loop', '');
+  video.setAttribute('autoplay', '');
+  video.setAttribute('playsinline', '');
+  video.setAttribute('aria-hidden', 'true');
+  return video;
+}
+
+function ensureHostVideoLayer(doc, host, id) {
+  if (!host) return null;
+  let layer = id ? doc.getElementById(id) : host.querySelector(':scope > .urppp-bg-video-layer');
+  if (!layer) {
+    layer = doc.createElement('div');
+    if (id) layer.id = id;
+    layer.className = 'urppp-bg-video-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    const video = createVideoElement(doc, 'urppp-bg-video');
+    video.addEventListener('loadeddata', () => layer.classList.add('is-ready'));
+    video.addEventListener('canplay', () => layer.classList.add('is-ready'));
+    const mask = doc.createElement('div');
+    mask.className = 'urppp-bg-video-mask';
+    layer.appendChild(video);
+    layer.appendChild(mask);
+    host.insertBefore(layer, host.firstChild);
+  }
+  return layer;
+}
+
+function removeVideoLayer(layer) {
+  if (!layer) return;
+  const video = layer.querySelector('video');
+  if (video) {
+    safePause(video);
+    try { video.removeAttribute('src'); video.load(); } catch (_) { /* ignore */ }
+  }
+  try { layer.remove(); } catch (_) { /* ignore */ }
+}
+
+function clearAllVideoLayers(doc) {
+  clearTimeout(videoRuntime.bodyPauseTimer);
+  videoRuntime.bodyPauseTimer = 0;
+  if (!doc) return;
+  removeVideoLayer(doc.getElementById('urppp-bg-video-layer'));
+  const cleanRoot = doc.getElementById('urppp-clean-root');
+  if (cleanRoot) removeVideoLayer(cleanRoot.querySelector('.urppp-bg-video-layer'));
+}
+
+function bindVideoSource(layer, src, syncFromVideo) {
+  if (!layer || !src) return null;
+  const video = layer.querySelector('video');
+  if (!video) return null;
+  if (video.dataset.urpppSrc !== src) {
+    layer.classList.remove('is-ready');
+    video.dataset.urpppSrc = src;
+    video.src = src;
+    if (syncFromVideo && Number.isFinite(syncFromVideo.currentTime) && syncFromVideo.currentTime > 0) {
+      const targetTime = syncFromVideo.currentTime;
+      video.addEventListener('loadedmetadata', () => {
+        try {
+          if (video.duration && targetTime < video.duration) video.currentTime = targetTime;
+        } catch (_) { /* ignore */ }
+      }, { once: true });
+    }
+  } else if (syncFromVideo && Number.isFinite(syncFromVideo.currentTime)) {
+    try { video.currentTime = syncFromVideo.currentTime; } catch (_) { /* ignore */ }
+  }
+  return video;
+}
+
+function bindVisibilityWatcher(doc) {
+  if (!doc || typeof doc.addEventListener !== 'function') return;
+  if (videoRuntime.visibilityBoundDocs.has(doc)) return;
+  videoRuntime.visibilityBoundDocs.add(doc);
+  doc.addEventListener('visibilitychange', () => {
+    const bodyVideo = doc.querySelector('#urppp-bg-video-layer video');
+    const cleanVideo = doc.querySelector('#urppp-clean-root > .urppp-bg-video-layer video');
+    if (doc.hidden) {
+      safePause(bodyVideo);
+      safePause(cleanVideo);
+      return;
+    }
+    if (videoRuntime.cleanOpen && cleanVideo) {
+      safePlay(cleanVideo);
+    } else if (bodyVideo) {
+      safePlay(bodyVideo);
+    }
+  });
+}
+
+function mountResolvedVideo(doc, url) {
+  if (!doc || !url) return;
+  videoRuntime.activeUrl = url;
+  if (!doc.body) {
+    if (typeof doc.addEventListener === 'function') {
+      doc.addEventListener('DOMContentLoaded', () => {
+        if (videoRuntime.activeUrl === url) mountResolvedVideo(doc, url);
+      }, { once: true });
+    }
+    return;
+  }
+  bindVisibilityWatcher(doc);
+  const bodyLayer = ensureHostVideoLayer(doc, doc.body, 'urppp-bg-video-layer');
+  const bodyVideo = bindVideoSource(bodyLayer, url);
+  const cleanRoot = doc.getElementById('urppp-clean-root');
+  const cleanActive = !!(cleanRoot && (cleanRoot.classList.contains('open') || cleanRoot.classList.contains('closing')));
+  videoRuntime.cleanOpen = !!(cleanRoot && cleanRoot.classList.contains('open'));
+
+  if (cleanActive) {
+    const cleanLayer = ensureHostVideoLayer(doc, cleanRoot, '');
+    const cleanVideo = bindVideoSource(cleanLayer, url, bodyVideo);
+    if (!doc.hidden) safePlay(cleanVideo);
+    if (videoRuntime.cleanOpen) safePause(bodyVideo);
+  } else if (!doc.hidden) {
+    safePlay(bodyVideo);
+  }
+  syncPreviewVideo(doc.getElementById('urppp-bg-preview'), url);
+}
+
+/** 供清爽模式开合同步：进出动画期间对齐两层时间，稳态下仅解码一路视频 */
+export function syncBackgroundVideoForCleanMode(doc, phase) {
+  if (!doc || !isVideoBackground({ kind: videoRuntime.kind }) || !videoRuntime.activeUrl) return;
+  clearTimeout(videoRuntime.bodyPauseTimer);
+  videoRuntime.bodyPauseTimer = 0;
+
+  const bodyVideo = doc.querySelector('#urppp-bg-video-layer video');
+  const cleanRoot = doc.getElementById('urppp-clean-root');
+
+  if (phase === 'open' && cleanRoot) {
+    videoRuntime.cleanOpen = true;
+    const cleanLayer = ensureHostVideoLayer(doc, cleanRoot, '');
+    const cleanVideo = bindVideoSource(cleanLayer, videoRuntime.activeUrl, bodyVideo);
+    if (!doc.hidden) safePlay(cleanVideo);
+    videoRuntime.bodyPauseTimer = setTimeout(() => {
+      if (videoRuntime.cleanOpen) safePause(bodyVideo);
+    }, 420);
+    return;
+  }
+
+  if (phase === 'closing') {
+    videoRuntime.cleanOpen = false;
+    const cleanVideo = cleanRoot && cleanRoot.querySelector('.urppp-bg-video-layer video');
+    if (bodyVideo && cleanVideo && Number.isFinite(cleanVideo.currentTime)) {
+      try { bodyVideo.currentTime = cleanVideo.currentTime; } catch (_) { /* ignore */ }
+    }
+    if (!doc.hidden) safePlay(bodyVideo);
+    return;
+  }
+
+  if (phase === 'closed') {
+    videoRuntime.cleanOpen = false;
+    if (cleanRoot) removeVideoLayer(cleanRoot.querySelector('.urppp-bg-video-layer'));
+    if (!doc.hidden) safePlay(bodyVideo);
+  }
+}
+
+function syncPreviewVideo(preview, url) {
+  if (!preview) return;
+  if (!url) {
+    const existing = preview.querySelector('.urppp-bg-preview-video');
+    if (existing) {
+      safePause(existing);
+      try { existing.removeAttribute('src'); existing.load(); } catch (_) { /* ignore */ }
+      try { existing.remove(); } catch (_) { /* ignore */ }
+    }
+    return;
+  }
+  let video = preview.querySelector('.urppp-bg-preview-video');
+  if (!video) {
+    video = createVideoElement(preview.ownerDocument || document, 'urppp-bg-preview-video');
+    preview.appendChild(video);
+  }
+  if (video.dataset.urpppSrc !== url) {
+    video.dataset.urpppSrc = url;
+    video.src = url;
+  }
+  safePlay(video);
+}
+
+/** 把背景写到 documentElement：图片/SVG 走 CSS 变量，视频挂固定视频层 */
+export function applyBackground(doc, background, options = {}) {
   const root = doc && doc.documentElement;
   if (!root) return false;
   const bg = normalizeBackground(background);
-  const value = backgroundCssValue(bg);
+  const myToken = ++videoRuntime.token;
   root.classList.toggle('urppp-bg-dark-boost', bg.darkBoost);
-  if (value === 'none') {
-    root.classList.remove('urppp-custom-bg');
+
+  if (bg.kind === 'none') {
+    videoRuntime.kind = 'none';
+    videoRuntime.activeUrl = '';
+    clearAllVideoLayers(doc);
+    revokeManagedObjectUrl();
+    root.classList.remove('urppp-custom-bg', 'urppp-custom-bg-video');
     root.style.removeProperty('--urppp-bg-image');
     root.style.removeProperty('--urppp-bg-mask');
     root.style.removeProperty('--urppp-bg-blur');
     return false;
   }
-  root.style.setProperty('--urppp-bg-image', value);
+
   root.style.setProperty('--urppp-bg-mask', backgroundMaskValue(bg));
   root.style.setProperty('--urppp-bg-blur', backgroundBlurValue(bg));
   root.classList.add('urppp-custom-bg');
+
+  if (!isVideoBackground(bg)) {
+    videoRuntime.kind = bg.kind;
+    videoRuntime.activeUrl = '';
+    clearAllVideoLayers(doc);
+    revokeManagedObjectUrl();
+    root.classList.remove('urppp-custom-bg-video');
+    root.style.setProperty('--urppp-bg-image', backgroundCssValue(bg));
+    return true;
+  }
+
+  videoRuntime.kind = bg.kind;
+  root.style.removeProperty('--urppp-bg-image');
+  root.classList.add('urppp-custom-bg-video');
+
+  if (bg.kind === 'video-url' || /^data:video\//i.test(bg.value)) {
+    revokeManagedObjectUrl();
+    mountResolvedVideo(doc, bg.value);
+    return true;
+  }
+
+  // local-video：优先复用刚导入的 Blob 或现有 ObjectURL，否则异步从 IndexedDB 读取
+  if (options.videoBlob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    revokeManagedObjectUrl();
+    videoRuntime.objectUrl = URL.createObjectURL(options.videoBlob);
+    mountResolvedVideo(doc, videoRuntime.objectUrl);
+    return true;
+  }
+  if (videoRuntime.objectUrl) {
+    mountResolvedVideo(doc, videoRuntime.objectUrl);
+    return true;
+  }
+  loadLocalVideoBlob().then((blob) => {
+    if (videoRuntime.token !== myToken) return;
+    if (!blob || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return;
+    revokeManagedObjectUrl();
+    videoRuntime.objectUrl = URL.createObjectURL(blob);
+    mountResolvedVideo(doc, videoRuntime.objectUrl);
+  });
   return true;
 }
 
@@ -119,14 +436,67 @@ function readAsDataUrl(file) {
   });
 }
 
+function probePlayableVideo(doc, blob) {
+  if (!doc || typeof doc.createElement !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const probe = doc.createElement('video');
+    let done = false;
+    const finish = (ok, err) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { probe.removeAttribute('src'); probe.load(); } catch (_) { /* ignore */ }
+      try { URL.revokeObjectURL(url); } catch (_) { /* ignore */ }
+      if (ok) resolve();
+      else reject(err);
+    };
+    const timer = setTimeout(() => finish(false, new Error('video-timeout')), 6000);
+    probe.muted = true;
+    probe.preload = 'metadata';
+    probe.onloadedmetadata = () => {
+      if (probe.videoWidth > 0 && probe.videoHeight > 0) finish(true);
+      else finish(false, new Error('video-codec-unsupported'));
+    };
+    probe.onerror = () => finish(false, new Error('video-codec-unsupported'));
+    probe.src = url;
+  });
+}
+
 function formatSize(bytes) {
   if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
   return Math.max(1, Math.round(bytes / 1024)) + ' KB';
 }
 
+function formatBackgroundHint(bg) {
+  if (bg.kind === 'local') return '当前：本地图片（' + formatSize(bg.value.length) + '）';
+  if (bg.kind === 'url') return '当前：网络图片';
+  if (bg.kind === 'video-url') return '当前：网络视频';
+  if (bg.kind === 'local-video') {
+    const sizeText = bg.videoSize ? formatSize(bg.videoSize) : '已缓存';
+    return '当前：本地视频（' + (bg.videoName ? bg.videoName + ' · ' : '') + sizeText + '）';
+  }
+  if (bg.kind === 'preset') {
+    const preset = getBackgroundPreset(bg.value);
+    return '当前：动态预设 · ' + (preset ? preset.name : bg.value);
+  }
+  return '未设置，使用主题纯色背景';
+}
+
+function setRangeFill(el) {
+  if (!el || !el.style || typeof el.style.setProperty !== 'function') return;
+  const min = Number(el.min || 0);
+  const max = Number(el.max || 100);
+  const val = Number(el.value || 0);
+  const pct = max > min ? clamp(((val - min) / (max - min)) * 100, 0, 100) : 0;
+  el.style.setProperty('--urppp-range-pct', pct.toFixed(1) + '%');
+}
+
 /**
  * 设置面板里的背景区：绑定一次，之后靠 sync 刷新。
- * deps: { read, write, apply, onApplied }
+ * deps: { doc, read, write, apply, onApplied }
  */
 export function createBackgroundController({ doc = document, read, write, apply, onApplied } = {}) {
   let bound = false;
@@ -141,13 +511,50 @@ export function createBackgroundController({ doc = document, read, write, apply,
     if (el) el.textContent = String(text || '');
   }
 
-  function commit(next, statusText) {
+  function commit(next, statusText, applyOptions) {
+    const prev = getBackground();
     const bg = normalizeBackground(next);
+    if (prev.kind === 'local-video' && bg.kind !== 'local-video') {
+      clearLocalVideoBlob();
+    }
     try { if (write) write(bg); } catch (_) { /* ignore */ }
-    try { if (apply) apply(bg); } catch (_) { /* ignore */ }
+    try { if (apply) apply(bg, applyOptions); } catch (_) { /* ignore */ }
     try { if (typeof onApplied === 'function') onApplied(bg); } catch (_) { /* ignore */ }
     setStatus(statusText || (bg.kind === 'none' ? '已恢复纯色背景' : '背景已应用'));
     return bg;
+  }
+
+  function syncPreview(panel, bg) {
+    const preview = panel.querySelector('#urppp-bg-preview');
+    if (!preview) return;
+    if (bg.kind === 'none') {
+      preview.style.removeProperty('background-image');
+      preview.classList.remove('has-image', 'is-video');
+      syncPreviewVideo(preview, '');
+      return;
+    }
+    if (isVideoBackground(bg)) {
+      preview.style.removeProperty('background-image');
+      preview.classList.add('has-image', 'is-video');
+      const src = bg.kind === 'video-url' || /^data:video\//i.test(bg.value)
+        ? bg.value
+        : (videoRuntime.objectUrl || videoRuntime.activeUrl);
+      if (src) {
+        syncPreviewVideo(preview, src);
+      } else {
+        loadLocalVideoBlob().then((blob) => {
+          if (!blob || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return;
+          if (getBackground().kind !== 'local-video') return;
+          if (!videoRuntime.objectUrl) videoRuntime.objectUrl = URL.createObjectURL(blob);
+          syncPreviewVideo(preview, videoRuntime.objectUrl);
+        });
+      }
+      return;
+    }
+    syncPreviewVideo(preview, '');
+    preview.classList.remove('is-video');
+    preview.style.backgroundImage = backgroundCssValue(bg);
+    preview.classList.add('has-image');
   }
 
   function sync(panel) {
@@ -155,42 +562,31 @@ export function createBackgroundController({ doc = document, read, write, apply,
     const bg = getBackground();
     const urlInput = panel.querySelector('#urppp-bg-url');
     if (urlInput && doc.activeElement !== urlInput) {
-      urlInput.value = bg.kind === 'url' ? bg.value : '';
+      urlInput.value = (bg.kind === 'url' || bg.kind === 'video-url') ? bg.value : '';
     }
-    const preview = panel.querySelector('#urppp-bg-preview');
-    if (preview) {
-      if (bg.kind === 'none') {
-        preview.style.removeProperty('background-image');
-        preview.classList.remove('has-image');
-      } else {
-        preview.style.backgroundImage = backgroundCssValue(bg);
-        preview.classList.add('has-image');
-      }
-    }
+    syncPreview(panel, bg);
+
     const clear = panel.querySelector('#urppp-bg-clear');
     if (clear) clear.disabled = bg.kind === 'none';
 
-    const setToggle = (id, label, on, disabled) => {
+    panel.querySelectorAll('.urppp-bg-preset[data-bg-preset]').forEach((btn) => {
+      const active = bg.kind === 'preset' && btn.getAttribute('data-bg-preset') === bg.value;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    const setToggle = (id, label, on) => {
       const button = panel.querySelector(id);
       if (!button) return;
       button.classList.toggle('ac', on);
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
       button.textContent = label + '：' + (on ? '开' : '关');
-      button.disabled = !!disabled;
-      button.classList.toggle('urppp-dyn-disabled', !!disabled);
+      button.disabled = false;
+      button.classList.remove('urppp-dyn-disabled');
     };
-    setToggle('#urppp-bg-blur-toggle', '模糊遮罩', bg.blurEnabled, false);
-    setToggle('#urppp-bg-mask-toggle', '颜色遮罩', bg.maskEnabled, false);
-    setToggle('#urppp-bg-dark-boost', '暗色模式下压暗', bg.darkBoost, false);
-
-    const setRangeFill = (el) => {
-      if (!el || !el.style || typeof el.style.setProperty !== 'function') return;
-      const min = Number(el.min || 0);
-      const max = Number(el.max || 100);
-      const val = Number(el.value || 0);
-      const pct = max > min ? clamp(((val - min) / (max - min)) * 100, 0, 100) : 0;
-      el.style.setProperty('--urppp-range-pct', pct.toFixed(1) + '%');
-    };
+    setToggle('#urppp-bg-blur-toggle', '模糊遮罩', bg.blurEnabled);
+    setToggle('#urppp-bg-mask-toggle', '颜色遮罩', bg.maskEnabled);
+    setToggle('#urppp-bg-dark-boost', '暗色模式下压暗', bg.darkBoost);
 
     const blurRange = panel.querySelector('#urppp-bg-blur');
     if (blurRange) {
@@ -216,11 +612,50 @@ export function createBackgroundController({ doc = document, read, write, apply,
     if (maskVal) maskVal.textContent = Math.round(bg.maskOpacity * 100) + '%';
 
     const hint = panel.querySelector('#urppp-bg-hint');
-    if (hint) {
-      hint.textContent = bg.kind === 'local'
-        ? '当前：本地图片（' + formatSize(bg.value.length) + '）'
-        : (bg.kind === 'url' ? '当前：网络图片' : '未设置，使用主题纯色背景');
+    if (hint) hint.textContent = formatBackgroundHint(bg);
+  }
+
+  async function handlePickedFile(file, panel) {
+    if (isVideoFile(file)) {
+      if (!isVideoStorageSupported()) throw new Error('video-storage-unsupported');
+      if (file.size > VIDEO_MAX_BYTES) throw new Error('video-too-large');
+      setStatus('正在校验并缓存视频…');
+      await probePlayableVideo(doc, file);
+      await saveLocalVideoBlob(file);
+      commit(
+        Object.assign({}, getBackground(), {
+          kind: 'local-video',
+          value: VIDEO_IDB_KEY,
+          videoSize: file.size,
+          videoName: file.name || '',
+        }),
+        '本地视频已应用（' + formatSize(file.size) + '）',
+        { videoBlob: file }
+      );
+      return;
     }
+    setStatus('正在读取图片…');
+    const source = await readAsDataUrl(file);
+    if (!/^data:image\//i.test(source)) throw new Error('unsupported-file');
+    setStatus('拖动选框选择要用的区域');
+    const cropped = await openBackgroundCrop({ doc, dataUrl: source });
+    if (!cropped) { setStatus('已取消，背景未更换'); return; }
+    commit(
+      Object.assign({}, getBackground(), { kind: 'local', value: cropped }),
+      '本地图片已应用（' + formatSize(cropped.length) + '）'
+    );
+    sync(panel);
+  }
+
+  function formatImportError(error) {
+    const code = String(error && error.message || error);
+    if (code === 'unsupported-file') return '不支持该文件类型，请选择图片或 MP4/WebM 视频';
+    if (code === 'video-too-large') return '视频体积超过 50 MB 上限，请压缩后再导入';
+    if (code === 'video-codec-unsupported' || code === 'video-timeout') {
+      return '浏览器无法解码该视频，建议使用 H.264 MP4 或 WebM';
+    }
+    if (code === 'video-storage-unsupported') return '当前环境不支持本地视频缓存，请改用视频直链';
+    return '文件处理失败：' + code;
   }
 
   function bind(panel) {
@@ -235,10 +670,14 @@ export function createBackgroundController({ doc = document, read, write, apply,
 
     const applyUrl = () => {
       const value = String(urlInput ? urlInput.value : '').trim();
-      if (!value) { setStatus('请先填写图片地址'); return; }
+      if (!value) { setStatus('请先填写图片或视频地址'); return; }
       const normalized = normalizeBackgroundUrl(value);
-      if (!normalized) { setStatus('地址不可用，只支持 http(s) 或图片直链'); return; }
-      commit(Object.assign({}, getBackground(), { kind: 'url', value: normalized }));
+      if (!normalized) { setStatus('地址不可用，只支持 http(s) 图片或视频直链'); return; }
+      const kind = isVideoUrl(normalized) ? 'video-url' : 'url';
+      commit(
+        Object.assign({}, getBackground(), { kind, value: normalized }),
+        kind === 'video-url' ? '网络视频已应用' : '网络图片已应用'
+      );
       sync(panel);
     };
 
@@ -253,24 +692,16 @@ export function createBackgroundController({ doc = document, read, write, apply,
       pickButton.addEventListener('click', () => fileInput.click());
       fileInput.addEventListener('change', async () => {
         const file = fileInput.files && fileInput.files[0];
-        if (!file) return;
-        if (busy) return;
+        if (!file || busy) return;
         busy = true;
-        if (pickButton) pickButton.disabled = true;
-        setStatus('正在读取图片…');
+        pickButton.disabled = true;
         try {
-          const source = await readAsDataUrl(file);
-          if (!/^data:image\//i.test(source)) throw new Error('unsupported-file');
-          setStatus('拖动选框选择要用的区域');
-          const cropped = await openBackgroundCrop({ doc, dataUrl: source });
-          if (!cropped) { setStatus('已取消，背景未更换'); return; }
-          commit(Object.assign({}, getBackground(), { kind: 'local', value: cropped }), '本地图片已应用（' + formatSize(cropped.length) + '）');
+          await handlePickedFile(file, panel);
         } catch (error) {
-          const message = String(error && error.message || error);
-          setStatus(message === 'unsupported-file' ? '这不是图片文件，换一张试试' : '图片处理失败：' + message);
+          setStatus(formatImportError(error));
         } finally {
           busy = false;
-          if (pickButton) pickButton.disabled = false;
+          pickButton.disabled = false;
           try { fileInput.value = ''; } catch (_) { /* ignore */ }
           sync(panel);
         }
@@ -284,55 +715,55 @@ export function createBackgroundController({ doc = document, read, write, apply,
       });
     }
 
-    // 遮罩与模糊：改一项就立即生效并写回
+    panel.querySelectorAll('.urppp-bg-preset[data-bg-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-bg-preset');
+        const preset = getBackgroundPreset(id);
+        if (!preset) return;
+        commit(
+          Object.assign({}, getBackground(), { kind: 'preset', value: preset.id }),
+          '已应用动态预设：' + preset.name
+        );
+        sync(panel);
+      });
+    });
+
     const patch = (changes, status) => {
       commit(Object.assign({}, getBackground(), changes), status);
       sync(panel);
     };
 
-    const updateRangeFill = (el) => {
-      if (!el || !el.style || typeof el.style.setProperty !== 'function') return;
-      const min = Number(el.min || 0);
-      const max = Number(el.max || 100);
-      const val = Number(el.value || 0);
-      const pct = max > min ? clamp(((val - min) / (max - min)) * 100, 0, 100) : 0;
-      el.style.setProperty('--urppp-range-pct', pct.toFixed(1) + '%');
-    };
-
     const blurToggle = panel.querySelector('#urppp-bg-blur-toggle');
-    if (blurToggle) blurToggle.addEventListener('click', () => {
-      patch({ blurEnabled: !getBackground().blurEnabled });
-    });
+    if (blurToggle) blurToggle.addEventListener('click', () => patch({ blurEnabled: !getBackground().blurEnabled }));
+
     const blurRange = panel.querySelector('#urppp-bg-blur');
     if (blurRange) blurRange.addEventListener('input', () => {
       const blur = clamp(blurRange.value, 0, MAX_BLUR);
-      updateRangeFill(blurRange);
+      setRangeFill(blurRange);
       const val = panel.querySelector('#urppp-bg-blur-val');
       if (val) val.textContent = Math.round(blur) + 'px';
       commit(Object.assign({}, getBackground(), { blur, blurEnabled: true }), '模糊遮罩已更新');
     });
 
     const maskToggle = panel.querySelector('#urppp-bg-mask-toggle');
-    if (maskToggle) maskToggle.addEventListener('click', () => {
-      patch({ maskEnabled: !getBackground().maskEnabled });
-    });
+    if (maskToggle) maskToggle.addEventListener('click', () => patch({ maskEnabled: !getBackground().maskEnabled }));
+
     const maskColor = panel.querySelector('#urppp-bg-mask-color');
     if (maskColor) maskColor.addEventListener('input', () => {
       commit(Object.assign({}, getBackground(), { maskColor: maskColor.value, maskEnabled: true }), '颜色遮罩已更新');
     });
+
     const maskRange = panel.querySelector('#urppp-bg-mask-opacity');
     if (maskRange) maskRange.addEventListener('input', () => {
       const opacity = clamp(Number(maskRange.value) / 100, 0, MAX_MASK);
-      updateRangeFill(maskRange);
+      setRangeFill(maskRange);
       const val = panel.querySelector('#urppp-bg-mask-val');
       if (val) val.textContent = Math.round(opacity * 100) + '%';
       commit(Object.assign({}, getBackground(), { maskOpacity: opacity, maskEnabled: true }), '颜色遮罩已更新');
     });
 
     const darkBoost = panel.querySelector('#urppp-bg-dark-boost');
-    if (darkBoost) darkBoost.addEventListener('click', () => {
-      patch({ darkBoost: !getBackground().darkBoost });
-    });
+    if (darkBoost) darkBoost.addEventListener('click', () => patch({ darkBoost: !getBackground().darkBoost }));
   }
 
   return { bind, sync, getBackground };

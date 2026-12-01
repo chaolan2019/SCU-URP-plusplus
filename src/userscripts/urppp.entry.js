@@ -56,7 +56,13 @@ import {
 } from '../features/settings/privacy-model.js';
 import { createPrivacySettingsController } from '../features/settings/privacy-settings.js';
 import { createThemeSettingsController } from '../features/settings/theme-controller.js';
-import { BACKGROUND_KEY, applyBackground, createBackgroundController, normalizeBackground } from '../features/settings/background.js';
+import {
+  BACKGROUND_KEY,
+  applyBackground,
+  createBackgroundController,
+  normalizeBackground,
+  syncBackgroundVideoForCleanMode,
+} from '../features/settings/background.js';
 import { syncThemeSettingsControls } from '../features/settings/theme-settings.js';
 import {
   isBusinessDataTable as classifyBusinessDataTable,
@@ -1488,14 +1494,14 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   function readCustomBackground() {
     try { return normalizeBackground(gmGetJson(BACKGROUND_KEY, null)); } catch (_) { return { kind: 'none', value: '' }; }
   }
-  function applyCustomBackground(bg) {
-    try { return applyBackground(document, bg || readCustomBackground()); } catch (_) { return false; }
+  function applyCustomBackground(bg, options) {
+    try { return applyBackground(document, bg || readCustomBackground(), options); } catch (_) { return false; }
   }
   const backgroundController = createBackgroundController({
-    document,
+    doc: document,
     read: readCustomBackground,
     write: (bg) => gmSetJson(BACKGROUND_KEY, bg),
-    apply: (bg) => applyCustomBackground(bg),
+    apply: (bg, options) => applyCustomBackground(bg, options),
     onApplied: () => {
       // 清爽模式开着时立即重绘，背景变量由样式表直接生效
       try { if (window.__urpppCleanMode && window.__urpppCleanMode.refreshRender) window.__urpppCleanMode.refreshRender(); } catch (_) { /* ignore */ }
@@ -10576,6 +10582,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       render,
       scoreToGpa,
       summarizeCourses,
+      syncCleanBackgroundVideo: (phase) => { try { syncBackgroundVideoForCleanMode(document, phase); } catch (_) { /* ignore */ } },
       syncNavbarThemeUI,
       syncSidebarUnderNavbar: () => { try { syncSidebarUnderNavbar(); } catch (_) { /* ignore */ } },
       syncSettingsPanelUI,

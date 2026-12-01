@@ -493,3 +493,7 @@ html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark #urppp-clean-root::bef
     var(--urppp-bg-mask,linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0))),
     var(--urppp-bg-image);
 }
+html.urppp-custom-bg.urppp-custom-bg-video #urppp-clean-root::before{display:none!important}
+html.urppp-custom-bg.urppp-custom-bg-video #urppp-clean-root > .urppp-bg-video-layer{
+  position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:var(--bg,#f4f6f9);
+}
