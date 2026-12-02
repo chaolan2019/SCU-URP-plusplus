@@ -72,6 +72,10 @@ import {
   reorderSkinIds,
   sortSkinsByOrder,
 } from '../features/settings/skin-order.js';
+import {
+  findMissingCompanionPlugins,
+  formatCompanionPrompt,
+} from '../features/settings/store-companion.js';
 import { syncThemeSettingsControls } from '../features/settings/theme-settings.js';
 import {
   isBusinessDataTable as classifyBusinessDataTable,
@@ -6236,7 +6240,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     if (!btn || btn.disabled) return;
     // 先立即反馈，避免等待 catalog 期间无响应
     btn.disabled = true; btn.textContent = '下载中…';
-    const item = (await fetchCatalogList()).find((it) => it.id === id);
+    const catalog = await fetchCatalogList();
+    const item = catalog.find((it) => it.id === id);
     if (!item || !Array.isArray(item.entry) || !item.entry.length) { btn.disabled = false; btn.textContent = '下载'; return; }
     // 签名校验（自建源安全）：官方源信任；失败拦截；无法校验(未签名源)提示自担风险
     const g = await guardEntrySignature(item);
@@ -6255,6 +6260,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     }
     if (!css) { dl.fail('下载失败：所有源均不可达'); toast('下载失败：所有源均不可达（本地测试源已关/网络不通）', 'error'); btn.textContent = '下载失败'; setTimeout(() => { btn.textContent = '下载'; btn.disabled = false; }, 1400); return; }
     try { GM_setValue('urppp_theme_css_' + id, css); } catch (_) {}
+    if (item.version) { try { GM_setValue('urppp_theme_ver_' + id, item.version); } catch (_) {} }
     // 下载的自定义主题（不在内置 SKIN_CATALOG）需登记为本地主题，否则主题管理/皮肤列表不显示、也无法应用
     if (!SKIN_CATALOG.some((s) => s.id === id)) {
       const caps = themeCapabilitiesFromCss(css);
@@ -6275,7 +6281,12 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     else { const cc = autoCardCssFromVars(css, id); if (cc) { try { GM_setValue('urppp_card_css_' + id, cc); } catch (_) {} } }
     try { storeThemeStyleEl(id).textContent = css; } catch (_) {}
     try { ensureStoreCardStyles([{ id, cardCss: item.cardCss || '' }]); } catch (_) {}
-    try { dl.done('下载完成，已安装'); } catch (_) {}
+    const missingCompanions = findMissingCompanionPlugins(item, catalog, isStorePluginInstalled);
+    if (missingCompanions.length) {
+      try { dl.close(); } catch (_) {}
+    } else {
+      try { dl.done('下载完成，已安装'); } catch (_) {}
+    }
     btn.textContent = '已安装'; btn.disabled = true;
     // 即时刷新：主题管理能看到刚下的主题 + 下载列表排除它
     const inline = (btn.closest && btn.closest('.urppp-store-inline'));
@@ -6284,6 +6295,9 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       try { fetchCatalogThemes(inline); } catch (_) {}
     }
     try { syncSettingsPanelUI(); } catch (_) {}
+    if (missingCompanions.length) {
+      await promptInstallCompanionPlugins(item, missingCompanions);
+    }
   }
 
   // 主题管理卡片（已装主题，卡片式，含仓库/删除管理按钮）
@@ -6347,6 +6361,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       const wasCurrent = (getSkin() === id);
       // 2.0.0：删除改为真正清键（旧版只清空值，键无限残留，已由迁移清理存量）
       try { GM_deleteValue('urppp_theme_css_' + id); } catch (_) {}
+      try { GM_deleteValue('urppp_theme_ver_' + id); } catch (_) {}
       try { GM_deleteValue('urppp_card_css_' + id); } catch (_) {}
       removeLocalTheme(id);
       removeStoreThemeStyle(id);
@@ -6553,7 +6568,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     } catch (_) { return null; }
   }
 
-  // 下载进度浮窗（主题/插件下载时展示）：返回 { set(pct, text), done(text), fail(text) } 控制器
+  // 下载进度浮窗（主题/插件下载时展示）：返回 { set(pct, text), done(text), fail(text), close() } 控制器
   function showDownloadProgress(title) {
     let el = document.getElementById('urppp-dl-progress');
     if (!el) {
@@ -6563,17 +6578,29 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       el.innerHTML = '<div class="urppp-dl-title"></div><div class="urppp-dl-track"><div class="urppp-dl-bar"></div></div><div class="urppp-dl-text"></div>';
       (document.body || document.documentElement).appendChild(el);
     }
+    clearTimeout(el._hideDelay);
+    clearTimeout(el._hideNone);
     const titleEl = el.querySelector('.urppp-dl-title');
     const bar = el.querySelector('.urppp-dl-bar');
     const text = el.querySelector('.urppp-dl-text');
     titleEl.textContent = title;
+    bar.style.width = '0%';
+    text.textContent = '';
     el.classList.remove('urppp-dl-error');
     el.style.display = '';
     el.style.pointerEvents = 'auto';
     el.style.opacity = '0'; el.style.transform = 'translateY(14px)';
     requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'none'; });
-    const hide = () => {
-      try { el.style.pointerEvents = 'none'; el.style.opacity = '0'; el.style.transform = 'translateY(20px)'; setTimeout(() => { el.style.display = 'none'; }, 260); } catch (_) {}
+    const hide = (immediate) => {
+      try {
+        clearTimeout(el._hideDelay);
+        clearTimeout(el._hideNone);
+        el.style.pointerEvents = 'none';
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(20px)';
+        if (immediate) { el.style.display = 'none'; return; }
+        el._hideNone = setTimeout(() => { el.style.display = 'none'; }, 260);
+      } catch (_) {}
     };
     return {
       set(pct, msg) {
@@ -6585,14 +6612,17 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       },
       done(msg) {
         try { if (msg) text.textContent = msg; } catch (_) {}
-        setTimeout(hide, 650);
+        el._hideDelay = setTimeout(() => hide(false), 650);
       },
       fail(msg) {
         try {
           el.classList.add('urppp-dl-error');
           if (msg) text.textContent = msg;
         } catch (_) {}
-        setTimeout(hide, 2200);
+        el._hideDelay = setTimeout(() => hide(false), 2200);
+      },
+      close() {
+        hide(true);
       },
     };
   }
@@ -6613,9 +6643,17 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       c._t = setTimeout(() => { c.style.pointerEvents = 'none'; c.style.opacity = '0'; c.style.transform = 'translateY(20px)'; setTimeout(() => { c.style.display = 'none'; }, 260); }, 3200);
     } catch (_) { try { window.alert(msg); } catch (__) {} }
   }
-  function confirmBottom(msg) {
+  function confirmBottom(msg, opts) {
     return new Promise((resolve) => {
       try {
+        const dlEl = document.getElementById('urppp-dl-progress');
+        if (dlEl) {
+          clearTimeout(dlEl._hideDelay);
+          clearTimeout(dlEl._hideNone);
+          dlEl.style.pointerEvents = 'none';
+          dlEl.style.opacity = '0';
+          dlEl.style.display = 'none';
+        }
         let c = document.getElementById('urppp-confirm');
         if (!c) {
           c = document.createElement('div'); c.id = 'urppp-confirm'; c.className = 'urppp-confirm';
@@ -6623,17 +6661,89 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
           const h = document.body || document.documentElement;
           h.appendChild(c);
         }
+        clearTimeout(c._hideNone);
+        const okBtn = c.querySelector('[data-ok]');
+        const cacBtn = c.querySelector('[data-cac]');
+        okBtn.textContent = (opts && opts.okText) || '继续';
+        cacBtn.textContent = (opts && opts.cancelText) || '取消';
         c.style.display = ''; // 复用实例时重新显示
         c.querySelector('.urppp-confirm-txt').textContent = msg;
         c.style.pointerEvents = 'auto';
         c.style.transition = 'opacity .22s, transform .22s';
         c.style.opacity = '0'; c.style.transform = 'translateY(14px)';
         requestAnimationFrame(() => { c.style.opacity = '1'; c.style.transform = 'none'; });
-        const done = (ok) => { c.querySelector('[data-ok]').onclick = c.querySelector('[data-cac]').onclick = null; c.style.pointerEvents = 'none'; c.style.opacity = '0'; c.style.transform = 'translateY(20px)'; setTimeout(() => { c.style.display = 'none'; }, 260); resolve(ok); };
-        c.querySelector('[data-ok]').onclick = () => done(true);
-        c.querySelector('[data-cac]').onclick = () => done(false);
+        const done = (ok) => {
+          okBtn.onclick = cacBtn.onclick = null;
+          c.style.pointerEvents = 'none';
+          c.style.opacity = '0';
+          c.style.transform = 'translateY(20px)';
+          c._hideNone = setTimeout(() => { c.style.display = 'none'; }, 260);
+          resolve(ok);
+        };
+        okBtn.onclick = () => done(true);
+        cacBtn.onclick = () => done(false);
       } catch (_) { try { resolve(window.confirm(msg)); } catch (__) { resolve(false); } }
     });
+  }
+
+  function isStorePluginInstalled(id) {
+    if (!id) return false;
+    try {
+      if (pluginManager && pluginManager.api && pluginManager.api.isEnabled && pluginManager.api.isEnabled(id)) return true;
+      if (pluginManager && pluginManager.api && pluginManager.api.loaded && pluginManager.api.loaded(id)) return true;
+      if (typeof GM_getValue === 'function' && GM_getValue('urppp_plugin_' + id + '_code', '')) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  async function installStorePlugin(cat, idFallback) {
+    const id = (cat && cat.id) || idFallback;
+    if (!id || !pluginManager || !pluginManager.api || !pluginManager.api.install) return false;
+    const g = cat ? await guardEntrySignature(cat) : 'trust';
+    if (g === 'fail') {
+      const go = await confirmBottom('签名校验失败：该插件可能被篡改。是否仍要装载？');
+      if (!go) return false;
+    }
+    if (g === 'unknown' && cat && cat._srcPub) {
+      const go = await confirmBottom('该源无有效签名校验，可能被篡改。是否自担风险继续装载？');
+      if (!go) return false;
+    }
+    const urls = (cat && Array.isArray(cat.entry) && cat.entry.length) ? cat.entry : null;
+    const dlp = showDownloadProgress('正在下载「' + ((cat && cat.name) || id) + '」');
+    try {
+      await pluginManager.api.install(id, urls, (p) => {
+        try {
+          if (p.stage === 'downloading') dlp.set(Math.round((p.index / p.total) * 100), '正在从镜像 ' + p.index + '/' + p.total + ' 下载…');
+          else if (p.stage === 'source_failed') dlp.set(Math.round((p.index / p.total) * 100), '镜像 ' + p.index + ' 不可用，切换下一镜像…');
+          else if (p.stage === 'downloaded') dlp.set(100, '下载完成，正在注入…');
+          else if (p.stage === 'injecting') dlp.set(100, '正在注入…');
+        } catch (_) {}
+      });
+      dlp.done('已安装');
+      return true;
+    } catch (_) {
+      dlp.fail('安装失败');
+      return false;
+    }
+  }
+
+  async function promptInstallCompanionPlugins(themeItem, missingPlugins) {
+    if (!Array.isArray(missingPlugins) || !missingPlugins.length) return;
+    const msg = formatCompanionPrompt(themeItem, missingPlugins);
+    if (!msg) return;
+    const go = await confirmBottom(msg, { okText: '安装配套插件', cancelText: '暂不安装' });
+    if (!go) return;
+    const okNames = [];
+    for (const pluginItem of missingPlugins) {
+      const ok = await installStorePlugin(pluginItem, pluginItem.id);
+      if (ok) okNames.push(pluginItem.name || pluginItem.id);
+    }
+    if (okNames.length) {
+      toast('已安装配套插件：' + okNames.join('、'));
+      try { syncSettingsPanelUI(); } catch (_) {}
+    } else {
+      toast('配套插件安装失败，可稍后在插件商店中安装', 'error');
+    }
   }
   // 安装前验签：source=源的pubkey(或''=官方/未签名源)。返回 {ok, fail} 请调用方决定拦截
   async function guardEntrySignature(entry) {
@@ -6670,12 +6780,16 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         for (const item of catalog) {
           if (!item || !item.id || !item.entry || !item.entry.length) continue;
           if (item.type === 'theme') {
-            // 已装且版本落后
+            // 已装且版本落后（兼容内置清单与商店下载登记的主题）
             const cur = SKIN_CATALOG.find((s) => s.id === item.id);
+            const loc = localThemes()[item.id];
             // 已下载（GM 有 CSS）或内置已装（apple/editorial）才算已安装；官方未下载主题不参与更新
             const installed = themeDownloaded(item.id) || !!(cur && cur.installed !== false);
             if (!installed) continue;
-            if (!cur || !versionGt(item.version, cur.version)) continue;
+            let localVer = '';
+            try { localVer = GM_getValue('urppp_theme_ver_' + item.id, '') || ''; } catch (_) {}
+            if (!localVer) localVer = (loc && loc.version) || (cur && cur.version) || '0.0.0';
+            if (!versionGt(item.version, localVer)) continue;
             // 热更新：下载新版 CSS 覆盖缓存（自动场景跳过签名确认，签名失败则跳过该主题）
             try {
               const g = await guardEntrySignature(item);
@@ -6688,6 +6802,16 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
               }
               if (!css) continue;
               try { GM_setValue('urppp_theme_css_' + item.id, css); } catch (_) {}
+              if (item.version) { try { GM_setValue('urppp_theme_ver_' + item.id, item.version); } catch (_) {} }
+              if (item.cardCss) { try { GM_setValue('urppp_card_css_' + item.id, item.cardCss); } catch (_) {} }
+              if (loc) {
+                saveLocalTheme(item.id, Object.assign({}, loc, {
+                  name: item.name || loc.name || item.id,
+                  desc: item.desc || item.description || loc.desc || '',
+                  author: item.author || loc.author || '',
+                  version: item.version || loc.version || '1.0.0',
+                }));
+              }
               try { storeThemeStyleEl(item.id).textContent = css; } catch (_) {} // 正在使用则即时换新
               try { ensureStoreCardStyles([{ id: item.id, cardCss: item.cardCss || '' }]); } catch (_) {}
               updatedNames.push((item.name || item.id) + ' v' + item.version);
@@ -6891,6 +7015,15 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       if (cc) { try { GM_setValue('urppp_card_css_' + id, cc); } catch (_) {} try { ensureStoreCardStyles([{ id, cardCss: cc }]); } catch (_) {} }
       file.value = '';
       try { fetchThemeManage(body.querySelector('#urppp-theme-manage')); } catch (_) {}
+      try { syncSettingsPanelUI(); } catch (_) {}
+      try {
+        const catalog = await fetchCatalogList();
+        const themeItem = catalog.find((it) => it && it.type === 'theme' && it.id === id) || { id, name: id };
+        const missingCompanions = findMissingCompanionPlugins(themeItem, catalog, isStorePluginInstalled);
+        if (missingCompanions.length) {
+          await promptInstallCompanionPlugins(themeItem, missingCompanions);
+        }
+      } catch (_) {}
     });
   }
 
@@ -6968,36 +7101,29 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         b.disabled = true; const old = b.textContent; b.textContent = '下载中…';
         try {
           const cat = (await fetchCatalogList()).find((it) => it.id === b.dataset.pluginApply);
-          const g = cat ? await guardEntrySignature(cat) : 'trust';
-          if (g === 'fail') { const go = await confirmBottom('签名校验失败：该插件可能被篡改。是否仍要装载？'); if (!go) { b.textContent = '下载'; b.disabled = false; return; } }
-          if (g === 'unknown' && cat && cat._srcPub) { const go = await confirmBottom('该源无有效签名校验，可能被篡改。是否自担风险继续装载？'); if (!go) { b.textContent = '下载'; b.disabled = false; return; } }
-          if (pluginManager && pluginManager.api && pluginManager.api.install) {
-            const dlp = showDownloadProgress('正在下载「' + (cat && cat.name ? cat.name : b.dataset.pluginApply) + '」');
-            try {
-              await pluginManager.api.install(b.dataset.pluginApply, null, (p) => {
-                try {
-                  if (p.stage === 'downloading') dlp.set(Math.round((p.index / p.total) * 100), '正在从镜像 ' + p.index + '/' + p.total + ' 下载…');
-                  else if (p.stage === 'source_failed') dlp.set(Math.round((p.index / p.total) * 100), '镜像 ' + p.index + ' 不可用，切换下一镜像…');
-                  else if (p.stage === 'downloaded') dlp.set(100, '下载完成，正在注入…');
-                  else if (p.stage === 'injecting') dlp.set(100, '正在注入…');
-                } catch (_) {}
-              });
-              dlp.done('已安装');
-            } catch (_) { dlp.fail('安装失败'); }
+          const ok = await installStorePlugin(cat, b.dataset.pluginApply);
+          if (!ok) { b.textContent = old; b.disabled = false; return; }
+          b.textContent = '已安装';
+          try { syncSettingsPanelUI(); } catch (_) {}
+          const inline = host.closest && host.closest('.urppp-store-inline');
+          if (inline) {
+            try { const manage = inline.querySelector('#urppp-plugin-manage'); if (manage) fetchPluginManage(manage); } catch (_) {}
+            try { fetchCatalogPlugins(host); } catch (_) {}
           }
-          b.textContent = '已安装'; try { syncSettingsPanelUI(); } catch (_) {} } 
+          return;
+        }
         catch (_) { b.textContent = '失败'; }
         setTimeout(() => { b.textContent = old; b.disabled = false; }, 1200);
       }));
       host.querySelectorAll('[data-repo]').forEach((b) => b.addEventListener('click', () => { try { window.open(b.dataset.repo, '_blank', 'noopener'); } catch (_) {} }));
     };
-    const filter = (c) => (c || []).filter((it) => it.type === 'plugin' && !(pluginManager && pluginManager.api && pluginManager.api.isEnabled && pluginManager.api.isEnabled(it.id)));
+    const filter = (c) => (c || []).filter((it) => it.type === 'plugin' && !isStorePluginInstalled(it.id));
     // 先用缓存立即渲染，网络只在后台刷新
     render(filter(__catalogCache));
     try {
       const catalog = await fetchCatalogList(true);
       __catalogCache = catalog; catalogCacheWrite(catalog);
-      if (document.body.contains(host)) render(filter(catalog));
+      if (host.isConnected) render(filter(catalog));
     } catch (_) {}
   }
 
@@ -7022,10 +7148,13 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     }).join('');
     host.querySelectorAll('[data-plugin-op="reload"]').forEach((b) => b.addEventListener('click', async () => {
       b.disabled = true; const old = b.textContent; b.textContent = '装载中…';
-      try { if (pluginManager && pluginManager.api && pluginManager.api.install) {
-        const dlp = showDownloadProgress('正在装载「' + b.dataset.pluginId + '」');
-        try { await pluginManager.api.install(b.dataset.pluginId, null); dlp.done('已装载'); } catch (_) { dlp.fail('装载失败'); }
-      } b.textContent = '已装载'; try { syncSettingsPanelUI(); } catch (_) {} }
+      try {
+        const pid = b.dataset.pluginId;
+        const cat = catalog.find((c) => c.id === pid) || (await fetchCatalogList()).find((c) => c.id === pid);
+        const ok = await installStorePlugin(cat, pid);
+        b.textContent = ok ? '已装载' : '失败';
+        if (ok) { try { syncSettingsPanelUI(); } catch (_) {} }
+      }
       catch (_) { b.textContent = '失败'; }
       setTimeout(() => { b.textContent = old; b.disabled = false; }, 1200);
     }));
