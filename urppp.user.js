@@ -647,6 +647,42 @@
           html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-scheme-preview span{
             border-radius:0!important;box-shadow:none!important;
           }
+          html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-bg-preview,
+          html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-bg-preset,
+          html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-bg-input,
+          html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-bg-color,
+          html[data-urppp-skin="editorial"] #urppp-bg-crop .urppp-crop-dialog,
+          html[data-urppp-skin="editorial"] #urppp-bg-crop .urppp-crop-close,
+          html[data-urppp-skin="editorial"] #urppp-bg-crop .urppp-crop-aspects button,
+          html[data-urppp-skin="editorial"] #urppp-bg-crop .urppp-crop-cancel,
+          html[data-urppp-skin="editorial"] #urppp-bg-crop .urppp-crop-ok,
+          html[data-urppp-skin="editorial"] #urppp-bg-crop .urppp-crop-box i{
+            border-radius:0!important;
+          }
+          html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-bg-color::-webkit-color-swatch{
+            border-radius:0!important;
+          }
+          html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-bg-color::-moz-color-swatch{
+            border-radius:0!important;
+          }
+          html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-bg-preview{
+            border-color:var(--editorial-line-strong)!important;
+          }
+          html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-bg-color{
+            border:1px solid var(--editorial-line-strong)!important;box-shadow:none!important;
+          }
+          html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-bg-preset{
+            border:1px solid var(--editorial-line-strong)!important;box-shadow:none!important;
+          }
+          html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-bg-preset:hover{
+            transform:none!important;border-color:var(--text)!important;
+          }
+          html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-bg-preset.active{
+            border:1px solid var(--text)!important;outline:1.5px solid var(--text)!important;outline-offset:2px!important;box-shadow:none!important;
+          }
+          html[data-urppp-skin="editorial"] #urppp-bg-crop .urppp-crop-dialog{
+            box-shadow:none!important;border-color:var(--editorial-line-strong)!important;
+          }
           html[data-urppp-skin="editorial"] #urppp-clean-root .uc-top,
           html[data-urppp-skin="editorial"] #urppp-clean-root .uc-tabbar{
             background:var(--surface)!important;border:0!important;border-bottom:1px solid var(--editorial-line)!important;
