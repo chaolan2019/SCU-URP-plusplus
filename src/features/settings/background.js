@@ -39,6 +39,7 @@ const videoRuntime = {
   token: 0,
   objectUrl: '',
   activeUrl: '',
+  activePresetId: '',
   kind: 'none',
   cleanOpen: false,
   bodyPauseTimer: 0,
@@ -346,6 +347,76 @@ function clearAllVideoLayers(doc) {
   if (cleanRoot) removeVideoLayer(cleanRoot.querySelector('.urppp-bg-video-layer'));
 }
 
+function clearAnimatedPresetLayers(doc) {
+  videoRuntime.activePresetId = '';
+  if (!doc) return;
+  const root = doc.documentElement;
+  if (root && root.classList) root.classList.remove('urppp-custom-bg-animated', 'urppp-bg-in-clean');
+  const existing = doc.getElementById('urppp-bg-svg-layer');
+  if (existing) {
+    try { existing.remove(); } catch (_) { /* ignore */ }
+  }
+}
+
+function mountAnimatedPreset(doc, preset) {
+  if (!doc || !preset || !Array.isArray(preset.layers) || !preset.layers.length) return;
+  const root = doc.documentElement;
+  if (!root) return;
+  videoRuntime.activePresetId = preset.id;
+  if (typeof doc.createElement !== 'function') return;
+  if (!doc.body) {
+    if (typeof doc.addEventListener === 'function') {
+      doc.addEventListener('DOMContentLoaded', () => {
+        if (videoRuntime.kind === 'preset' && videoRuntime.activePresetId === preset.id) {
+          mountAnimatedPreset(doc, preset);
+        }
+      }, { once: true });
+    }
+    return;
+  }
+
+  const cleanRoot = doc.getElementById('urppp-clean-root');
+  const inClean = !!(cleanRoot && cleanRoot.classList.contains('open'));
+  const targetHost = inClean ? cleanRoot : doc.body;
+  let layer = doc.getElementById('urppp-bg-svg-layer');
+
+  if (!layer || layer.dataset.urpppPreset !== preset.id) {
+    if (layer) {
+      try { layer.remove(); } catch (_) { /* ignore */ }
+    }
+    layer = doc.createElement('div');
+    layer.id = 'urppp-bg-svg-layer';
+    layer.className = 'urppp-bg-svg-layer';
+    layer.dataset.urpppPreset = preset.id;
+    layer.setAttribute('aria-hidden', 'true');
+
+    const stage = doc.createElement('div');
+    stage.className = 'urppp-bg-svg-stage';
+    preset.layers.forEach((item) => {
+      const plane = doc.createElement('div');
+      plane.className = 'urppp-bg-svg-plane' + (item.role === 'motion' ? ' is-motion' : '');
+      plane.style.backgroundImage = 'url("' + String(item.dataUrl || '').replace(/["\\]/g, '\\$&') + '")';
+      if (item.role === 'motion' && item.anim) {
+        plane.style.animationName = item.anim;
+        plane.style.animationDuration = item.dur || '12s';
+        if (item.origin) plane.style.transformOrigin = item.origin;
+      }
+      stage.appendChild(plane);
+    });
+
+    const mask = doc.createElement('div');
+    mask.className = 'urppp-bg-svg-mask';
+    layer.appendChild(stage);
+    layer.appendChild(mask);
+  }
+
+  if (layer.parentNode !== targetHost) {
+    targetHost.insertBefore(layer, targetHost.firstChild);
+  }
+  root.classList.add('urppp-custom-bg-animated');
+  root.classList.toggle('urppp-bg-in-clean', inClean);
+}
+
 function bindVideoSource(layer, src, syncFromVideo) {
   if (!layer || !src) return null;
   const video = layer.querySelector('video');
@@ -417,14 +488,38 @@ function mountResolvedVideo(doc, url) {
   syncPreviewVideo(doc.getElementById('urppp-bg-preview'), url);
 }
 
-/** 供清爽模式开合同步：进出动画期间对齐两层时间，稳态下仅解码一路视频 */
+/** 供清爽模式开合同步：视频在进出动画期间对齐两层时间、稳态仅解码一路；动态 SVG 预设层在两宿主间零拷贝迁转 */
 export function syncBackgroundVideoForCleanMode(doc, phase) {
-  if (!doc || !isVideoBackground({ kind: videoRuntime.kind }) || !videoRuntime.activeUrl) return;
+  if (!doc) return;
+  const cleanRoot = doc.getElementById('urppp-clean-root');
+
+  if (videoRuntime.kind === 'preset' && videoRuntime.activePresetId) {
+    const root = doc.documentElement;
+    const svgLayer = doc.getElementById('urppp-bg-svg-layer');
+    if (phase === 'open' && cleanRoot) {
+      videoRuntime.cleanOpen = true;
+      if (svgLayer && svgLayer.parentNode !== cleanRoot) {
+        cleanRoot.insertBefore(svgLayer, cleanRoot.firstChild);
+      }
+      if (root && root.classList) root.classList.add('urppp-bg-in-clean');
+      return;
+    }
+    if (phase === 'closing' || phase === 'closed') {
+      videoRuntime.cleanOpen = false;
+      if (svgLayer && doc.body && svgLayer.parentNode !== doc.body) {
+        doc.body.insertBefore(svgLayer, doc.body.firstChild);
+      }
+      if (root && root.classList) root.classList.remove('urppp-bg-in-clean');
+      return;
+    }
+    return;
+  }
+
+  if (!isVideoBackground({ kind: videoRuntime.kind }) || !videoRuntime.activeUrl) return;
   clearTimeout(videoRuntime.bodyPauseTimer);
   videoRuntime.bodyPauseTimer = 0;
 
   const bodyVideo = doc.querySelector('#urppp-bg-video-layer video');
-  const cleanRoot = doc.getElementById('urppp-clean-root');
 
   if (phase === 'open' && cleanRoot) {
     videoRuntime.cleanOpen = true;
@@ -494,6 +589,7 @@ export function applyBackground(doc, background, options = {}) {
     toneRuntime.baseRgb = null;
     clearToneState(doc);
     clearAllVideoLayers(doc);
+    clearAnimatedPresetLayers(doc);
     revokeManagedObjectUrl();
     root.classList.remove('urppp-custom-bg', 'urppp-custom-bg-video', 'urppp-bg-blur-on');
     root.style.removeProperty('--urppp-bg-image');
@@ -513,10 +609,18 @@ export function applyBackground(doc, background, options = {}) {
     revokeManagedObjectUrl();
     root.classList.remove('urppp-custom-bg-video');
     root.style.setProperty('--urppp-bg-image', backgroundCssValue(bg));
+    if (bg.kind === 'preset') {
+      const preset = getBackgroundPreset(bg.value);
+      if (preset) mountAnimatedPreset(doc, preset);
+      else clearAnimatedPresetLayers(doc);
+    } else {
+      clearAnimatedPresetLayers(doc);
+    }
     updateImageContrast(doc, bg, options.gmXmlHttp);
     return true;
   }
 
+  clearAnimatedPresetLayers(doc);
   videoRuntime.kind = bg.kind;
   const videoKey = bg.kind + ':' + bg.value + ':' + (bg.videoSize || 0);
   toneRuntime.lastBg = bg;

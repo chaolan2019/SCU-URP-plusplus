@@ -91,7 +91,7 @@
 #urppp-clean-root .uc-day-col{position:relative;height:calc(52px * 12);background:transparent}
 #urppp-clean-root .uc-grid-cell{position:absolute;left:0;right:0;height:52px;border-radius:10px;background:var(--input-bg);border:1px solid color-mix(in srgb,var(--border) 65%,transparent)}
 #urppp-clean-root .uc-day-col .uc-grid-cell{width:100%}
-#urppp-clean-root .uc-lesson{position:absolute;left:0;right:0;z-index:2;border:1px solid color-mix(in srgb,var(--primary) 24%,var(--border));border-radius:10px;padding:6px 7px 16px;cursor:pointer;overflow:hidden;box-sizing:border-box;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;will-change:transform}
+#urppp-clean-root .uc-lesson{position:absolute;left:0;right:0;z-index:2;border:1px solid color-mix(in srgb,var(--primary) 24%,var(--border));border-radius:10px;padding:6px 7px 16px;cursor:pointer;overflow:hidden;box-sizing:border-box;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
 #urppp-clean-root .uc-lesson:hover{transform:translateY(-1px) scale(1.01);box-shadow:0 6px 16px rgba(0,0,0,.08);z-index:12!important}
 #urppp-clean-root .uc-lesson:active{transform:scale(.99)}
 #urppp-clean-root .uc-lesson.is-fade{filter:saturate(.4);z-index:2!important}
@@ -343,9 +343,10 @@ html.urppp-clean-lock,html.urppp-clean-lock body{overflow:hidden!important}
 #urppp-clean-root .uc-slot.busy{transition:transform .15s ease,filter .15s ease}
 #urppp-clean-root .uc-avatar{transition:transform .22s ease,box-shadow .22s ease}
 #urppp-clean-root .uc-card:hover .uc-avatar{transform:scale(1.02)}
+#urppp-clean-root.open.uc-settled{clip-path:none!important;will-change:auto!important;animation:none!important}
 #urppp-clean-root.uc-settled .uc-top,
 #urppp-clean-root.uc-settled .uc-card,
-#urppp-clean-root.uc-settled .uc-svc{animation:none!important;opacity:1!important;transform:none!important}
+#urppp-clean-root.uc-settled .uc-svc{animation:none!important;opacity:1!important;transform:none!important;will-change:auto!important}
 #urppp-clean-root.uc-settled .uc-svc:hover{transform:translateY(-3px) scale(1.03)!important}
 #urppp-clean-root.uc-settled .uc-card:hover{transform:none}
 @keyframes ucTopIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
@@ -497,8 +498,10 @@ html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark #urppp-clean-root::bef
     var(--urppp-bg-mask,linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0))),
     var(--urppp-bg-image);
 }
-html.urppp-custom-bg.urppp-custom-bg-video #urppp-clean-root::before{display:none!important}
-html.urppp-custom-bg.urppp-custom-bg-video #urppp-clean-root > .urppp-bg-video-layer{
+html.urppp-custom-bg.urppp-custom-bg-video #urppp-clean-root::before,
+html.urppp-custom-bg.urppp-custom-bg-animated.urppp-bg-in-clean #urppp-clean-root::before{display:none!important}
+html.urppp-custom-bg.urppp-custom-bg-video #urppp-clean-root > .urppp-bg-video-layer,
+html.urppp-custom-bg.urppp-custom-bg-animated #urppp-clean-root > .urppp-bg-svg-layer{
   position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:var(--bg,#f4f6f9);
 }
 /* 清爽模式自适应字体色（编辑杂志透明区跟随背景明暗，实色顶栏/弹窗锁回原主题色） */

@@ -114,10 +114,16 @@ test('settings panel template renders 3 animated SVG presets and video file acce
   assert.equal(presetMatches.length, 3);
   assert.match(html, /accept="image\/\*,video\/mp4,video\/webm/);
   for (const preset of BACKGROUND_PRESETS) {
-    assert.match(preset.svg, /<animate(?:Transform)?\b/);
+    assert.ok(Array.isArray(preset.layers) && preset.layers.length >= 4);
     assert.doesNotMatch(preset.svg, /<filter\b/);
+    assert.doesNotMatch(preset.svg, /<animate(?:Transform)?\b/);
     assert.ok(preset.thumbUrl && preset.thumbUrl.startsWith('data:image/svg+xml;charset=utf-8,'));
-    assert.doesNotMatch(decodeURIComponent(preset.thumbUrl), /<animate(?:Transform)?\b/);
+    const motionLayers = preset.layers.filter((layer) => layer.role === 'motion');
+    assert.ok(motionLayers.length >= 3);
+    for (const layer of motionLayers) {
+      assert.ok(layer.anim && layer.dataUrl.startsWith('data:image/svg+xml;charset=utf-8,'));
+      assert.doesNotMatch(decodeURIComponent(layer.dataUrl), /<(?:filter|animate|animateTransform)\b/);
+    }
   }
   assert.match(html, /id="urppp-bg-auto-text"/);
 });
