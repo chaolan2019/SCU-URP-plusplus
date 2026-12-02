@@ -149,15 +149,15 @@ html[data-urppp-skin="editorial"] #urppp-cal-modal .cal-dialog{border-radius:0!i
 html[data-urppp-skin="editorial"] #urppp-cal-modal .cal-widget{border-radius:0!important;box-shadow:none!important;border-color:var(--border,#e5e5ea)!important;background:var(--surface,#fff)!important}
 html[data-urppp-skin="editorial"] #urppp-cal-modal .cal-term,
 html[data-urppp-skin="editorial"] #urppp-cal-modal .cal-close{border-radius:0!important;box-shadow:none!important;border:0!important;text-decoration-line:underline!important;text-decoration-color:transparent!important}
-html[data-urppp-skin="neu"] #urppp-clean-root .uc-cal-summary,
-html[data-urppp-skin="neu"] #urppp-cal-modal .cal-dialog{box-shadow:4px 4px 10px rgba(0,0,0,.08),-4px -4px 12px #fff!important}
+html[data-urppp-skin="neu"] #urppp-clean-root .uc-cal-summary{box-shadow:4px 4px 10px rgba(0,0,0,.08),-4px -4px 12px #fff!important}
+html[data-urppp-skin="neu"] #urppp-cal-modal .cal-dialog{box-shadow:var(--neu-float-shadow,0 18px 42px rgba(38,49,66,.22),0 4px 12px rgba(38,49,66,.10))!important}
 html[data-urppp-skin="neu"] #urppp-cal-modal .cal-term,
 html[data-urppp-skin="neu"] #urppp-cal-modal .cal-close{box-shadow:2px 2px 6px rgba(0,0,0,.08),-2px -2px 6px #fff!important}
 html.urppp-theme-dark[data-urppp-skin="neu"] #urppp-clean-root .uc-cal-summary,
 html.urppp-theme-dark[data-urppp-skin="neu"] #urppp-clean-root .uc-cal-summary-compact,
-html.urppp-theme-dark[data-urppp-skin="neu"] #urppp-cal-modal .cal-dialog,
 html.urppp-theme-dark[data-urppp-skin="neu"] #urppp-cal-modal .cal-term,
 html.urppp-theme-dark[data-urppp-skin="neu"] #urppp-cal-modal .cal-close{box-shadow:4px 4px 10px var(--neu-shadow-dark),-4px -4px 12px var(--neu-shadow-light)!important}
+html.urppp-theme-dark[data-urppp-skin="neu"] #urppp-cal-modal .cal-dialog{box-shadow:var(--neu-float-shadow,0 22px 48px rgba(0,0,0,.56),0 4px 14px rgba(0,0,0,.34))!important}
 @media (max-width:560px){
   #urppp-cal-modal .cal-widget{gap:12px}
   #urppp-cal-modal .cal-dialog{padding:16px;width:calc(100vw - 48px)!important;max-width:calc(100vw - 48px)!important;border-radius:14px}
