@@ -250,35 +250,3 @@
       #urppp-dashboard #main-calendar {
         width: 100% !important;
       }
-      /* 自定义背景自适应字体色：露底欢迎区通用生效，编辑杂志同步透明指标与标题并保护实色衬底 */
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-bg-tone] .urppp-welcome h2 {
-        color: var(--urppp-bg-ink) !important;
-        text-shadow: var(--urppp-bg-ink-shadow) !important;
-      }
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-bg-tone] .urppp-welcome p {
-        color: var(--urppp-bg-ink-secondary) !important;
-        text-shadow: var(--urppp-bg-ink-shadow) !important;
-      }
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] .urppp-stat-card .value,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] .urppp-stat-card .label,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-dashboard .urppp-card-title {
-        text-shadow: var(--urppp-bg-ink-shadow) !important;
-      }
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-left .urppp-card-body,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-left #main-calendar,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #notices {
-        --text: #1c1c1c !important;
-        --text-secondary: #56534f !important;
-        --text-muted: #73706a !important;
-        --editorial-line: rgba(28, 28, 28, 0.1) !important;
-        text-shadow: none !important;
-      }
-      html.urppp-theme-dark.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-left .urppp-card-body,
-      html.urppp-theme-dark.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-left #main-calendar,
-      html.urppp-theme-dark.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #notices {
-        --text: #f3f0ea !important;
-        --text-secondary: #c4bfb6 !important;
-        --text-muted: #a39d93 !important;
-        --editorial-line: rgba(243, 240, 234, 0.12) !important;
-        text-shadow: none !important;
-      }

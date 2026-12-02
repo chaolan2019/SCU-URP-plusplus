@@ -504,36 +504,3 @@ html.urppp-custom-bg.urppp-custom-bg-video #urppp-clean-root > .urppp-bg-video-l
 html.urppp-custom-bg.urppp-custom-bg-animated #urppp-clean-root > .urppp-bg-svg-layer{
   position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:var(--bg,#f4f6f9);
 }
-/* 清爽模式自适应字体色（编辑杂志透明区跟随背景明暗，实色顶栏/弹窗锁回原主题色） */
-html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root{
-  --text:var(--urppp-bg-ink)!important;
-  --text-secondary:var(--urppp-bg-ink-secondary)!important;
-  --text-muted:var(--urppp-bg-ink-muted)!important;
-  --editorial-line:var(--urppp-bg-ink-border)!important;
-}
-html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root .uc-hd,
-html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root .uc-name{
-  text-shadow:var(--urppp-bg-ink-shadow)!important;
-}
-html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root .uc-top,
-html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root .uc-tabbar,
-html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root .uc-cal-summary,
-html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root .uc-cal-summary-compact,
-html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root .uc-modal{
-  --text:#1c1c1c!important;
-  --text-secondary:#56534f!important;
-  --text-muted:#73706a!important;
-  --editorial-line:rgba(28,28,28,.1)!important;
-  text-shadow:none!important;
-}
-html.urppp-theme-dark.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root .uc-top,
-html.urppp-theme-dark.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root .uc-tabbar,
-html.urppp-theme-dark.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root .uc-cal-summary,
-html.urppp-theme-dark.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root .uc-cal-summary-compact,
-html.urppp-theme-dark.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #urppp-clean-root .uc-modal{
-  --text:#f3f0ea!important;
-  --text-secondary:#c4bfb6!important;
-  --text-muted:#a39d93!important;
-  --editorial-line:rgba(243,240,234,.12)!important;
-  text-shadow:none!important;
-}

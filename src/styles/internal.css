@@ -122,63 +122,9 @@
         background-image: none !important;
       }
 
-      /* 自适应背景文字色：按采样亮度输出高对比前景变量，避免污染实色卡片 */
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-bg-tone="dark"] {
-        --urppp-bg-ink: #f6f7fb;
-        --urppp-bg-ink-secondary: rgba(246, 247, 251, 0.84);
-        --urppp-bg-ink-muted: rgba(246, 247, 251, 0.68);
-        --urppp-bg-ink-border: rgba(246, 247, 251, 0.24);
-        --urppp-bg-ink-shadow: 0 1px 2px rgba(0, 0, 0, 0.42);
-      }
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-bg-tone="light"] {
-        --urppp-bg-ink: #14171f;
-        --urppp-bg-ink-secondary: rgba(20, 23, 31, 0.78);
-        --urppp-bg-ink-muted: rgba(20, 23, 31, 0.6);
-        --urppp-bg-ink-border: rgba(20, 23, 31, 0.18);
-        --urppp-bg-ink-shadow: 0 1px 2px rgba(255, 255, 255, 0.48);
-      }
-      /* 通用露底文字区（页面大标题）在所有主题下自动适配背景明暗 */
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-bg-tone] .page-header,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-bg-tone] .page-header h1,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-bg-tone] .page-content > h1,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-bg-tone] .page-content > h2,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-bg-tone] #page-content-template > h1,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-bg-tone] #page-content-template > h2 {
-        color: var(--urppp-bg-ink) !important;
-        text-shadow: var(--urppp-bg-ink-shadow) !important;
-      }
-      /* 编辑杂志：透明底页面区文字跟随背景明暗，实色浮层保持自身对比 */
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] .page-content,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #page-content-template,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] #breadcrumbs {
-        --text: var(--urppp-bg-ink) !important;
-        --text-secondary: var(--urppp-bg-ink-secondary) !important;
-        --text-muted: var(--urppp-bg-ink-muted) !important;
-        --editorial-line: var(--urppp-bg-ink-border) !important;
-      }
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] .modal-content,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] .dropdown-menu,
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] .popover {
-        --text: #1c1c1c !important;
-        --text-secondary: #56534f !important;
-        --text-muted: #73706a !important;
-        --editorial-line: rgba(28, 28, 28, 0.1) !important;
-        text-shadow: none !important;
-      }
-      html.urppp-theme-dark.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] .modal-content,
-      html.urppp-theme-dark.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] .dropdown-menu,
-      html.urppp-theme-dark.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="editorial"][data-urppp-bg-tone] .popover {
-        --text: #f3f0ea !important;
-        --text-secondary: #c4bfb6 !important;
-        --text-muted: #a39d93 !important;
-        --editorial-line: rgba(243, 240, 234, 0.12) !important;
-        text-shadow: none !important;
-      }
-      /* 液态玻璃：全站半透明材质直接透出背景，同步文字变量保持清晰可读 */
-      html.urppp-custom-bg.urppp-bg-auto-text[data-urppp-skin="liquid-glass"][data-urppp-bg-tone] {
-        --text: var(--urppp-bg-ink) !important;
-        --text-secondary: var(--urppp-bg-ink-secondary) !important;
-        --text-muted: var(--urppp-bg-ink-muted) !important;
+      /* 区域自适应背景文字色：仅直接作用于露在壁纸上的文本节点，平滑过渡色阶 */
+      [data-urppp-bg-ink] {
+        transition: color 0.18s ease, text-shadow 0.18s ease;
       }
       a, a:link, a:visited { color: var(--primary) !important; }
       a:hover, a:focus { color: var(--primary-hover) !important; }

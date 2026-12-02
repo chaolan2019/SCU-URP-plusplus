@@ -18,7 +18,10 @@ import {
   evaluateBackgroundTone,
   relativeLuminance,
   resolveBackgroundTone,
+  resolveGrayscaleInk,
+  sampleGridRegionRgb,
 } from '../src/features/settings/background-contrast.js';
+import { parseCssRgba } from '../src/features/settings/background-text-adapt.js';
 
 test('normalizeBackgroundUrl accepts http(s), protocol-relative and bare hosts', () => {
   assert.equal(normalizeBackgroundUrl('https://a.com/b.jpg'), 'https://a.com/b.jpg');
@@ -142,9 +145,61 @@ test('background contrast composites mask/darkBoost and uses hysteresis', () => 
   assert.equal(evaluateBackgroundTone(whiteRgb, { maskEnabled: false, darkBoost: false }, false, ''), 'light');
   assert.equal(evaluateBackgroundTone(whiteRgb, { maskEnabled: true, maskColor: '#000000', maskOpacity: 0.7, darkBoost: false }, false, ''), 'dark');
 
-  // 中间亮度的迟滞带维持上一次判定，防止动态背景反复闪烁
-  assert.equal(resolveBackgroundTone(0.5, 'dark'), 'dark');
-  assert.equal(resolveBackgroundTone(0.5, 'light'), 'light');
-  assert.equal(resolveBackgroundTone(0.3, 'light'), 'dark');
-  assert.equal(resolveBackgroundTone(0.7, 'dark'), 'light');
+  // 中间亮度的迟滞带 [0.27, 0.33] 维持上一次判定，防止动态背景反复闪烁
+  assert.equal(resolveBackgroundTone(0.30, 'dark'), 'dark');
+  assert.equal(resolveBackgroundTone(0.30, 'light'), 'light');
+  assert.equal(resolveBackgroundTone(0.20, 'light'), 'dark');
+  assert.equal(resolveBackgroundTone(0.45, 'dark'), 'light');
+});
+
+test('regional grayscale ink differentiates brightness zones and parses modern CSS colors', () => {
+  // 6 档灰阶字色随局部亮度分级变化
+  const d0 = resolveGrayscaleInk(0.02, '');
+  const d1 = resolveGrayscaleInk(0.10, '');
+  const d2 = resolveGrayscaleInk(0.22, '');
+  const l2 = resolveGrayscaleInk(0.40, '');
+  const l1 = resolveGrayscaleInk(0.65, '');
+  const l0 = resolveGrayscaleInk(0.90, '');
+  assert.equal(d0.tier, 'dark-0');
+  assert.equal(d1.tier, 'dark-1');
+  assert.equal(d2.tier, 'dark-2');
+  assert.equal(l2.tier, 'light-2');
+  assert.equal(l1.tier, 'light-1');
+  assert.equal(l0.tier, 'light-0');
+  assert.notEqual(d0.primary, d2.primary);
+  assert.notEqual(l2.primary, l0.primary);
+  assert.equal(resolveGrayscaleInk(0.30, 'dark-2').polarity, 'dark');
+  assert.equal(resolveGrayscaleInk(0.30, 'light-2').polarity, 'light');
+
+  // 构造左暗右亮的双区网格，验证同一页面不同区域读出不同亮度
+  const w = 8;
+  const h = 4;
+  const data = new Uint8ClampedArray(w * h * 3);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y * w + x) * 3;
+      const v = x < w / 2 ? 20 : 240;
+      data[idx] = v;
+      data[idx + 1] = v;
+      data[idx + 2] = v;
+    }
+  }
+  const grid = { width: w, height: h, aspect: 2, data, avgRgb: { r: 130, g: 130, b: 130 } };
+  const vp = { width: 1000, height: 500 };
+  const leftRgb = sampleGridRegionRgb(grid, { left: 40, top: 40, width: 200, height: 60 }, vp);
+  const rightRgb = sampleGridRegionRgb(grid, { left: 720, top: 40, width: 200, height: 60 }, vp);
+  assert.ok(leftRgb.r < 30);
+  assert.ok(rightRgb.r > 230);
+  assert.equal(resolveGrayscaleInk(relativeLuminance(leftRgb), '').polarity, 'dark');
+  assert.equal(resolveGrayscaleInk(relativeLuminance(rightRgb), '').polarity, 'light');
+
+  // parseCssRgba 需正确识别 color-mix 输出的 color(srgb ...) 及透明色
+  assert.equal(parseCssRgba('rgba(0, 0, 0, 0)').a, 0);
+  assert.equal(parseCssRgba('transparent').a, 0);
+  assert.equal(parseCssRgba('rgb(28, 28, 28)').a, 1);
+  const srgbOpaque = parseCssRgba('color(srgb 0.94 0.93 0.91)');
+  assert.equal(srgbOpaque.a, 1);
+  assert.ok(srgbOpaque.r > 230);
+  const srgbAlpha = parseCssRgba('color(srgb 0.2 0.4 0.8 / 0.15)');
+  assert.ok(Math.abs(srgbAlpha.a - 0.15) < 0.001);
 });

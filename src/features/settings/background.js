@@ -12,9 +12,13 @@ import { openBackgroundCrop } from './background-crop.js';
 import { BACKGROUND_PRESETS, getBackgroundPreset } from './background-presets.js';
 import {
   evaluateBackgroundTone,
-  sampleImageUrlRgb,
-  sampleVideoElementRgb,
+  sampleImageUrlGrid,
+  sampleVideoElementGrid,
 } from './background-contrast.js';
+import {
+  clearRegionalTextAdaptation,
+  syncRegionalTextAdaptation,
+} from './background-text-adapt.js';
 import {
   VIDEO_IDB_KEY,
   VIDEO_MAX_BYTES,
@@ -49,6 +53,7 @@ const videoRuntime = {
 const toneRuntime = {
   token: 0,
   sourceKey: '',
+  grid: null,
   baseRgb: null,
   tone: '',
   lastBg: null,
@@ -219,26 +224,29 @@ function stopVideoToneSampling() {
 function clearToneState(doc) {
   stopVideoToneSampling();
   toneRuntime.tone = '';
+  clearRegionalTextAdaptation(doc);
   const root = doc && doc.documentElement;
   if (!root) return;
   root.classList.remove('urppp-bg-auto-text');
   root.removeAttribute('data-urppp-bg-tone');
 }
 
-function commitToneToRoot(doc, bg) {
+function commitToneToRoot(doc, bg, options = {}) {
   const root = doc && doc.documentElement;
   if (!root) return;
   if (!bg || bg.kind === 'none' || !bg.autoTextColor) {
     clearToneState(doc);
     return;
   }
-  if (!toneRuntime.baseRgb) return;
+  if (!toneRuntime.grid || !toneRuntime.baseRgb) return;
   const isDark = root.classList.contains('urppp-theme-dark');
   const nextTone = evaluateBackgroundTone(toneRuntime.baseRgb, bg, isDark, toneRuntime.tone);
-  if (!nextTone) return;
-  toneRuntime.tone = nextTone;
-  root.dataset.urpppBgTone = nextTone;
+  if (nextTone) {
+    toneRuntime.tone = nextTone;
+    root.dataset.urpppBgTone = nextTone;
+  }
   root.classList.add('urppp-bg-auto-text');
+  syncRegionalTextAdaptation(doc, toneRuntime.grid, bg, options);
 }
 
 function sampleActiveVideoTone(doc) {
@@ -248,10 +256,11 @@ function sampleActiveVideoTone(doc) {
   const cleanVideo = doc.querySelector('#urppp-clean-root > .urppp-bg-video-layer video');
   const bodyVideo = doc.querySelector('#urppp-bg-video-layer video');
   const target = (videoRuntime.cleanOpen && cleanVideo) ? cleanVideo : (bodyVideo || cleanVideo);
-  const rgb = sampleVideoElementRgb(target, doc);
-  if (!rgb) return;
-  toneRuntime.baseRgb = rgb;
-  commitToneToRoot(doc, bg);
+  const grid = sampleVideoElementGrid(target, doc);
+  if (!grid) return;
+  toneRuntime.grid = grid;
+  toneRuntime.baseRgb = grid.avgRgb;
+  commitToneToRoot(doc, bg, { rescan: false });
 }
 
 function startVideoToneSampling(doc) {
@@ -270,12 +279,13 @@ function updateImageContrast(doc, bg, gmXmlHttp) {
     return;
   }
   const sourceKey = bg.kind + ':' + bg.value;
-  if (toneRuntime.sourceKey === sourceKey && toneRuntime.baseRgb) {
-    commitToneToRoot(doc, bg);
+  if (toneRuntime.sourceKey === sourceKey && toneRuntime.grid) {
+    commitToneToRoot(doc, bg, { rescan: true });
     return;
   }
   const myToken = ++toneRuntime.token;
   toneRuntime.sourceKey = sourceKey;
+  toneRuntime.grid = null;
   toneRuntime.baseRgb = null;
   toneRuntime.tone = '';
   const url = bg.kind === 'preset' ? (getBackgroundPreset(bg.value)?.dataUrl || '') : bg.value;
@@ -283,18 +293,19 @@ function updateImageContrast(doc, bg, gmXmlHttp) {
     clearToneState(doc);
     return;
   }
-  sampleImageUrlRgb(url, doc, gmXmlHttp).then((rgb) => {
+  sampleImageUrlGrid(url, doc, gmXmlHttp).then((grid) => {
     if (toneRuntime.token !== myToken) return;
-    if (!rgb) {
+    if (!grid) {
       clearToneState(doc);
       return;
     }
-    toneRuntime.baseRgb = rgb;
-    commitToneToRoot(doc, toneRuntime.lastBg || bg);
+    toneRuntime.grid = grid;
+    toneRuntime.baseRgb = grid.avgRgb;
+    commitToneToRoot(doc, toneRuntime.lastBg || bg, { rescan: true, settleMs: 260 });
   });
 }
 
-/** 主题亮暗切换时立刻结合暗色压暗与遮罩重算背景文字自适应色调 */
+/** 主题亮暗或皮肤切换时立刻重算区域自适应字色 */
 export function refreshBackgroundContrast(doc, background) {
   const bg = background ? normalizeBackground(background) : toneRuntime.lastBg;
   if (!doc || !bg || bg.kind === 'none' || !bg.autoTextColor) {
@@ -302,7 +313,7 @@ export function refreshBackgroundContrast(doc, background) {
     return;
   }
   toneRuntime.lastBg = bg;
-  commitToneToRoot(doc, bg);
+  commitToneToRoot(doc, bg, { rescan: true });
 }
 
 function ensureHostVideoLayer(doc, host, id) {
@@ -491,6 +502,12 @@ function mountResolvedVideo(doc, url) {
 /** 供清爽模式开合同步：视频在进出动画期间对齐两层时间、稳态仅解码一路；动态 SVG 预设层在两宿主间零拷贝迁转 */
 export function syncBackgroundVideoForCleanMode(doc, phase) {
   if (!doc) return;
+  if (toneRuntime.grid && toneRuntime.lastBg && toneRuntime.lastBg.autoTextColor) {
+    syncRegionalTextAdaptation(doc, toneRuntime.grid, toneRuntime.lastBg, {
+      rescan: true,
+      settleMs: phase === 'open' ? 360 : 120,
+    });
+  }
   const cleanRoot = doc.getElementById('urppp-clean-root');
 
   if (videoRuntime.kind === 'preset' && videoRuntime.activePresetId) {
@@ -586,6 +603,7 @@ export function applyBackground(doc, background, options = {}) {
     videoRuntime.activeUrl = '';
     toneRuntime.lastBg = bg;
     toneRuntime.sourceKey = '';
+    toneRuntime.grid = null;
     toneRuntime.baseRgb = null;
     clearToneState(doc);
     clearAllVideoLayers(doc);
@@ -626,6 +644,7 @@ export function applyBackground(doc, background, options = {}) {
   toneRuntime.lastBg = bg;
   if (toneRuntime.sourceKey !== videoKey) {
     toneRuntime.sourceKey = videoKey;
+    toneRuntime.grid = null;
     toneRuntime.baseRgb = null;
     toneRuntime.tone = '';
   }
