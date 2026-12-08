@@ -49,7 +49,7 @@
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
-  transform: translate3d(0, -10px, 0) scale(.97) !important;
+  transform: translate3d(-10px, -18px, 0) scale(.90) !important;
   transform-origin: top left !important;
   transition: opacity .20s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1)),
               transform .20s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1)),
@@ -60,9 +60,23 @@
   opacity: 1 !important;
   pointer-events: auto !important;
   transform: translate3d(0, 0, 0) scale(1) !important;
-  transition: opacity .26s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
-              transform .30s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+  transition: opacity .26s ease,
+              transform .44s var(--urppp-spring-fluid, cubic-bezier(0.22, 1.16, 0.36, 1)),
               visibility 0s linear 0s !important;
+}
+/* 一级页面与二级商店页的 iOS Push / Pop 空间景深协同 */
+#urppp-settings-panel > .urppp-set-head,
+#urppp-settings-panel > .urppp-set-tabs,
+#urppp-settings-panel > .urppp-set-body {
+  transition: transform .36s var(--urppp-spring-fluid, cubic-bezier(0.22, 1.16, 0.36, 1)),
+              opacity .26s ease !important;
+}
+#urppp-settings-panel.has-subpanel > .urppp-set-head,
+#urppp-settings-panel.has-subpanel > .urppp-set-tabs,
+#urppp-settings-panel.has-subpanel > .urppp-set-body {
+  transform: translate3d(-14%, 0, 0) scale(0.95) !important;
+  opacity: 0.32 !important;
+  pointer-events: none !important;
 }
 #urppp-settings-panel button,
 #urppp-settings-panel a,
@@ -71,7 +85,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 #urppp-settings-panel button:not(:disabled):active {
-  transform: scale(0.968);
+  transform: scale(0.945);
 }
 @media (max-width: 640px) {
   #urppp-settings-panel {
@@ -82,7 +96,7 @@
     width: auto !important;
     max-height: none !important;
     height: auto !important;
-    transform: translate3d(0, 20px, 0) scale(.985) !important;
+    transform: translate3d(0, 56px, 0) scale(.95) !important;
     transform-origin: center bottom !important;
   }
   #urppp-settings-panel.open {
@@ -606,18 +620,38 @@ html.urppp-mobile #urppp-settings-panel{top:max(10px, env(safe-area-inset-top, 0
   left: 18% !important;
   right: 18% !important;
   bottom: 0 !important;
-  height: 2px !important;
-  border-radius: 2px 2px 0 0 !important;
+  height: 2.5px !important;
+  border-radius: 2.5px 2.5px 0 0 !important;
   background: var(--primary) !important;
+  transform-origin: center bottom !important;
+  animation: urpppTabLineIn .32s var(--urppp-spring-snappy, cubic-bezier(0.34, 1.42, 0.64, 1)) both !important;
+}
+@keyframes urpppTabLineIn {
+  from { transform: scaleX(0.35); opacity: 0.4; }
+  to { transform: scaleX(1); opacity: 1; }
 }
 #urppp-settings-panel .urppp-set-pane { display: none !important; }
 #urppp-settings-panel .urppp-set-pane.ac {
   display: block !important;
-  animation: urpppPaneIn .20s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: urpppPaneIn .32s var(--urppp-spring-fluid, cubic-bezier(0.22, 1.16, 0.36, 1)) both;
+}
+#urppp-settings-panel .urppp-set-pane.ac.urppp-pane-next {
+  animation: urpppPaneNext .34s var(--urppp-spring-fluid, cubic-bezier(0.22, 1.16, 0.36, 1)) both;
+}
+#urppp-settings-panel .urppp-set-pane.ac.urppp-pane-prev {
+  animation: urpppPanePrev .34s var(--urppp-spring-fluid, cubic-bezier(0.22, 1.16, 0.36, 1)) both;
 }
 @keyframes urpppPaneIn {
-  from { opacity: 0; transform: translate3d(0, 6px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes urpppPaneNext {
+  from { opacity: 0; transform: translate3d(24px, 0, 0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes urpppPanePrev {
+  from { opacity: 0; transform: translate3d(-24px, 0, 0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 #urppp-settings-panel .urppp-skin-list {
   display: flex !important;
@@ -917,9 +951,11 @@ html[data-urppp-skin="neu"] #urppp-settings-panel #urppp-set-json-mapping{border
 #urppp-settings-panel .urppp-theme-store-bar .urppp-skin-sort-btn,
 #urppp-settings-panel .urppp-theme-store-bar .urppp-skin-sort-reset{flex:0 0 auto;white-space:nowrap;padding:0 12px!important;justify-content:center}
 #urppp-settings-panel .urppp-theme-store-bar .urppp-skin-sort-btn.ac{background:var(--primary,#007aff)!important;border-color:var(--primary,#007aff)!important;color:var(--primary-foreground,#fff)!important}
-#urppp-settings-panel .urppp-store-subpanel{position:absolute;top:0;left:0;width:100%;height:100%;max-height:none;display:none;flex-direction:column;background:var(--surface,#fff);z-index:6;opacity:1}
-#urppp-settings-panel .urppp-store-subpanel.open{display:flex;opacity:1;animation:urpppStoreSubIn .24s var(--urppp-ease-spring,cubic-bezier(0.22,1,0.36,1)) both}
-@keyframes urpppStoreSubIn{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+#urppp-settings-panel .urppp-store-subpanel{position:absolute;top:0;left:0;width:100%;height:100%;max-height:none;display:none;flex-direction:column;background:var(--surface,#fff);z-index:6;opacity:1;will-change:transform,opacity}
+#urppp-settings-panel .urppp-store-subpanel.open{display:flex;animation:urpppStoreSubIn .38s var(--urppp-spring-fluid,cubic-bezier(0.22,1.16,0.36,1)) both}
+#urppp-settings-panel .urppp-store-subpanel.closing{display:flex;pointer-events:none;animation:urpppStoreSubOut .22s var(--urppp-ease-exit,cubic-bezier(0.32,0.72,0,1)) forwards}
+@keyframes urpppStoreSubIn{from{opacity:0;transform:translate3d(48%,0,0) scale(.98)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes urpppStoreSubOut{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(38%,0,0)}}
 #urppp-settings-panel .urppp-store-sub-head{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border,#e5e5ea)}
 #urppp-settings-panel .urppp-store-sub-refresh{margin-left:auto;width:30px;height:30px;border:1px solid var(--border,#e5e5ea);background:transparent;color:var(--text-secondary,#6b7078);cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center;flex:none;border-radius:var(--radius-sm);transition:background .15s,color .15s}
 #urppp-settings-panel .urppp-store-sub-refresh:hover{background:var(--bg-card-soft,#f2f3f5);color:var(--text,#16181d)}

@@ -1,14 +1,25 @@
 // Settings panel shell lifecycle independent of settings content.
 
 export function bindSettingsTabs(panel) {
+  const order = ['theme', 'skin', 'system', 'about'];
+  let activeTab = 'theme';
   const switchTab = (tab) => {
+    const prevIdx = order.indexOf(activeTab);
+    const nextIdx = order.indexOf(tab);
+    const dirClass = (prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx)
+      ? (nextIdx > prevIdx ? 'urppp-pane-next' : 'urppp-pane-prev')
+      : '';
+    activeTab = tab;
     panel.querySelectorAll('.urppp-set-tab').forEach((button) => {
       const active = button.dataset.tab === tab;
       button.classList.toggle('ac', active);
       button.setAttribute('aria-selected', active ? 'true' : 'false');
     });
     panel.querySelectorAll('.urppp-set-pane').forEach((pane) => {
-      pane.classList.toggle('ac', pane.dataset.pane === tab);
+      const active = pane.dataset.pane === tab;
+      pane.classList.toggle('ac', active);
+      pane.classList.toggle('urppp-pane-next', active && dirClass === 'urppp-pane-next');
+      pane.classList.toggle('urppp-pane-prev', active && dirClass === 'urppp-pane-prev');
     });
     try {
       const body = panel.querySelector('.urppp-set-body');

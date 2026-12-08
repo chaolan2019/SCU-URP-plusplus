@@ -6125,7 +6125,10 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     if (!main) return;
     // 每次打开重建 subpanel：彻底清除上次的残留状态（监听/定时器/DOM）
     const oldSub = document.getElementById('urppp-store-subpanel');
-    if (oldSub) { try { oldSub.remove(); } catch (_) {} }
+    if (oldSub) {
+      clearTimeout(oldSub.__closeTimer);
+      try { oldSub.remove(); } catch (_) {}
+    }
     try { if (window.__urpppSrcAutoRefreshTimer) { clearTimeout(window.__urpppSrcAutoRefreshTimer); window.__urpppSrcAutoRefreshTimer = null; } } catch (_) {}
     const sub = document.createElement('div');
     sub.id = 'urppp-store-subpanel';
@@ -6166,18 +6169,24 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     }
     if (kind === 'theme') renderThemeStoreBody(body);
     else renderPluginStoreBody(body);
-    // 强制可见：内联样式优先级最高，绕过任何 CSS 覆盖（动画/opacity/z-index 问题）导致的隐形
-    sub.style.cssText = 'display:flex !important;opacity:1 !important;visibility:visible !important;position:absolute;top:0;left:0;width:100%;height:100%;z-index:6;background:var(--surface,#fff);flex-direction:column;';
+    // 驱动 Push 空间景深与右滑弹簧入场（不用 opacity:1!important 拦截动画）
+    sub.style.cssText = 'display:flex !important;visibility:visible !important;position:absolute;top:0;left:0;width:100%;height:100%;z-index:6;background:var(--surface,#fff);flex-direction:column;';
+    main.classList.add('has-subpanel');
     sub.classList.add('open');
   }
 
   function closeStoreSubPanel() {
     try { if (window.__urpppSrcAutoRefreshTimer) { clearTimeout(window.__urpppSrcAutoRefreshTimer); window.__urpppSrcAutoRefreshTimer = null; } } catch (_) {}
+    const main = document.getElementById('urppp-settings-panel');
+    if (main) main.classList.remove('has-subpanel');
     const sub = document.getElementById('urppp-store-subpanel');
-    if (!sub) return;
+    if (!sub || sub.classList.contains('closing')) return;
     sub.classList.remove('open');
-    sub.style.display = 'none'; // 强制隐藏，防动画中断残留遮挡
-    try { sub.remove(); } catch (_) {} // 彻底移除，下次打开重建
+    sub.classList.add('closing');
+    clearTimeout(sub.__closeTimer);
+    sub.__closeTimer = setTimeout(() => {
+      try { sub.remove(); } catch (_) {}
+    }, 230);
   }
 
   function bindStoreTabs(root) {
@@ -6645,11 +6654,11 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       c.className = 'urppp-toast' + (type === 'error' ? ' error' : '');
       c.style.display = '';
       c.style.pointerEvents = 'auto';
-      c.style.transition = 'opacity .24s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)), transform .26s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1))';
-      c.style.opacity = '0'; c.style.transform = 'translate3d(0, 14px, 0) scale(.98)';
+      c.style.transition = 'opacity .24s ease, transform .38s var(--urppp-spring-snappy, cubic-bezier(0.34, 1.42, 0.64, 1))';
+      c.style.opacity = '0'; c.style.transform = 'translate3d(0, 24px, 0) scale(.92)';
       requestAnimationFrame(() => { c.style.opacity = '1'; c.style.transform = 'translate3d(0, 0, 0) scale(1)'; });
       clearTimeout(c._t);
-      c._t = setTimeout(() => { c.style.pointerEvents = 'none'; c.style.opacity = '0'; c.style.transform = 'translate3d(0, 14px, 0) scale(.98)'; setTimeout(() => { c.style.display = 'none'; }, 260); }, 3200);
+      c._t = setTimeout(() => { c.style.transition = 'opacity .2s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1)), transform .2s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1))'; c.style.pointerEvents = 'none'; c.style.opacity = '0'; c.style.transform = 'translate3d(0, 18px, 0) scale(.94)'; setTimeout(() => { c.style.display = 'none'; }, 220); }, 3200);
     } catch (_) { try { window.alert(msg); } catch (__) {} }
   }
   function confirmBottom(msg, opts) {
@@ -6678,15 +6687,16 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         c.style.display = ''; // 复用实例时重新显示
         c.querySelector('.urppp-confirm-txt').textContent = msg;
         c.style.pointerEvents = 'auto';
-        c.style.transition = 'opacity .24s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)), transform .26s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1))';
-        c.style.opacity = '0'; c.style.transform = 'translate3d(0, 14px, 0) scale(.98)';
+        c.style.transition = 'opacity .24s ease, transform .38s var(--urppp-spring-snappy, cubic-bezier(0.34, 1.42, 0.64, 1))';
+        c.style.opacity = '0'; c.style.transform = 'translate3d(0, 24px, 0) scale(.92)';
         requestAnimationFrame(() => { c.style.opacity = '1'; c.style.transform = 'translate3d(0, 0, 0) scale(1)'; });
         const done = (ok) => {
           okBtn.onclick = cacBtn.onclick = null;
+          c.style.transition = 'opacity .2s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1)), transform .2s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1))';
           c.style.pointerEvents = 'none';
           c.style.opacity = '0';
-          c.style.transform = 'translate3d(0, 14px, 0) scale(.98)';
-          c._hideNone = setTimeout(() => { c.style.display = 'none'; }, 260);
+          c.style.transform = 'translate3d(0, 18px, 0) scale(.94)';
+          c._hideNone = setTimeout(() => { c.style.display = 'none'; }, 220);
           resolve(ok);
         };
         okBtn.onclick = () => done(true);

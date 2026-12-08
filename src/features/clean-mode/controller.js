@@ -213,11 +213,16 @@ export function createCleanModeController({ state, deps }) {
     } catch (_) { /* ignore */ }
     try { deps.applySkinAttr(); } catch (_) { /* ignore */ }
     syncCleanThemeDots();
+    const tabOrder = ['home', 'scores', 'room', 'more'];
     el.querySelectorAll('#uc-tabbar button').forEach((btn) => {
       btn.onclick = () => {
         if (state.mobileTab === btn.dataset.tab) return;
+        const prevIdx = tabOrder.indexOf(state.mobileTab);
+        const nextIdx = tabOrder.indexOf(btn.dataset.tab);
         state.mobileTab = btn.dataset.tab;
-        state._animateTabSwitch = true;
+        state._animateTabSwitch = (prevIdx >= 0 && nextIdx >= 0)
+          ? (nextIdx > prevIdx ? 'next' : 'prev')
+          : 'fade';
         el.querySelectorAll('#uc-tabbar button').forEach((b) => b.classList.toggle('ac', b === btn));
         deps.render();
         const shell = el.querySelector('.uc-shell');

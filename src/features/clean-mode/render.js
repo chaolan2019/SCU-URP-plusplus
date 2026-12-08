@@ -375,12 +375,16 @@ export function createCleanModeRenderer({ state, deps }) {
     const mobile = matchMedia && matchMedia('(max-width:900px)').matches;
     // 仅首次进入播放卡片入场；后续数据刷新不再重播，避免闪烁
     const firstPaint = !state.uiReady;
-    const animateTab = !!state._animateTabSwitch;
-    state._animateTabSwitch = false;
+    const tabDir = state._animateTabSwitch || '';
+    state._animateTabSwitch = '';
     body.innerHTML = mobile ? renderMobile() : renderDesktop();
-    if (animateTab && mobile && typeof body.querySelector === 'function') {
+    if (tabDir && mobile && typeof body.querySelector === 'function') {
       const mobileWrap = body.querySelector('.uc-mobile');
-      if (mobileWrap && mobileWrap.classList) mobileWrap.classList.add('uc-tab-enter');
+      if (mobileWrap && mobileWrap.classList) {
+        mobileWrap.classList.add('uc-tab-enter');
+        if (tabDir === 'next') mobileWrap.classList.add('uc-tab-enter-next');
+        else if (tabDir === 'prev') mobileWrap.classList.add('uc-tab-enter-prev');
+      }
     }
     const reportBootProgress = () => {
       try {
