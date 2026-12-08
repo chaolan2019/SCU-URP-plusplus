@@ -29,7 +29,10 @@ export function createCleanModeDataLoader({ state, deps }) {
     if (state.loading.room && roomCatalogPromise) return roomCatalogPromise;
     state.loading.room = true;
     roomCatalogPromise = (async () => {
-      try { deps.render(); } catch (_) { /* ignore */ }
+      // 仅当前停留在移动端「教室」页时才触发 loading 重绘，避免开屏预加载重复整页 render
+      if (state.mobileTab === 'room') {
+        try { deps.scheduleRender(); } catch (_) { /* ignore */ }
+      }
       try {
         // 缓存版加载器可能返回归一化包装（__empty/__error），拆包为数组
         const raw = await deps.loadClassroomCatalog();

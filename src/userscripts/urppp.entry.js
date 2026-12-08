@@ -4621,6 +4621,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       clearTimeout(routeRefreshTimer);
       routeRefreshTimer = setTimeout(() => {
         state._termWeekResolved = false;
+        state._siteWeekScanned = false;
+        state._siteWeekCached = 0;
         const sidebar = document.getElementById('sidebar');
         if (!sidebar) return;
         syncSidebarUnderNavbar();

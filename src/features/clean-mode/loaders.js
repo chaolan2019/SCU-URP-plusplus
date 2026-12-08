@@ -297,35 +297,43 @@ export function createCleanModeLoaders({
     return 0;
   }
 
-  /** 站点顶栏/页头/正文里的教学周文本（读不到返回 0，不写缓存） */
+  /** 站点顶栏/页头/主内容区的教学周文本（绝不序列化整页 documentElement.innerHTML，同路由仅扫一次） */
   function scanSiteTermWeek() {
     try {
-      // 1) 顶栏/页头：同时扫 text + HTML（小屏时 text 可能被折叠，HTML 仍在）
+      const st = getCleanState();
+      if (st && st._siteWeekScanned) return st._siteWeekCached || 0;
+      let found = 0;
+      // 1) 顶栏/页头：只读轻量 textContent，不触发布局重排也不序列化整页 DOM
       const headNodes = [
         document.querySelector('#navbar'),
         document.querySelector('.navbar-fixed-top'),
         document.querySelector('.navbar'),
-        document.querySelector('#navbar .navbar-header'),
-        document.querySelector('#navbar .navbar-buttons'),
-        document.querySelector('.ace-nav'),
         document.querySelector('#breadcrumbs'),
         document.querySelector('#page-content-header'),
         document.querySelector('.page-header'),
         document.querySelector('header')
       ].filter(Boolean);
+      const visited = new Set();
       for (let i = 0; i < headNodes.length; i++) {
         const node = headNodes[i];
-        const n = extractTermWeekFromText(node.innerText || node.textContent || '')
-          || extractTermWeekFromText(node.innerHTML || '');
-        if (n) return n;
+        if (visited.has(node)) continue;
+        visited.add(node);
+        const n = extractTermWeekFromText(node.textContent || '');
+        if (n) { found = n; break; }
       }
-      // 2) 全页 HTML（比 innerText 更稳，小屏折叠文字也能扫到）
-      const html = (document.documentElement && document.documentElement.innerHTML) || '';
-      const nHtml = extractTermWeekFromText(html);
-      if (nHtml) return nHtml;
-      // 3) 正文（带上下文）
-      const body = (document.body && document.body.innerText) || '';
-      return extractTermWeekFromText(body) || 0;
+      // 2) 兜底只取主内容区前 4000 字符的纯文本，避开 <head> 几百 KB CSS 与插件自身浮层
+      if (!found) {
+        const main = document.querySelector('#page-content-template, .page-content, .main-content');
+        if (main) {
+          const snippet = String(main.textContent || '').slice(0, 4000);
+          found = extractTermWeekFromText(snippet) || 0;
+        }
+      }
+      if (st) {
+        st._siteWeekScanned = true;
+        st._siteWeekCached = found;
+      }
+      return found;
     } catch (_) { return 0; }
   }
 

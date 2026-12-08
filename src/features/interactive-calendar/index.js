@@ -275,11 +275,11 @@ function openCalendarModal(termId, today) {
   el.innerHTML = `<div class="cal-overlay"></div>
     <div class="cal-dialog"><div class="cal-body">${calendarModalHtml(id, today)}</div></div>`;
   doc.documentElement.appendChild(el);
+  if (doc.documentElement && doc.documentElement.classList) doc.documentElement.classList.add('urppp-modal-open');
   // 首帧进入动画：rAF + 兜底 timer 确保前台即刻起动、后台/headless 也必然加 open
   const activate = () => {
     if (!el.isConnected || el.classList.contains('closing')) return;
     el.classList.add('open');
-    if (doc.documentElement && doc.documentElement.classList) doc.documentElement.classList.add('urppp-modal-open');
   };
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(activate);
   setTimeout(activate, 16);
