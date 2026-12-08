@@ -422,7 +422,8 @@ export function createCleanModeUI({ state, deps }) {
       }
       return `<span class="uc-score-cell ${cls}">${label}</span>`;
     };
-    const newKeys = (state.newScores && state.newScores.keys instanceof Set) ? state.newScores.keys : null;
+    const allowNewBadge = !!(state.newScores && (state.newScores.forced || typeof deps.isScoreAlertEnabled !== 'function' || deps.isScoreAlertEnabled()));
+    const newKeys = (allowNewBadge && state.newScores && state.newScores.keys instanceof Set) ? state.newScores.keys : null;
     const rows = (pack.courses || []).map((c, idx) => {
       const on = state.selected[key].has(idx);
       const gpa = (deps.isValidOfficialGpa(c.officialGpa) ? c.officialGpa : deps.scoreToGpa(c.score));

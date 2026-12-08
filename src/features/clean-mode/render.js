@@ -50,6 +50,7 @@ export function createCleanModeRenderer({ state, deps }) {
   function newScoresBannerHtml() {
     const diff = state.newScores;
     if (!diff || !Array.isArray(diff.all) || !diff.all.length) return '';
+    if (!diff.forced && typeof deps.isScoreAlertEnabled === 'function' && !deps.isScoreAlertEnabled()) return '';
     // 只展示出分科目名，不直接暴露具体分数
     const preview = diff.all.slice(0, 3).map((item) => deps.escapeHtml(item.name)).join(' · ');
     const more = diff.all.length > 3 ? ` 等 ${diff.all.length} 门` : '';

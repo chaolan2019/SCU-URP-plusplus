@@ -122,6 +122,7 @@ export function syncThemeSettingsControls(panel, state) {
     appleEdge,
     autoUpdate,
     globalPreload,
+    scoreAlert,
     modeAvailability,
   } = state;
   const colorInput = panel.querySelector('#urppp-set-color');
@@ -225,5 +226,12 @@ export function syncThemeSettingsControls(panel, state) {
     preloadButton.classList.toggle('ac', globalPreload);
     preloadButton.setAttribute('aria-pressed', globalPreload ? 'true' : 'false');
     preloadButton.textContent = globalPreload ? '全局预加载：开' : '全局预加载：关';
+  }
+  const scoreAlertButton = panel.querySelector('#urppp-set-score-alert-toggle');
+  if (scoreAlertButton) {
+    const on = !!scoreAlert;
+    scoreAlertButton.classList.toggle('ac', on);
+    scoreAlertButton.setAttribute('aria-pressed', on ? 'true' : 'false');
+    scoreAlertButton.textContent = on ? '新出分变动提示：开' : '新出分变动提示：关';
   }
 }

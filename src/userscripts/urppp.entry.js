@@ -209,6 +209,7 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   };
   const AUTO_UPDATE_KEY = 'urppp_auto_update_check_v1';
   const PRELOAD_KEY = 'urppp_global_preload_v1';
+  const SCORE_ALERT_KEY = 'urppp_score_alert_enabled_v1';
   const SKIN_KEY = 'urppp_skin_v1';
   const SKIN_CATALOG = [
     { id: 'apple', name: '类Apple风格', desc: '系统灰底、链接蓝、大圆角与轻阴影，默认精修方向。', ready: true, dark: true, dynamic: true, installed: true, builtin: true, version: '1.0.0', author: 'Chao_Lan', repo: 'https://github.com/chaolan2019/SCU-URP-plusplus', caps: { scope: 'app', allowJS: false } },
@@ -1211,6 +1212,20 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   }
   function isGlobalPreload() { try { return !!GM_getValue(PRELOAD_KEY, false); } catch (_) { return false; } }
   function setGlobalPreload(on) { gmSet(PRELOAD_KEY, !!on); return !!on; }
+  function isScoreAlertEnabled() { try { return !!GM_getValue(SCORE_ALERT_KEY, false); } catch (_) { return false; } }
+  function setScoreAlertEnabled(on) {
+    const next = !!on;
+    gmSet(SCORE_ALERT_KEY, next);
+    try {
+      if (!next && typeof state === 'object' && state) {
+        state.newScores = null;
+      } else if (next && typeof state === 'object' && state && state.scores) {
+        const list = (state.scores.passing && state.scores.passing[0] && state.scores.passing[0].courses) || [];
+        if (list.length) state.newScores = detectNewScores(list, { gmGet, gmSet });
+      }
+    } catch (_) { /* ignore */ }
+    return next;
+  }
 
   // ---- 自定义背景 ----
   function readCustomBackground() {
@@ -3183,6 +3198,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       appleEdge: isAppleEdgeLine(),
       autoUpdate: isAutoUpdateCheck(),
       globalPreload: isGlobalPreload(),
+      scoreAlert: isScoreAlertEnabled(),
       modeAvailability,
     });
     if (fixedPalettes) renderBrutalPaletteCards(panel);
@@ -3297,6 +3313,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       setAutoUpdate: setAutoUpdateCheck,
       getGlobalPreload: isGlobalPreload,
       setGlobalPreload,
+      getScoreAlert: isScoreAlertEnabled,
+      setScoreAlert: setScoreAlertEnabled,
       checkUpdates: (...args) => checkForUpdates(...args),
     },
     accent: {
@@ -4414,6 +4432,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       ico,
       serviceIcon: (text) => menuIconSvg({ text, size: 26, strokeWidth: 1.7 }),
       isCleanAnalysisDirect,
+      isScoreAlertEnabled,
       occupancyKindClass,
       occupancyTypeLabel,
       personalizedProfile,
@@ -4442,6 +4461,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       loadProfile: loadProfileCached,
       loadSchedule: loadScheduleCached,
       loadScores: loadScoresCached,
+      isScoreAlertEnabled,
       detectNewScores: (courses) => detectNewScores(courses, { gmGet, gmSet }),
       readRememberedTermWeek,
       reconcileProfileAndScores,
@@ -4466,6 +4486,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       bindScheduleExportHosts,
       closeCleanMode: () => closeCleanMode(),
       commitScoreSnapshot: (courses) => commitScoreSnapshot(courses, { gmSet }),
+      isScoreAlertEnabled,
       ensureRoomCatalogLoaded,
       enrichOccupancyWithCurriculum,
       ensureRoot: () => ensureRoot(),
@@ -4550,25 +4571,25 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
           } else {
             gmSet(SCORE_SNAPSHOT_KEY, JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), items: { __debug_seed__: { name: '__seed__', score: '0', credit: 0, attr: '' } } }));
           }
-          state.newScores = detectNewScores(list, { gmGet, gmSet });
+          state.newScores = Object.assign(detectNewScores(list, { gmGet, gmSet }), { forced: true });
         } else {
           const fake = [
             { key: '__mock_1', name: '自动控制原理', score: '93', credit: 3.5, attr: '必修', kind: 'added' },
             { key: '__mock_2', name: '信号与系统', score: '89', credit: 3, attr: '必修', kind: 'added' },
           ].slice(0, n);
-          state.newScores = { isBaseline: false, added: fake, changed: [], all: fake, keys: new Set(fake.map((i) => i.key)) };
+          state.newScores = { isBaseline: false, forced: true, added: fake, changed: [], all: fake, keys: new Set(fake.map((i) => i.key)) };
         }
         repaint();
-        return { count: state.newScores ? state.newScores.all.length : 0, items: state.newScores ? state.newScores.all : [], cleanOpen: !!state.open };
+        return { count: state.newScores ? state.newScores.all.length : 0, items: state.newScores ? state.newScores.all : [], cleanOpen: !!state.open, settingEnabled: isScoreAlertEnabled() };
       },
       mockChange(delta = 5) {
         const list = getPassCourses();
         const target = list.find((c) => c && !c.unevaluated && scoreToNumber(c.score) != null);
         if (!target) {
           const fake = [{ key: '__mock_chg', name: '高等数学', prevScore: '85', score: '90', credit: 5, attr: '必修', kind: 'changed' }];
-          state.newScores = { isBaseline: false, added: [], changed: fake, all: fake, keys: new Set(['__mock_chg']) };
+          state.newScores = { isBaseline: false, forced: true, added: [], changed: fake, all: fake, keys: new Set(['__mock_chg']) };
           repaint();
-          return { count: 1, items: fake, cleanOpen: !!state.open };
+          return { count: 1, items: fake, cleanOpen: !!state.open, settingEnabled: isScoreAlertEnabled() };
         }
         const snap = commitScoreSnapshot(list, { gmSet });
         const key = scoreItemKey(target);
@@ -4577,9 +4598,9 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
           snap.items[key].score = String(Math.max(0, Math.round((curNum - (Number(delta) || 5)) * 10) / 10));
           gmSet(SCORE_SNAPSHOT_KEY, JSON.stringify(snap));
         }
-        state.newScores = detectNewScores(list, { gmGet, gmSet });
+        state.newScores = Object.assign(detectNewScores(list, { gmGet, gmSet }), { forced: true });
         repaint();
-        return { count: state.newScores ? state.newScores.all.length : 0, items: state.newScores ? state.newScores.all : [], cleanOpen: !!state.open };
+        return { count: state.newScores ? state.newScores.all.length : 0, items: state.newScores ? state.newScores.all : [], cleanOpen: !!state.open, settingEnabled: isScoreAlertEnabled() };
       },
       reset() {
         const list = getPassCourses();

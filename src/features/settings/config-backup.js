@@ -23,6 +23,7 @@ export const CORE_CONFIG_KEYS = Object.freeze([
   'urppp_clean_analysis_v1',
   'urppp_auto_update_check_v1',
   'urppp_global_preload_v1',
+  'urppp_score_alert_enabled_v1',
   'urppp_schedule_json_format_v1',
   'urppp_schedule_first_monday_v1',
   'urppp_store_sources',

@@ -111,6 +111,14 @@ export function createThemeSettingsController(options) {
       syncPanel();
     });
 
+    const scoreAlertButton = panel.querySelector('#urppp-set-score-alert-toggle');
+    if (scoreAlertButton && typeof preferences.setScoreAlert === 'function') {
+      scoreAlertButton.addEventListener('click', () => {
+        preferences.setScoreAlert(!preferences.getScoreAlert());
+        syncPanel();
+      });
+    }
+
     const checkUpdateButton = panel.querySelector('#urppp-set-check-update');
     if (checkUpdateButton && !checkUpdateButton.__urpppBound) {
       checkUpdateButton.__urpppBound = true;
