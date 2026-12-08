@@ -263,6 +263,7 @@ function calendarModalHtml(termId, today) {
 function openCalendarModal(termId, today) {
   const doc = (typeof document !== 'undefined') ? document : null;
   if (!doc) return;
+  ensureCalendarStyle();
   const existing = doc.getElementById('urppp-cal-modal');
   if (existing) {
     clearTimeout(existing.__calCloseTimer);
@@ -342,11 +343,10 @@ function ensureCalendarStyle() {
   return calStyleInjected;
 }
 
-/** 模块初始化：注入样式 + 入口②（顶栏清爽按钮右侧校历按钮） */
+/** 模块初始化：入口②（顶栏清爽按钮右侧校历按钮）；样式按需在打开校历或清爽模式时注入 */
 function initCalendar({ doc, isHomePage = () => true, onLoad } = {}) {
   const d = doc || (typeof document !== 'undefined' ? document : null);
   if (!d) return;
-  ensureCalendarStyle();
   if (typeof isHomePage === 'function' && !isHomePage()) removeCalendarButton();
   else mountCalendarButton();
   // 异步加载校历数据，完成后触发 onLoad（调用方刷新 UI）

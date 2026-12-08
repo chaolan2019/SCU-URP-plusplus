@@ -115,26 +115,78 @@ export function startLayerGuard(options = {}) {
     tracked.add(iframe);
 
     injectPreflight(iframe);
+    // 监听内层重定向/刷新：iframe load 时立刻补打底色
+    try { iframe.addEventListener('load', () => injectPreflight(iframe)); } catch (_) {}
     // 持续打底而不是只做一次：内层文档可能被替换（重定向、刷新）。
     // 这里不重新遮蔽——已经显示之后再藏一次会突然白一下。
-    const timer = win.setInterval(() => injectPreflight(iframe), POLL_INTERVAL);
+    const timer = win.setInterval(() => {
+      if (!iframe.isConnected) {
+        clearInterval(timer);
+        return;
+      }
+      injectPreflight(iframe);
+    }, POLL_INTERVAL);
     // 内层脚本迟迟不报到（未生效、跨域等）时兜底放行，避免把弹窗永久藏住
     win.setTimeout(() => {
-      clearInterval(timer);
       reveal(iframe);
     }, FALLBACK_TIMEOUT);
+    // 若窗口长期存活（重定向场景），超过 15s 后再停止低频打底，避免永久驻留
+    win.setTimeout(() => {
+      clearInterval(timer);
+    }, 15000);
   };
 
   const scan = () => {
     try { doc.querySelectorAll(selector).forEach(track); } catch (_) {}
   };
 
+  const watchedLayers = new WeakMap();
+  const watchLayerNode = (node) => {
+    if (!node || node.nodeType !== 1 || watchedLayers.has(node)) return;
+    const id = node.id || '';
+    if (id.startsWith('urppp-')) return;
+    if (node.tagName !== 'DIV' && node.tagName !== 'IFRAME') return;
+    scan();
+    // 仅针对 body 下新插入的顶层浮层节点挂局部短时监听，覆盖 class-late / src-late 场景；
+    // 节点被移除时由 body removedNodes 立即断开，绝不留下游离 observer 引用。
+    try {
+      const layerObs = new MutationObserver(() => scan());
+      layerObs.observe(node, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'src'],
+      });
+      watchedLayers.set(node, layerObs);
+      win.setTimeout(() => {
+        try { layerObs.disconnect(); } catch (_) {}
+        watchedLayers.delete(node);
+      }, FALLBACK_TIMEOUT + 500);
+    } catch (_) {}
+  };
+
   scan();
-  try {
-    new MutationObserver(scan).observe(root, {
-      childList: true, subtree: true, attributes: true, attributeFilter: ['src'],
-    });
-  } catch (_) {}
-  // 类名后补等场景观察器盖不到，低频轮询兜底
-  try { win.setInterval(scan, 500); } catch (_) {}
+  const attachBodyObserver = () => {
+    if (!doc.body) return;
+    try {
+      new MutationObserver((records) => {
+        for (let i = 0; i < records.length; i++) {
+          const removed = records[i].removedNodes;
+          for (let j = 0; j < removed.length; j++) {
+            const obs = watchedLayers.get(removed[j]);
+            if (obs) {
+              try { obs.disconnect(); } catch (_) {}
+              watchedLayers.delete(removed[j]);
+            }
+          }
+          const added = records[i].addedNodes;
+          for (let j = 0; j < added.length; j++) {
+            watchLayerNode(added[j]);
+          }
+        }
+      }).observe(doc.body, { childList: true });
+    } catch (_) {}
+  };
+  if (doc.body) attachBodyObserver();
+  else doc.addEventListener('DOMContentLoaded', attachBodyObserver, { once: true });
 }

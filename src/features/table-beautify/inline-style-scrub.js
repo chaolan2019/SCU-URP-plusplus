@@ -65,7 +65,23 @@ export function createTableInlineStyleScrubber({
     } catch (_) { /* page DOM may be replaced during PJAX */ }
   }
 
+  function isDarkActive() {
+    return !!(
+      (documentRef.documentElement && documentRef.documentElement.classList.contains('urppp-theme-dark')) ||
+      (documentRef.body && documentRef.body.classList.contains('urppp-dark'))
+    );
+  }
+
   function scheduleScrubTableInlineBg() {
+    if (!isDarkActive()) {
+      // 浅色模式下不挂 style/class 全子树高频观察器，若曾开启暗色则立即断开
+      const prev = windowRef.__urpppTableScrubObs;
+      if (prev && prev.observer) {
+        try { prev.observer.disconnect(); } catch (_) {}
+        windowRef.__urpppTableScrubObs = null;
+      }
+      return;
+    }
     [0, 200, 800, 1600].forEach((delay) => setTimeout(() => {
       try { scrubTableHeaderInlineBg(); } catch (_) { /* ignore */ }
     }, delay));
@@ -78,6 +94,7 @@ export function createTableInlineStyleScrubber({
       if (current?.observer) current.observer.disconnect();
 
       const observer = new MutationObserverRef(() => {
+        if (!isDarkActive()) return;
         clearTimeout(windowRef.__urpppTableScrubTimer);
         windowRef.__urpppTableScrubTimer = setTimeout(() => {
           try { scrubTableHeaderInlineBg(); } catch (_) { /* ignore */ }

@@ -305,6 +305,7 @@ function getOrCreateState(doc) {
       scrollHost: null,
       domObserver: null,
       rootObserver: null,
+      lastRootKey: '',
       onViewportChange: null,
       onShellScroll: null,
     };
@@ -373,7 +374,34 @@ function ensureWatchers(doc, state) {
   if (!MO) return;
 
   if (!state.rootObserver && doc.documentElement) {
+    const readRootKey = () => {
+      const root = doc.documentElement;
+      const cl = root.classList;
+      return [
+        root.getAttribute('data-urppp-skin') || '',
+        cl.contains('urppp-theme-dark') ? '1' : '0',
+        cl.contains('urppp-custom-bg') ? '1' : '0',
+        cl.contains('urppp-clean-lock') ? '1' : '0',
+      ].join('|');
+    };
+    state.lastRootKey = readRootKey();
     state.rootObserver = new MO(() => {
+      const nextKey = readRootKey();
+      if (nextKey === state.lastRootKey) return;
+      const prevClean = state.lastRootKey.endsWith('|1');
+      const nextClean = nextKey.endsWith('|1');
+      const onlyCleanChanged = state.lastRootKey.slice(0, -1) === nextKey.slice(0, -1) && prevClean !== nextClean;
+      state.lastRootKey = nextKey;
+      // 清爽模式开关首帧绝不抢占做全页 getComputedStyle 扫描，延后至动画推进后再更新直露壁纸文字
+      if (onlyCleanChanged) {
+        clearTimeout(state.domTimer);
+        state.domTimer = setTimeout(() => {
+          state.domTimer = 0;
+          bindShellScroll(doc, state);
+          schedulePaint(doc, state, true);
+        }, 200);
+        return;
+      }
       bindShellScroll(doc, state);
       schedulePaint(doc, state, true);
     });
@@ -383,19 +411,30 @@ function ensureWatchers(doc, state) {
     });
   }
   if (!state.domObserver && doc.documentElement) {
+    const IGNORED_ROOT_IDS = new Set([
+      'urppp-bg-svg-layer',
+      'urppp-bg-video-layer',
+      'urppp-settings-panel',
+      'urppp-settings-mask',
+      'urppp-toast',
+      'urppp-confirm',
+      'urppp-dl-progress',
+      'urppp-cal-modal',
+      'urppp-lg-svg-defs',
+    ]);
     state.domObserver = new MO((records) => {
       for (let i = 0; i < records.length; i++) {
         const t = records[i].target;
         if (!t || t.nodeType !== 1) continue;
-        if (t.id === 'urppp-bg-svg-layer' || t.id === 'urppp-bg-video-layer') continue;
-        if (matchesSelector(t, '#urppp-settings-panel, #urppp-settings-panel *')) continue;
+        if (t.id && IGNORED_ROOT_IDS.has(t.id)) continue;
+        if (typeof t.closest === 'function' && t.closest('#urppp-settings-panel, #urppp-cal-modal, #urppp-toast, #urppp-confirm, #urppp-dl-progress')) continue;
         // 合并按钮点击/切换 Tab 引发的连续 DOM 变更，绝不抢占交互当前帧做全页 getComputedStyle 扫描
         clearTimeout(state.domTimer);
         state.domTimer = setTimeout(() => {
           state.domTimer = 0;
           bindShellScroll(doc, state);
           schedulePaint(doc, state, true);
-        }, 80);
+        }, 120);
         return;
       }
     });

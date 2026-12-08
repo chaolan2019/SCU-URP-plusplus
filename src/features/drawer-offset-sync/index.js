@@ -79,6 +79,13 @@ function createDrawerOffsetSync({ doc, ResizeObserverRef, MutationObserverRef })
 export function startDrawerOffsetSync(options = {}) {
   const win = options.win || window;
   const doc = options.doc || document;
+  // 首页不出现选课时间筛选器抽屉（#div_kbt），跳过全文档 MutationObserver 挂载，路由切入子页后再由调用方启动
+  try {
+    const p = (win.location && win.location.pathname) || '';
+    if (!options.force && (p === '/' || p === '/index' || p === '/index.jsp') && !doc.getElementById(PANEL_ID)) {
+      return;
+    }
+  } catch (_) {}
   const MutationObserverRef = options.MutationObserverRef || MutationObserver;
   if (!win.__urpppDrawerOffsetSync) {
     const instance = createDrawerOffsetSync({
@@ -86,8 +93,6 @@ export function startDrawerOffsetSync(options = {}) {
       ResizeObserverRef: options.ResizeObserverRef || win.ResizeObserver,
       MutationObserverRef,
     });
-    // 文档级观察器：抽屉何时出现、是否被整块替换，都从这里知道。
-    // childList 的回调是微任务，落在布局之前，正好用来赶在绘制前校正。
     if (doc.documentElement) {
       new MutationObserverRef(instance.bind).observe(doc.documentElement, { childList: true, subtree: true });
     }

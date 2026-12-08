@@ -125,7 +125,6 @@ export function createNavbarController({
         settings.openSettingsPanel();
       });
 
-      settings.ensureSettingsPanel();
       syncNavbarThemeUI();
       try { if (windowRef.__urpppCleanMode) windowRef.__urpppCleanMode.inject(); } catch (_) { /* ignore */ }
     } catch (error) {

@@ -108,6 +108,35 @@ const readableCssPlugin = {
   },
 };
 
+const inlineCssTemplatePlugin = {
+  name: 'inline-css-template',
+  setup(context) {
+    context.onLoad({ filter: /\.(js|mjs)$/ }, async ({ path: jsPath }) => {
+      const src = await readFile(jsPath, 'utf8');
+      if (!src.includes('/* @urppp-css */')) return null;
+      const re = /\/\*\s*@urppp-css\s*\*\/\s*`((?:\\.|[^`\\])*)`/g;
+      const matches = [...src.matchAll(re)];
+      if (!matches.length) return null;
+      let out = '';
+      let cursor = 0;
+      for (const m of matches) {
+        const body = m[1];
+        if (body.includes('${')) continue;
+        const minified = await transform(body, { loader: 'css', minify: true });
+        const escaped = minified.code
+          .replace(/\\/g, '\\\\')
+          .replace(/`/g, '\\`')
+          .replace(/\$\{/g, '\\${');
+        out += src.slice(cursor, m.index) + '`' + escaped + '`';
+        cursor = m.index + m[0].length;
+      }
+      if (cursor === 0) return null;
+      out += src.slice(cursor);
+      return { contents: out, loader: 'js' };
+    });
+  },
+};
+
 async function compileTarget(target, commonMetadata) {
   const entryPath = path.join(ROOT, target.entry);
   const outfilePath = path.join(ROOT, target.outfile);
@@ -146,7 +175,7 @@ async function compileTarget(target, commonMetadata) {
     sourcemap: false,
     write: false,
     metafile: true,
-    plugins: [readableCssPlugin],
+    plugins: [readableCssPlugin, inlineCssTemplatePlugin],
     banner: { js: banner },
     logLevel: 'silent',
   });

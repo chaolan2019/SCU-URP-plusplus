@@ -4,17 +4,28 @@
  * 注入策略保持运行时（每次 applySkinAttr 重写 textContent 并移到末尾），覆盖优先级不变。
  */
 
-export function createApplySkinAttr({ getSkin, getSkinShapeOverrides, isAppleEdgeLine, getBrutalActivePalette, applyPersonalDisplay }) {
+export function createApplySkinAttr({ getSkin, getSkinShapeOverrides, isAppleEdgeLine, getBrutalActivePalette, applyPersonalDisplay, shouldApplyPersonalDisplay }) {
+  let lastSkin = '';
+  let lastEdge = '';
+  let lastCss = '';
+
   return function applySkinAttr() {
     const id = getSkin();
-    try { document.documentElement.setAttribute('data-urppp-skin', id); } catch (_) {}
+    const edgeOn = id === 'apple' && isAppleEdgeLine();
+    const edgeVal = edgeOn ? '1' : '0';
     try {
-      if (document.body) document.body.setAttribute('data-urppp-skin', id);
-    } catch (_) {}
-    try {
-      const edgeOn = id === 'apple' && isAppleEdgeLine();
-      document.documentElement.setAttribute('data-urppp-apple-edge', edgeOn ? '1' : '0');
-      if (document.body) document.body.setAttribute('data-urppp-apple-edge', edgeOn ? '1' : '0');
+      if (document.documentElement.getAttribute('data-urppp-skin') !== id) {
+        document.documentElement.setAttribute('data-urppp-skin', id);
+      }
+      if (document.body && document.body.getAttribute('data-urppp-skin') !== id) {
+        document.body.setAttribute('data-urppp-skin', id);
+      }
+      if (document.documentElement.getAttribute('data-urppp-apple-edge') !== edgeVal) {
+        document.documentElement.setAttribute('data-urppp-apple-edge', edgeVal);
+      }
+      if (document.body && document.body.getAttribute('data-urppp-apple-edge') !== edgeVal) {
+        document.body.setAttribute('data-urppp-apple-edge', edgeVal);
+      }
     } catch (_) {}
     try {
       const el = document.getElementById('urppp-skin-vars') || (() => {
@@ -35,7 +46,8 @@ export function createApplySkinAttr({ getSkin, getSkinShapeOverrides, isAppleEdg
           const pal = getBrutalActivePalette();
           css += 'html[data-urppp-skin="brutal"]{--brutal-accent:' + pal.accent + ';--brutal-secondary:' + pal.secondary + ';--brutal-info:' + pal.info + ';--brutal-warning:' + pal.warning + ';}';
         }
-        el.textContent = css;
+        if (css !== lastCss || el.textContent !== css) el.textContent = css;
+        lastSkin = id; lastEdge = edgeVal; lastCss = css;
         return;
       }
 
@@ -70,7 +82,7 @@ export function createApplySkinAttr({ getSkin, getSkinShapeOverrides, isAppleEdg
         ].join('');
       }
             else if (id === 'editorial') {
-        css += `
+        css += /* @urppp-css */ `
           html[data-urppp-skin="editorial"]{
             --radius:0px!important;--radius-sm:0px!important;--shadow:none!important;
             --bg:#F9F8F6!important;--surface:#F5F4F1!important;--input-bg:#EFEEEA!important;
@@ -957,14 +969,21 @@ export function createApplySkinAttr({ getSkin, getSkinShapeOverrides, isAppleEdg
         `;
       }
 
-      el.textContent = css;
-      const host = document.head || document.documentElement;
-      if (el.parentNode === host && host.lastElementChild !== el) host.appendChild(el);
+      if (css !== lastCss || el.textContent !== css) {
+        el.textContent = css;
+        const host = document.head || document.documentElement;
+        if (el.parentNode === host && host.lastElementChild !== el) host.appendChild(el);
+      }
+      const skinChanged = lastSkin !== id || lastEdge !== edgeVal;
+      lastSkin = id; lastEdge = edgeVal; lastCss = css;
+      if (!skinChanged && typeof shouldApplyPersonalDisplay === 'function' && !shouldApplyPersonalDisplay()) return;
     } catch (e) {
       try { console.warn('[URP++] applySkinAttr', e); } catch (_) {}
     }
-    setTimeout(() => {
-      try { applyPersonalDisplay(document); } catch (_) {}
-    }, 0);
+    if (typeof shouldApplyPersonalDisplay !== 'function' || shouldApplyPersonalDisplay()) {
+      setTimeout(() => {
+        try { applyPersonalDisplay(document); } catch (_) {}
+      }, 0);
+    }
     };
 }

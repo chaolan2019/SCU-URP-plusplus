@@ -46,11 +46,11 @@ async function replacePjaxRoot(page, html, url) {
   }, { nextHtml: html, nextUrl: url });
 }
 
-async function expectSingletonUi(page) {
+async function expectSingletonUi(page, panelMounted = true) {
   await expect(page.locator('#urppp-nav-theme')).toHaveCount(1);
   await expect(page.locator('#urppp-nav-settings')).toHaveCount(1);
-  await expect(page.locator('#urppp-settings-panel')).toHaveCount(1);
-  await expect(page.locator('#urppp-settings-mask')).toHaveCount(1);
+  await expect(page.locator('#urppp-settings-panel')).toHaveCount(panelMounted ? 1 : 0);
+  await expect(page.locator('#urppp-settings-mask')).toHaveCount(panelMounted ? 1 : 0);
 }
 
 test('PJAX replacement remounts schedule UI without duplicate nodes or global listeners', async ({ page }) => {
@@ -68,6 +68,14 @@ test('PJAX replacement remounts schedule UI without duplicate nodes or global li
   await page.evaluate((url) => history.pushState({ fixture: true }, '', url), FIXTURE_URLS.schedule);
   await expect(page.locator('#urppp-native-schedule-export')).toHaveCount(1);
   await expect(page.locator('#native-export')).toBeHidden();
+
+  // 首次触发设置面板惰性挂载后再记录监听器基线，确保后续 PJAX 循环不叠加全局监听器
+  await expectSingletonUi(page, false);
+  await page.locator('#urppp-nav-settings').click();
+  await expect(page.locator('#urppp-settings-panel')).toHaveClass(/open/);
+  await page.locator('#urppp-settings-panel .urppp-set-close').click();
+  await expect(page.locator('#urppp-settings-panel')).not.toHaveClass(/open/);
+  await expectSingletonUi(page, true);
 
   const initialDiagnostics = await page.evaluate(() => window.__urpFixtureDiagnosticsSnapshot());
 

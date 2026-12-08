@@ -952,6 +952,22 @@
       html.urppp-theme-dark .urppp-nav-link {
         color: #f5f5f5 !important;
       }
+
+      /* 顶栏清爽模式与校历入口按钮（归属导航层，未打开清爽模式前无需预载 53KB clean-mode.css） */
+      html body #navbar #urppp-nav-clean, #urppp-nav-cal,
+      html body #urppp-nav-theme #urppp-nav-clean, #urppp-nav-clean {
+        margin-left: 8px !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important;
+        padding: 0 10px !important; border-radius: var(--urppp-action-radius, 999px) !important;
+        border: var(--urppp-action-border, none) !important;
+        background: var(--urppp-action-bg, var(--primary)) !important;
+        color: var(--urppp-action-color, var(--surface)) !important; font-size: 12px !important;
+        display: inline-flex !important; align-items: center !important; gap: 6px !important; width: auto !important;
+        box-shadow: var(--urppp-action-shadow, 0 2px 6px var(--ring)) !important;
+        line-height: 26px !important; cursor: pointer !important; float: none !important;
+        transition: transform var(--urppp-dur-fast, 170ms) var(--urppp-spring-snappy, cubic-bezier(.34,1.42,.64,1)), opacity var(--urppp-dur-fast, 170ms) ease !important;
+      }
+      #urppp-nav-clean:active, #urppp-nav-cal:active { transform: scale(.93) !important; }
+      #urppp-nav-clean svg, #urppp-nav-cal svg { width: 14px !important; height: 14px !important; display: block !important; }
       html.urppp-theme-default .urppp-nav-link:hover,
       html.urppp-theme-dark .urppp-nav-link:hover {
         color: var(--text) !important;

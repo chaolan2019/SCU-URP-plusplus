@@ -1,0 +1,149 @@
+      /* ============================================================
+       * 本学期周课表：周次滑条 + 课程块对齐
+       * ============================================================ */
+      /* 站点写死 #soliderbox.container {width:300%} 会把滑条拖到全宽外 */
+      #soliderbox.container,
+      #soliderbox,
+      .profile-info-value > #soliderbox,
+      .profile-info-row #soliderbox {
+        width: 100% !important;
+        max-width: 720px !important;
+        min-width: 0 !important;
+        margin: 8px 0 4px !important;
+        padding: 8px 12px 22px !important;
+        box-sizing: border-box !important;
+        float: none !important;
+        overflow: visible !important;
+      }
+      .profile-info-row:has(#soliderbox) {
+        display: flex !important;
+        align-items: center !important;
+        gap: 12px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 0 16px !important;
+        padding: 12px 16px !important;
+        background: var(--surface) !important;
+        border: 1px solid var(--border) !important;
+        border-radius: var(--radius) !important;
+        box-sizing: border-box !important;
+      }
+      .profile-info-row:has(#soliderbox) .profile-info-name {
+        float: none !important;
+        width: auto !important;
+        min-width: 72px !important;
+        flex: 0 0 auto !important;
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        color: var(--text) !important;
+        font-weight: 600 !important;
+      }
+      .profile-info-row:has(#soliderbox) .profile-info-value {
+        float: none !important;
+        flex: 1 1 auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+        border: none !important;
+      }
+      /* r-slider 主题色 */
+      #soliderbox .r-slider-line {
+        background: var(--border) !important;
+        height: 6px !important;
+        border-radius: 999px !important;
+      }
+      #soliderbox .r-slider-fill {
+        background: var(--primary) !important;
+        height: 6px !important;
+        border-radius: 999px !important;
+      }
+      #soliderbox .r-slider-button {
+        background: var(--primary) !important;
+        border: 2px solid #fff !important;
+        box-shadow: 0 1px 4px rgba(15,23,42,0.2) !important;
+        width: 16px !important;
+        height: 16px !important;
+      }
+      #soliderbox .r-slider-label,
+      #soliderbox .r-slider-text {
+        color: var(--text-muted) !important;
+        font-size: 11px !important;
+      }
+      #soliderbox .r-slider-number {
+        background: var(--text) !important;
+        color: #fff !important;
+      }
+      /* 课表：td 作为定位容器，课程块相对单元格对齐 */
+      #mycoursetable {
+        position: relative !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        box-sizing: border-box !important;
+      }
+      #mycoursetable > table,
+      #mycoursetable table#courseTable,
+      #courseTable {
+        width: 100% !important;
+        max-width: 100% !important;
+        table-layout: fixed !important;
+        border-collapse: collapse !important;
+        box-sizing: border-box !important;
+      }
+      /* 站点写过的内联底色不走主题：时间筛选器靠它标可选 / 已占用，
+         :where 不改变特异度 */
+      #mycoursetable td,
+      #mycoursetable th,
+      #courseTable td:where(:not([style*="background"])),
+      #courseTable th:where(:not([style*="background"])) {
+        position: relative !important;
+        vertical-align: top !important;
+        box-sizing: border-box !important;
+        overflow: visible !important;
+        background: var(--surface) !important;
+        background-color: var(--surface) !important;
+        color: var(--text) !important;
+        border-color: var(--border) !important;
+      }
+      #mycoursetable th,
+      #courseTable th {
+        background: var(--input-bg) !important;
+        background-color: var(--input-bg) !important;
+        color: var(--text) !important;
+      }
+      /* 课程块相对父 td：默认 left/top=0，避免站点先写大 offset 再纠正造成右闪 */
+      #mycoursetable div.class_div,
+      #courseTable div.class_div {
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: auto !important;
+        bottom: auto !important;
+        transform: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+        border-radius: var(--radius-sm) !important;
+        z-index: 2 !important;
+        margin: 0 !important;
+      }
+      /* 同格两门课时由 JS 写 left/width；未写前也先铺满格，不飞到页右侧 */
+      #mycoursetable td > div.class_div:only-of-type,
+      #courseTable td > div.class_div:only-of-type {
+        left: 0 !important;
+        width: 100% !important;
+      }
+      #mycoursetable div.class_div p,
+      #courseTable div.class_div p {
+        margin: 2px 4px !important;
+        line-height: 1.35 !important;
+        word-break: break-word !important;
+        overflow-wrap: break-word !important;
+        white-space: normal !important;
+      }

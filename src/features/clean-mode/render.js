@@ -398,10 +398,14 @@ export function createCleanModeRenderer({ state, deps }) {
       // 进场动画尚未播完期间若缓存/接口二次触发 render()，绝不能抢先挂 .uc-settled 掐断 cleanExpand，
       // 仅对 #uc-body 标记 .uc-cards-settled 避免卡片重播闪烁
       if (body && body.classList) body.classList.add('uc-cards-settled');
-      if (state.openingSettled) el.classList.add('uc-settled');
+      if (state.openingSettled) {
+        el.classList.add('uc-settled');
+        if (typeof document !== 'undefined' && document.documentElement) document.documentElement.classList.add('urppp-clean-settled');
+      }
     } else {
       state.uiReady = true;
       el.classList.remove('uc-settled');
+      if (typeof document !== 'undefined' && document.documentElement) document.documentElement.classList.remove('urppp-clean-settled');
       // 首帧已经画出来了：先上报一次，让启动遮罩在入场动画**开始**时就能让开，
       // 而不是等动画播完——那样遮罩盖住整个入场过程，用户只看到静止结果，白等一秒。
       reportBootProgress();
@@ -416,6 +420,7 @@ export function createCleanModeRenderer({ state, deps }) {
         state._bootRenderSettled = true;
         if (body && body.classList) body.classList.add('uc-cards-settled');
         el.classList.add('uc-settled');
+        if (typeof document !== 'undefined' && document.documentElement) document.documentElement.classList.add('urppp-clean-settled');
         reportBootProgress();
       };
       try {

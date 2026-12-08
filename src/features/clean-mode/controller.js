@@ -254,6 +254,7 @@ export function createCleanModeController({ state, deps }) {
       const bodyEl = el.querySelector && el.querySelector('#uc-body');
       if (bodyEl && bodyEl.classList) bodyEl.classList.remove('uc-cards-settled');
       el.classList.remove('uc-settled', 'open');
+      document.documentElement.classList.remove('urppp-clean-settled');
       void el.offsetWidth; // 重触发根层进入动画
       el.classList.add('open');
     }
@@ -274,7 +275,7 @@ export function createCleanModeController({ state, deps }) {
     state.uiReady = false;
     state.openingSettled = false;
     deps.closeModal();
-    document.documentElement.classList.remove('urppp-clean-lock', deps.CLEAN_FLAG);
+    document.documentElement.classList.remove('urppp-clean-lock', 'urppp-clean-settled', deps.CLEAN_FLAG);
     const el = rootEl();
     if (el) {
       clearTimeout(el.__ucSettleTimer);
@@ -327,7 +328,6 @@ export function createCleanModeController({ state, deps }) {
 
   function injectCleanEntry() {
     try {
-      deps.ensureStyle();
       let btn = document.getElementById('urppp-nav-clean');
       // 仅首页展示清爽入口；业务页移除残留按钮（移动端扩展逻辑见 list/mobile-nav-clean-entry.md）
       if (!deps.isHomePage()) {
@@ -358,7 +358,6 @@ export function createCleanModeController({ state, deps }) {
         padding: '0 12px', 'font-size': '12px', gap: '6px',
         width: 'auto', float: 'none',
       }).forEach(([key, value]) => btn.style.setProperty(key, value, 'important'));
-      ensureCalendarStyle();
       try { mountCalendarButton(); } catch (_) { /* ignore */ }
     } catch (error) {
       console.warn('[URP++] clean entry', error);

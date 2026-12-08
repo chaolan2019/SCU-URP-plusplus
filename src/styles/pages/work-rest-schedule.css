@@ -1,0 +1,148 @@
+      /* 作息表弹窗：禁止锁 display，否则 Bootstrap 关不掉 */
+      #work_rest_schedule_modal.modal {
+        /* display 完全交给 .in/.show 与 Bootstrap */
+      }
+      #work_rest_schedule_modal.modal.fade:not(.in):not(.show) {
+        display: none !important;
+      }
+      #work_rest_schedule_modal .modal-dialog {
+        width: 720px !important;
+        max-width: 94vw !important;
+        margin: 48px auto !important;
+      }
+      #work_rest_schedule_modal .modal-content {
+        position: relative !important;
+        border-radius: 14px !important;
+        border: 1px solid var(--border) !important;
+        box-shadow: 0 16px 48px rgba(0,0,0,0.14) !important;
+        background: var(--surface) !important;
+        overflow: hidden !important;
+      }
+      #work_rest_schedule_modal .modal-header {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-height: 52px !important;
+        padding: 14px 48px !important;
+        background: var(--surface) !important;
+        border-bottom: 1px solid var(--border) !important;
+        position: relative !important;
+      }
+      #work_rest_schedule_modal .modal-title {
+        margin: 0 auto !important;
+        width: 100% !important;
+        text-align: center !important;
+        font-size: 16px !important;
+        font-weight: 600 !important;
+        color: var(--text) !important;
+        line-height: 1.3 !important;
+      }
+      #work_rest_schedule_modal .modal-header .close {
+        position: absolute !important;
+        right: 16px !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        margin: 0 !important;
+        opacity: 0.6 !important;
+        float: none !important;
+      }
+      #work_rest_schedule_modal .modal-body {
+        padding: 16px 18px 18px !important;
+        background: var(--bg) !important;
+        max-height: 75vh !important;
+        overflow: auto !important;
+      }
+      #work_rest_schedule_modal .modal-body > h3,
+      #work_rest_schedule_modal .modal-body > h4,
+      #work_rest_schedule_modal .modal-body > p,
+      #work_rest_schedule_modal .modal-body > .center {
+        text-align: center !important;
+        color: var(--text) !important;
+        font-weight: 600 !important;
+        margin: 0 0 10px !important;
+      }
+
+      /* 完整网格，覆盖全局 .table 残缺边框 */
+      #work_rest_schedule_modal table,
+      #work_rest_schedule_modal table.table,
+      #work_rest_schedule_modal table.table-bordered,
+      #work_rest_schedule_modal table.urppp-wrs-table {
+        width: 100% !important;
+        margin: 0 auto !important;
+        border: 1px solid var(--border) !important;
+        border-collapse: collapse !important;
+        border-spacing: 0 !important;
+        border-radius: var(--radius) !important;
+        overflow: hidden !important;
+        background: var(--surface) !important;
+        box-shadow: none !important;
+      }
+      #work_rest_schedule_modal table th,
+      #work_rest_schedule_modal table td,
+      #work_rest_schedule_modal table.table > thead > tr > th,
+      #work_rest_schedule_modal table.table > tbody > tr > th,
+      #work_rest_schedule_modal table.table > tbody > tr > td,
+      #work_rest_schedule_modal table.table-bordered > thead > tr > th,
+      #work_rest_schedule_modal table.table-bordered > tbody > tr > td,
+      #work_rest_schedule_modal table.table > tbody > tr > td:last-child,
+      #work_rest_schedule_modal table.table > tbody > tr:last-child > td {
+        border: 1px solid var(--border) !important;
+        padding: 10px 12px !important;
+        text-align: center !important;
+        vertical-align: middle !important;
+        font-size: 13px !important;
+        line-height: 1.4 !important;
+        color: var(--text) !important;
+        background: var(--surface) !important;
+        white-space: nowrap !important;
+        box-sizing: border-box !important;
+        font-weight: 400 !important;
+      }
+      #work_rest_schedule_modal table {
+        width: 100% !important;
+        table-layout: fixed !important;
+      }
+      #work_rest_schedule_modal table tr.urppp-wrs-title-row > td.urppp-wrs-title,
+      #work_rest_schedule_modal table .urppp-wrs-title {
+        display: table-cell !important;
+        width: 100% !important;
+        text-align: center !important;
+        vertical-align: middle !important;
+        font-size: 15px !important;
+        font-weight: 700 !important;
+        color: var(--text) !important;
+        background: color-mix(in srgb, var(--primary) 8%, var(--surface)) !important;
+        padding: 12px 14px !important;
+        border: 1px solid var(--border) !important;
+      }
+      #work_rest_schedule_modal table tr.urppp-wrs-title-row {
+        text-align: center !important;
+      }
+      #work_rest_schedule_modal table th[colspan],
+      #work_rest_schedule_modal table td[colspan] {
+        text-align: center !important;
+        vertical-align: middle !important;
+      }
+      #work_rest_schedule_modal table .urppp-wrs-head,
+      #work_rest_schedule_modal table thead th {
+        text-align: center !important;
+        background: var(--input-bg) !important;
+        color: var(--text-secondary) !important;
+        font-weight: 600 !important;
+      }
+      #work_rest_schedule_modal table .urppp-wrs-period,
+      #work_rest_schedule_modal table td[rowspan],
+      #work_rest_schedule_modal table th[rowspan] {
+        text-align: center !important;
+        vertical-align: middle !important;
+        background: var(--input-bg) !important;
+        color: var(--primary) !important;
+        font-weight: 700 !important;
+      }
+      #work_rest_schedule_modal table .urppp-wrs-time {
+        text-align: center !important;
+        font-variant-numeric: tabular-nums !important;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+        font-weight: 500 !important;
+      }
+

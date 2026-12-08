@@ -1,0 +1,588 @@
+      /* ============================================================
+       * 学籍页右侧滑出面板：培养方案 / 课表信息抽屉
+       * #curriculumInfo-divcon / #curriculumInfo-divcon1 / #curriculumInfo-divcon2
+       * ============================================================ */
+      /*
+       * 右侧滑出面板：只改颜色/阴影，绝不锁 right/width/opacity/display
+       * 站点关闭态是 right:-70% / width:0 等 inline；教室/培养方案依赖 jQuery animate
+       */
+      #curriculumInfo-divcon,
+      #curriculumInfo-divcon1,
+      #curriculumInfo-divcon2,
+      #calssInfo-divcon,
+      #classroomInfo-divcon,
+      #billContainer {
+        background: var(--bg) !important;
+        border-left: 1px solid var(--border) !important;
+        box-shadow: -12px 0 40px rgba(15, 23, 42, 0.14) !important;
+        z-index: 1050 !important;
+        box-sizing: border-box !important;
+        border-radius: 0 !important;
+        float: none !important;
+        /* 标题按钮需要可见：不要裁切顶部操作区 */
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        /* 不写 position/top/right/bottom/width/height !important */
+      }
+
+      /* 教学评估结果侧滑抽屉：站点 position:fixed + right 动画，绝不能当普通卡片 */
+      #billContainer {
+        position: fixed !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        height: 100% !important;
+        max-height: 100vh !important;
+        width: 50% !important;
+        margin: 0 !important;
+        border: none !important;
+        border-left: 1px solid var(--border) !important;
+        border-radius: 0 !important;
+        background: var(--surface) !important;
+        box-shadow: -12px 0 40px rgba(15, 23, 42, 0.14) !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        z-index: 1050 !important;
+        box-sizing: border-box !important;
+        float: none !important;
+        /* 不写 right/left/display：关闭态 right:-100%，打开 animate right:0% */
+      }
+      #billContainer .div-title {
+        width: 100% !important;
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 5 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        min-height: 56px !important;
+        margin: 0 !important;
+        padding: 10px 16px 10px 20px !important;
+        background: var(--surface) !important;
+        border-bottom: 1px solid var(--border) !important;
+        box-sizing: border-box !important;
+      }
+      #billContainer .div-title h3,
+      #billContainer .div-title h4,
+      #billContainer .div-title h5 {
+        margin: 0 !important;
+        padding: 0 !important;
+        color: var(--text) !important;
+        font-size: 16px !important;
+        font-weight: 600 !important;
+        line-height: 1.4 !important;
+        text-indent: 0 !important;
+      }
+      #billContainer .div-title span {
+        position: static !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: auto !important;
+        min-width: 32px !important;
+        height: 28px !important;
+        margin: 0 !important;
+        padding: 0 8px !important;
+        border: 1px solid var(--border) !important;
+        border-radius: var(--radius-sm) !important;
+        background: var(--input-bg) !important;
+        color: var(--text-secondary) !important;
+        cursor: pointer !important;
+        line-height: 1 !important;
+      }
+      #billContainer .row {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+      }
+      #billContainer .col-xs-12 {
+        width: 100% !important;
+        float: none !important;
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+      }
+
+      /* 培养方案查询页抽屉 #curriculumInfo-divcon：只美化，不重组 DOM */
+      #curriculumInfo-divcon .div-title,
+      #curriculumInfo-divcon > .row > .div-title {
+        background: var(--surface) !important;
+        border-bottom: 1px solid var(--border) !important;
+      }
+      #curriculumInfo-divcon .div-title h5,
+      #curriculumInfo-divcon .div-title a,
+      #curriculumInfo-divcon .div-title i {
+        color: var(--text-secondary) !important;
+      }
+      #curriculumInfo-divcon .col-xs-6 {
+        box-sizing: border-box !important;
+      }
+      #curriculumInfo-divcon #treeDemo.ztree,
+      #curriculumInfo-divcon .ztree {
+        color: var(--text) !important;
+      }
+      #curriculumInfo-divcon .profile-user-info,
+      #curriculumInfo-divcon .profile-user-info-striped {
+        background: var(--surface) !important;
+        border: 1px solid var(--border) !important;
+        border-radius: var(--radius) !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      #curriculumInfo-divcon .profile-info-value,
+      #curriculumInfo-divcon .profile-info-value > span,
+      #curriculumInfo-divcon span.editable {
+        color: var(--text) !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+      }
+      #curriculumInfo-divcon .profile-info-name {
+        color: var(--text-secondary) !important;
+      }
+      #curriculumInfo-divcon h4.header {
+        margin-bottom: 10px !important;
+      }
+      #curriculumInfo-divcon > .div-title,
+      #curriculumInfo-divcon1 > .div-title,
+      #curriculumInfo-divcon2 > .div-title,
+      #calssInfo-divcon > .div-title,
+      #classroomInfo-divcon > .div-title {
+        width: 100% !important;
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 5 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: nowrap !important;
+        min-height: 56px !important;
+        height: auto !important;
+        padding: 10px 16px 10px 20px !important;
+        margin: 0 !important;
+        background: var(--surface) !important;
+        border-bottom: 1px solid var(--border) !important;
+        box-sizing: border-box !important;
+        overflow: visible !important;
+        gap: 10px !important;
+      }
+      /* 课表信息抽屉标题行：右侧按钮完整可见，不被裁切 */
+      #calssInfo-divcon > .div-title,
+      #classroomInfo-divcon > .div-title {
+        padding-right: 18px !important;
+      }
+      #calssInfo-divcon > .div-title .right_top_oper,
+      #classroomInfo-divcon > .div-title .right_top_oper,
+      #curriculumInfo-divcon > .div-title .right_top_oper,
+      #curriculumInfo-divcon1 > .div-title .right_top_oper,
+      #curriculumInfo-divcon2 > .div-title .right_top_oper,
+      #calssInfo-divcon .div-title .right_top_oper,
+      #classroomInfo-divcon .div-title .right_top_oper {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        flex: 0 0 auto !important;
+        gap: 8px !important;
+        float: none !important;
+        position: static !important;
+        margin: 0 !important;
+        max-width: none !important;
+        overflow: visible !important;
+        white-space: nowrap !important;
+      }
+      #calssInfo-divcon > .div-title .right_top_oper .btn,
+      #classroomInfo-divcon > .div-title .right_top_oper .btn,
+      #calssInfo-divcon .div-title .btn,
+      #classroomInfo-divcon .div-title .btn,
+      #calssInfo-divcon > .div-title a.btn,
+      #classroomInfo-divcon > .div-title a.btn {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        height: 30px !important;
+        min-height: 30px !important;
+        max-height: 30px !important;
+        padding: 0 12px !important;
+        margin: 0 !important;
+        float: none !important;
+        position: static !important;
+        overflow: visible !important;
+        white-space: nowrap !important;
+        line-height: 1 !important;
+        font-size: 12px !important;
+        border-radius: var(--radius-sm) !important;
+        flex: 0 0 auto !important;
+      }
+      #calssInfo-divcon > .div-title h3,
+      #classroomInfo-divcon > .div-title h3,
+      #calssInfo-divcon > .div-title h4,
+      #classroomInfo-divcon > .div-title h4,
+      #calssInfo-divcon > .div-title h5,
+      #classroomInfo-divcon > .div-title h5 {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+      }
+      #curriculumInfo-divcon > .div-title h3,
+      #curriculumInfo-divcon1 > .div-title h3,
+      #curriculumInfo-divcon2 > .div-title h3 {
+        margin: 0 !important;
+        padding: 0 !important;
+        text-indent: 0 !important;
+        font-size: 16px !important;
+        font-weight: 650 !important;
+        line-height: 1.3 !important;
+        color: var(--text) !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+      }
+      #curriculumInfo-divcon > .div-title h3::before,
+      #curriculumInfo-divcon1 > .div-title h3::before,
+      #curriculumInfo-divcon2 > .div-title h3::before {
+        content: '' !important;
+        display: inline-block !important;
+        width: 3px !important;
+        height: 16px !important;
+        border-radius: 2px !important;
+        background: var(--primary) !important;
+        flex: 0 0 auto !important;
+      }
+      #curriculumInfo-divcon > .div-title span,
+      #curriculumInfo-divcon1 > .div-title span,
+      #curriculumInfo-divcon2 > .div-title span {
+        position: static !important;
+        right: auto !important;
+        top: auto !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 32px !important;
+        height: 32px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 1px solid var(--border) !important;
+        border-radius: var(--radius-sm) !important;
+        background: var(--input-bg) !important;
+        color: var(--text-secondary) !important;
+        cursor: pointer !important;
+        line-height: 1 !important;
+        text-indent: 0 !important;
+      }
+      #curriculumInfo-divcon > .div-title span:hover,
+      #curriculumInfo-divcon1 > .div-title span:hover,
+      #curriculumInfo-divcon2 > .div-title span:hover {
+        border-color: var(--primary) !important;
+        color: var(--primary) !important;
+        background: color-mix(in srgb, var(--primary) 8%, var(--surface)) !important;
+      }
+      #curriculumInfo-divcon > .modal-body,
+      #curriculumInfo-divcon1 > .modal-body,
+      #curriculumInfo-divcon2 > .modal-body,
+      #curriculumInfo-divcon2 .modal-body.no-padding {
+        height: calc(100% - 56px) !important;
+        max-height: calc(100vh - 56px) !important;
+        overflow: auto !important;
+        padding: 16px !important;
+        background: var(--bg) !important;
+        box-sizing: border-box !important;
+      }
+      #curriculumInfo-divcon2 .modal-body.no-padding > .col-xs-12 {
+        width: 100% !important;
+        float: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #curriculumInfo-divcon2 .modal-body .row,
+      #curriculumInfo-divcon2 .modal-body .row.urppp-drawer-layout {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 12px !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      #curriculumInfo-divcon2 .modal-body .row > p,
+      #curriculumInfo-divcon2 .urppp-drawer-toolbar {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        color: var(--text-secondary) !important;
+        font-size: 13px !important;
+      }
+      #curriculumInfo-divcon2 .modal-body .row > p a,
+      #curriculumInfo-divcon2 .urppp-drawer-toolbar a {
+        color: var(--primary) !important;
+        text-decoration: none !important;
+        font-weight: 500 !important;
+      }
+      #curriculumInfo-divcon2 .modal-body .row > p a:hover,
+      #curriculumInfo-divcon2 .urppp-drawer-toolbar a:hover {
+        text-decoration: underline !important;
+      }
+      /* 固定左右两栏：左树 | 右详情（详情内部只纵向一列） */
+      #curriculumInfo-divcon2 .urppp-drawer-body {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: flex-start !important;
+        gap: 14px !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        box-sizing: border-box !important;
+      }
+      #curriculumInfo-divcon2 .urppp-drawer-left,
+      #curriculumInfo-divcon2 .urppp-drawer-right {
+        float: none !important;
+        flex: 1 1 0 !important;
+        width: 0 !important; /* 配合 flex:1 均分，避免内容撑破 */
+        max-width: none !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        box-sizing: border-box !important;
+      }
+      #curriculumInfo-divcon2 .urppp-drawer-left {
+        position: sticky !important;
+        top: 0 !important;
+      }
+      #curriculumInfo-divcon2 .urppp-drawer-right {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 12px !important;
+      }
+      /* 右栏子块绝不再 50% 并排 */
+      #curriculumInfo-divcon2 .urppp-drawer-right > * {
+        width: 100% !important;
+        max-width: 100% !important;
+        float: none !important;
+        box-sizing: border-box !important;
+      }
+      #curriculumInfo-divcon2 .urppp-drawer-right > .col-xs-6,
+      #curriculumInfo-divcon2 .urppp-drawer-right > #fajh,
+      #curriculumInfo-divcon2 .urppp-drawer-right > #xnxq,
+      #curriculumInfo-divcon2 .urppp-drawer-right > #kz,
+      #curriculumInfo-divcon2 .urppp-drawer-right > #kc,
+      #curriculumInfo-divcon2 .urppp-drawer-right > #kcfa {
+        float: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-sizing: border-box !important;
+      }
+      /* 兼容未包 wrapper 的旧结构：直接子级 col 不再并排交错 */
+      #curriculumInfo-divcon2 .modal-body .row:not(.urppp-drawer-layout) > .col-xs-6 {
+        float: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 0 12px !important;
+        padding: 0 !important;
+      }
+      #curriculumInfo-divcon2 .modal-body .widget-box,
+      #curriculumInfo-divcon2 #fajh .widget-box,
+      #curriculumInfo-divcon2 #xnxq .widget-box,
+      #curriculumInfo-divcon2 #kz .widget-box,
+      #curriculumInfo-divcon2 #kc .widget-box,
+      #curriculumInfo-divcon2 #kcfa .widget-box {
+        margin: 0 0 12px !important;
+        border: 1px solid var(--border) !important;
+        border-radius: var(--radius) !important;
+        background: var(--surface) !important;
+        box-shadow: none !important;
+        overflow: hidden !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      #curriculumInfo-divcon2 .modal-body .widget-box.transparent,
+      #curriculumInfo-divcon2 #fajh .widget-box.transparent {
+        border: none !important;
+        background: transparent !important;
+        overflow: visible !important;
+        margin-bottom: 8px !important;
+      }
+      #curriculumInfo-divcon2 .widget-header,
+      #curriculumInfo-divcon2 .widget-header-small {
+        background: var(--surface) !important;
+        border-bottom: 1px solid var(--border) !important;
+        padding: 10px 14px !important;
+        min-height: 0 !important;
+      }
+      #curriculumInfo-divcon2 .widget-box.transparent,
+      #curriculumInfo-divcon2 #fajh .widget-box.transparent,
+      #curriculumInfo-divcon2 #xnxq .widget-box.transparent,
+      #curriculumInfo-divcon2 #kz .widget-box.transparent,
+      #curriculumInfo-divcon2 #kc .widget-box.transparent,
+      #curriculumInfo-divcon2 #kcfa .widget-box.transparent {
+        border: none !important;
+        background: transparent !important;
+        overflow: visible !important;
+        margin: 0 0 8px !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+      #curriculumInfo-divcon2 .widget-box.transparent .widget-header,
+      #curriculumInfo-divcon2 #fajh .widget-box.transparent .widget-header,
+      #curriculumInfo-divcon2 #xnxq .widget-box.transparent .widget-header,
+      #curriculumInfo-divcon2 #kz .widget-box.transparent .widget-header,
+      #curriculumInfo-divcon2 #kc .widget-box.transparent .widget-header,
+      #curriculumInfo-divcon2 #kcfa .widget-box.transparent .widget-header {
+        border: none !important;
+        border-bottom: none !important;
+        padding: 0 !important;
+        margin: 0 0 8px !important;
+        min-height: 0 !important;
+        background: transparent !important;
+        display: flex !important;
+        align-items: center !important;
+      }
+      #curriculumInfo-divcon2 .widget-title,
+      #curriculumInfo-divcon2 h4.widget-title,
+      #curriculumInfo-divcon2 h4.widget-title.smaller,
+      #curriculumInfo-divcon2 h4.widget-title.grey {
+        margin: 0 !important;
+        padding: 0 !important;
+        color: var(--text) !important;
+        font-size: 14px !important;
+        font-weight: 650 !important;
+        line-height: 1.35 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        float: none !important;
+        width: auto !important;
+        max-width: 100% !important;
+        background: transparent !important;
+        border: none !important;
+      }
+      #curriculumInfo-divcon2 .widget-box.transparent .widget-title::before,
+      #curriculumInfo-divcon2 #fajh .widget-title::before,
+      #curriculumInfo-divcon2 #xnxq .widget-title::before,
+      #curriculumInfo-divcon2 #kz .widget-title::before,
+      #curriculumInfo-divcon2 #kc .widget-title::before,
+      #curriculumInfo-divcon2 #kcfa .widget-title::before {
+        content: '' !important;
+        display: inline-block !important;
+        width: 3px !important;
+        height: 14px !important;
+        border-radius: 2px !important;
+        background: var(--primary) !important;
+        flex: 0 0 auto !important;
+      }
+      /* 左树标题栏若为空，压低高度 */
+      #curriculumInfo-divcon2 .urppp-drawer-left .widget-header:has(h4:empty),
+      #curriculumInfo-divcon2 .urppp-drawer-left .widget-header:has(.widget-title:empty) {
+        display: none !important;
+      }
+      #curriculumInfo-divcon2 .widget-body {
+        background: var(--surface) !important;
+        padding: 8px 10px 12px !important;
+      }
+      #curriculumInfo-divcon2 #treeDemo.ztree,
+      #curriculumInfo-divcon2 .ztree {
+        padding: 4px 2px !important;
+        background: transparent !important;
+        max-height: calc(100vh - 180px) !important;
+        overflow: auto !important;
+      }
+      /* 右侧详情卡：方案计划 / 课组 / 课程 / 课程方案 — 全部拉满右栏 */
+      #curriculumInfo-divcon2 #fajh,
+      #curriculumInfo-divcon2 #xnxq,
+      #curriculumInfo-divcon2 #kz,
+      #curriculumInfo-divcon2 #kc,
+      #curriculumInfo-divcon2 #kcfa {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      #curriculumInfo-divcon2 #fajh .profile-user-info,
+      #curriculumInfo-divcon2 #fajh .profile-user-info-striped,
+      #curriculumInfo-divcon2 #xnxq .profile-user-info,
+      #curriculumInfo-divcon2 #xnxq .profile-user-info-striped,
+      #curriculumInfo-divcon2 #kz .profile-user-info,
+      #curriculumInfo-divcon2 #kz .profile-user-info-striped,
+      #curriculumInfo-divcon2 #kc .profile-user-info,
+      #curriculumInfo-divcon2 #kc .profile-user-info-striped,
+      #curriculumInfo-divcon2 #kcfa .profile-user-info,
+      #curriculumInfo-divcon2 #kcfa .profile-user-info-striped,
+      #curriculumInfo-divcon2 .profile-user-info.self,
+      #curriculumInfo-divcon2 .profile-user-info-striped {
+        border: 1px solid var(--border) !important;
+        border-radius: var(--radius) !important;
+        overflow: hidden !important;
+        background: var(--surface) !important;
+        margin: 0 0 12px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+        display: block !important;
+      }
+      #curriculumInfo-divcon2 .profile-info-row {
+        display: grid !important;
+        grid-template-columns: 112px minmax(0, 1fr) !important;
+        align-items: stretch !important;
+        border-bottom: 1px solid var(--border) !important;
+        min-height: 40px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        float: none !important;
+        box-sizing: border-box !important;
+      }
+      #curriculumInfo-divcon2 .profile-info-row:last-child {
+        border-bottom: none !important;
+      }
+      #curriculumInfo-divcon2 .profile-info-row::before,
+      #curriculumInfo-divcon2 .profile-info-row::after {
+        content: none !important;
+        display: none !important;
+      }
+      #curriculumInfo-divcon2 .profile-info-name {
+        float: none !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        width: auto !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 8px 12px !important;
+        background: var(--input-bg) !important;
+        border-right: 1px solid var(--border) !important;
+        color: var(--text-secondary) !important;
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        white-space: nowrap !important;
+      }
+      #curriculumInfo-divcon2 .profile-info-value {
+        float: none !important;
+        display: flex !important;
+        align-items: center !important;
+        margin: 0 !important;
+        margin-left: 0 !important;
+        width: auto !important;
+        min-width: 0 !important;
+        padding: 8px 12px !important;
+        background: var(--surface) !important;
+        color: var(--text) !important;
+        font-size: 13px !important;
+        line-height: 1.45 !important;
+        word-break: break-word !important;
+        white-space: normal !important;
+      }
+      @media (max-width: 1100px) {
+        #curriculumInfo-divcon2 .urppp-drawer-body {
+          flex-direction: column !important;
+        }
+        #curriculumInfo-divcon2 .urppp-drawer-left,
+        #curriculumInfo-divcon2 .urppp-drawer-right {
+          width: 100% !important;
+          flex: 1 1 auto !important;
+        }
+      }
+
+      /* 作息时间表：干净利落 + 全居中（不改 DOM 结构） */
+

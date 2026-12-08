@@ -3,7 +3,7 @@
  * 由 index.js 拆出（P1-14），经 ensureCalendarStyle 注入。
  */
 
-export const CALENDAR_STYLE_CSS = `
+export const CALENDAR_STYLE_CSS = /* @urppp-css */ `
 /* 清爽模式个人资料卡：左资料 + 右校历简览并排 */
 #urppp-clean-root .uc-profile-card .uc-bd{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
 /* 清爽模式个人资料卡右侧简略块 */
