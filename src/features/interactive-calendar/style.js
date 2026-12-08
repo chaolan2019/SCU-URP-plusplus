@@ -38,25 +38,34 @@ export const CALENDAR_STYLE_CSS = `
 #urppp-clean-root .uc-cal-summary-compact .cal-c-bar i{display:block;height:100%;background:var(--primary);border-radius:4px}
 #urppp-clean-root .uc-cal-summary-compact .cal-c-week{font-size:9.5px;color:var(--text-secondary);white-space:nowrap}
 /* 详细窗口浮层 */
-#urppp-cal-modal{position:fixed;inset:0;z-index:2147483000;font-family:inherit;color:var(--text,#16181d)}
-#urppp-cal-modal .cal-overlay{position:absolute;inset:0;background:rgba(15,20,28,.45);backdrop-filter:blur(2px)}
-/* 进入动画：容器淡入+缩放用 animation（总播，不依赖 initial 态渲染），内容逐条浮现 */
-#urppp-cal-modal .cal-dialog{opacity:0;transform:translate(-50%,-50%) scale(.95)}
-#urppp-cal-modal.open .cal-dialog{opacity:1;transform:translate(-50%,-50%) scale(1);animation:calPopIn .24s cubic-bezier(.16,1,.3,1) forwards}
-@keyframes calPopIn{from{opacity:0;transform:translate(-50%,-50%) scale(.95)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-/* 退出动画：与进入对称（反向），用 animation 总播 */
-#urppp-cal-modal.closing .cal-dialog{opacity:0;transform:translate(-50%,-50%) scale(.94);animation:calPopOut .18s ease forwards}
-@keyframes calPopOut{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-50%) scale(.94)}}
-#urppp-cal-modal.open .cal-modal-wrap>*{opacity:0;transform:translateY(10px);animation:cal-stagger .26s cubic-bezier(.16,1,.3,1) forwards;will-change:transform,opacity}
-#urppp-cal-modal.open .cal-modal-wrap>*:nth-child(1){animation-delay:.05s}
-#urppp-cal-modal.open .cal-modal-wrap>*:nth-child(2){animation-delay:.11s}
-#urppp-cal-modal.open .cal-modal-wrap>*:nth-child(3){animation-delay:.17s}
-@keyframes cal-stagger{to{opacity:1;transform:translateY(0)}}
-#urppp-cal-modal .cal-dialog{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+#urppp-cal-modal{position:fixed;inset:0;z-index:2147483000;font-family:inherit;color:var(--text,#16181d);pointer-events:none}
+#urppp-cal-modal.open{pointer-events:auto}
+#urppp-cal-modal .cal-overlay{position:absolute;inset:0;background:rgba(15,20,28,.44);opacity:0;transition:opacity .22s var(--urppp-ease-spring,cubic-bezier(.22,1,.36,1))}
+#urppp-cal-modal.open .cal-overlay{opacity:1}
+#urppp-cal-modal.closing .cal-overlay{opacity:0;transition:opacity .18s var(--urppp-ease-exit,cubic-bezier(.32,.72,0,1))}
+@media (hover:hover) and (pointer:fine){
+  #urppp-cal-modal.open .cal-overlay{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+}
+/* 进入/退出动画：统一弹簧曲线，克制微错峰，不拖慢手感 */
+#urppp-cal-modal .cal-dialog{position:absolute;left:50%;top:50%;opacity:0;transform:translate(-50%,calc(-50% + 12px)) scale(.965);
   width:min(880px,calc(100vw - 120px));max-width:calc(100vw - 120px);max-height:min(82vh,860px);
   display:flex;flex-direction:column;overflow:hidden;
   background:var(--surface,#fff);color:var(--text,#16181d);border:1px solid var(--border,#e5e5ea);border-radius:18px;
-  box-shadow:0 24px 60px rgba(0,0,0,.28);padding:24px 28px 30px}
+  box-shadow:0 24px 60px rgba(0,0,0,.28);padding:24px 28px 30px;will-change:transform,opacity}
+#urppp-cal-modal.open .cal-dialog{opacity:1;transform:translate(-50%,-50%) scale(1);animation:calPopIn .28s var(--urppp-ease-spring,cubic-bezier(.22,1,.36,1)) forwards}
+@keyframes calPopIn{from{opacity:0;transform:translate(-50%,calc(-50% + 12px)) scale(.965)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+#urppp-cal-modal.closing .cal-dialog{opacity:0;transform:translate(-50%,calc(-50% + 8px)) scale(.97);animation:calPopOut .18s var(--urppp-ease-exit,cubic-bezier(.32,.72,0,1)) forwards}
+@keyframes calPopOut{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,calc(-50% + 8px)) scale(.97)}}
+#urppp-cal-modal.open .cal-modal-wrap>*{opacity:0;transform:translate3d(0,6px,0);animation:cal-stagger .24s var(--urppp-ease-spring,cubic-bezier(.22,1,.36,1)) forwards}
+#urppp-cal-modal.open .cal-modal-wrap>*:nth-child(1){animation-delay:0s}
+#urppp-cal-modal.open .cal-modal-wrap>*:nth-child(2){animation-delay:.03s}
+#urppp-cal-modal.open .cal-modal-wrap>*:nth-child(3){animation-delay:.06s}
+@keyframes cal-stagger{to{opacity:1;transform:translate3d(0,0,0)}}
+@media (prefers-reduced-motion:reduce){
+  #urppp-cal-modal .cal-overlay,#urppp-cal-modal .cal-dialog,#urppp-cal-modal .cal-modal-wrap>*{animation:none!important;transition:none!important;opacity:1!important}
+  #urppp-cal-modal .cal-dialog{transform:translate(-50%,-50%)!important}
+  #urppp-cal-modal .cal-modal-wrap>*{transform:none!important}
+}
 #urppp-cal-modal .cal-close{width:30px;height:30px;border-radius:9px;border:1px solid var(--border,#e5e5ea);background:transparent;color:var(--text,#16181d);cursor:pointer;font-size:14px;line-height:1;display:grid;place-items:center;flex:none}
 #urppp-cal-modal .cal-close:hover{background:color-mix(in srgb,var(--primary,#2563eb) 10%,transparent)}
 #urppp-cal-modal .cal-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;overflow-x:hidden;max-width:100%;width:100%}

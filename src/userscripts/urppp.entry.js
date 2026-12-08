@@ -251,7 +251,7 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
       background: var(--bg, #F5F5F7) !important;
       color: var(--text, #0F172A) !important;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important;
-      transition: opacity .25s ease, visibility .25s ease, background-color .2s ease !important;
+      transition: opacity .28s cubic-bezier(0.16, 1, 0.3, 1), visibility .28s ease, background-color .2s ease !important;
       pointer-events: all !important;
       ${bootLoaderVeil}
     }
@@ -259,6 +259,9 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
       opacity: 0 !important;
       visibility: hidden !important;
       pointer-events: none !important;
+    }
+    #urppp-boot-loader.urppp-boot-hide .urppp-cube {
+      animation: none !important;
     }
     #urppp-boot-loader .urppp-boot-text {
       font-size: 13px !important;
@@ -870,7 +873,12 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
       }
       const el = document.getElementById('urppp-boot-loader');
       if (!el) return;
-      const remove = () => { try { el.remove(); } catch (_) {} };
+      let removed = false;
+      const remove = () => {
+        if (removed) return;
+        removed = true;
+        try { el.remove(); } catch (_) {}
+      };
       el.classList.add('urppp-boot-hide');
       if (typeof el.addEventListener === 'function') {
         const onTransitionEnd = (event) => {
@@ -879,6 +887,7 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
           remove();
         };
         el.addEventListener('transitionend', onTransitionEnd);
+        if (typeof setTimeout === 'function') setTimeout(remove, 420);
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => {
           try {
             const opacity = Number.parseFloat(getComputedStyle(el).opacity);
@@ -5123,9 +5132,9 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
             return;
           }
           const progress = Math.min(1, (now - startAt) / duration);
-          const eased = progress < 0.5
-            ? 4 * progress * progress * progress
-            : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+          // Apple Expo-Out 物理阻尼：首帧即刻响应，收尾丝滑无拖滞
+          const inv = 1 - progress;
+          const eased = open ? (1 - inv * inv * inv * inv) : (1 - inv * inv * inv);
           const x = startX + (endX - startX) * eased;
           sidebar.style.setProperty('transform', `translate3d(${x}px, 0, 0)`, 'important');
           if (progress >= 1) {
@@ -6636,11 +6645,11 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       c.className = 'urppp-toast' + (type === 'error' ? ' error' : '');
       c.style.display = '';
       c.style.pointerEvents = 'auto';
-      c.style.transition = 'opacity .22s, transform .22s';
-      c.style.opacity = '0'; c.style.transform = 'translateY(14px)';
-      requestAnimationFrame(() => { c.style.opacity = '1'; c.style.transform = 'none'; });
+      c.style.transition = 'opacity .24s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)), transform .26s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1))';
+      c.style.opacity = '0'; c.style.transform = 'translate3d(0, 14px, 0) scale(.98)';
+      requestAnimationFrame(() => { c.style.opacity = '1'; c.style.transform = 'translate3d(0, 0, 0) scale(1)'; });
       clearTimeout(c._t);
-      c._t = setTimeout(() => { c.style.pointerEvents = 'none'; c.style.opacity = '0'; c.style.transform = 'translateY(20px)'; setTimeout(() => { c.style.display = 'none'; }, 260); }, 3200);
+      c._t = setTimeout(() => { c.style.pointerEvents = 'none'; c.style.opacity = '0'; c.style.transform = 'translate3d(0, 14px, 0) scale(.98)'; setTimeout(() => { c.style.display = 'none'; }, 260); }, 3200);
     } catch (_) { try { window.alert(msg); } catch (__) {} }
   }
   function confirmBottom(msg, opts) {
@@ -6669,14 +6678,14 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         c.style.display = ''; // 复用实例时重新显示
         c.querySelector('.urppp-confirm-txt').textContent = msg;
         c.style.pointerEvents = 'auto';
-        c.style.transition = 'opacity .22s, transform .22s';
-        c.style.opacity = '0'; c.style.transform = 'translateY(14px)';
-        requestAnimationFrame(() => { c.style.opacity = '1'; c.style.transform = 'none'; });
+        c.style.transition = 'opacity .24s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)), transform .26s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1))';
+        c.style.opacity = '0'; c.style.transform = 'translate3d(0, 14px, 0) scale(.98)';
+        requestAnimationFrame(() => { c.style.opacity = '1'; c.style.transform = 'translate3d(0, 0, 0) scale(1)'; });
         const done = (ok) => {
           okBtn.onclick = cacBtn.onclick = null;
           c.style.pointerEvents = 'none';
           c.style.opacity = '0';
-          c.style.transform = 'translateY(20px)';
+          c.style.transform = 'translate3d(0, 14px, 0) scale(.98)';
           c._hideNone = setTimeout(() => { c.style.display = 'none'; }, 260);
           resolve(ok);
         };
@@ -11018,7 +11027,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         clearTimeout(window.__urpppMarginObsTimer);
         window.__urpppMarginObsTimer = setTimeout(syncMobileContentOffset, 30);
       });
-      side.__urpppMarginObs.observe(side, { attributes: true, attributeFilter: ['class', 'style'] });
+      // 只观察 class（menu-min / display）；animateDrawer 每帧写 transform style 不应触发 37 次冗余重算
+      side.__urpppMarginObs.observe(side, { attributes: true, attributeFilter: ['class'] });
     }
   }
   function watchRouteChanges() {

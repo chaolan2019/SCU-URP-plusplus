@@ -195,3 +195,12 @@ test('settings entry delegates panel transitions to the controller module', asyn
   assert.doesNotMatch(entrySource, /void panel\.offsetWidth/);
   assert.match(controllerSource, /void panel\.offsetWidth/);
 });
+
+test('closed settings overlay stays hidden without idle full-screen backdrop blur', async () => {
+  const settingsStyles = await readFile(settingsStylesUrl, 'utf8');
+  const maskBlock = settingsStyles.match(/#urppp-settings-mask\s*\{[\s\S]*?\}/)?.[0] || '';
+  const panelBlock = settingsStyles.match(/#urppp-settings-panel\s*\{[\s\S]*?\}/)?.[0] || '';
+  assert.match(maskBlock, /visibility:\s*hidden\s*!important/);
+  assert.match(maskBlock, /backdrop-filter:\s*none\s*!important/);
+  assert.match(panelBlock, /visibility:\s*hidden\s*!important/);
+});

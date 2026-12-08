@@ -2,17 +2,29 @@
 #urppp-settings-mask {
   position: fixed !important;
   inset: 0 !important;
-  background: rgba(15, 23, 42, 0.28) !important;
+  background: rgba(15, 23, 42, 0.32) !important;
   z-index: 13050 !important;
   display: block !important;
+  visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
-  backdrop-filter: blur(3px) !important;
-  transition: opacity .22s ease !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: opacity .20s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1)),
+              visibility 0s linear .20s !important;
 }
 #urppp-settings-mask.open {
+  visibility: visible !important;
   opacity: 1 !important;
   pointer-events: auto !important;
+  transition: opacity .24s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+              visibility 0s linear 0s !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  #urppp-settings-mask.open {
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+  }
 }
 #urppp-settings-panel {
   position: fixed !important;
@@ -31,26 +43,35 @@
   color: var(--text) !important;
   border: 1px solid var(--border) !important;
   border-radius: 16px !important;
-  box-shadow: 0 18px 48px rgba(15,23,42,0.18) !important;
+  box-shadow: 0 20px 52px rgba(15,23,42,0.20) !important;
   z-index: 13060 !important;
   box-sizing: border-box !important;
+  visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
-  transform: translateY(-10px) scale(.96) !important;
+  transform: translate3d(0, -10px, 0) scale(.97) !important;
   transform-origin: top left !important;
-  transition: opacity .24s cubic-bezier(.22,1,.36,1), transform .28s cubic-bezier(.22,1,.36,1), box-shadow .22s ease !important;
+  transition: opacity .20s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1)),
+              transform .20s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1)),
+              visibility 0s linear .20s !important;
 }
 #urppp-settings-panel.open {
+  visibility: visible !important;
   opacity: 1 !important;
   pointer-events: auto !important;
-  transform: translateY(0) scale(1) !important;
-  box-shadow: 0 22px 56px rgba(15,23,42,0.22) !important;
+  transform: translate3d(0, 0, 0) scale(1) !important;
+  transition: opacity .26s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+              transform .30s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+              visibility 0s linear 0s !important;
 }
 #urppp-settings-panel button,
 #urppp-settings-panel a,
 #urppp-settings-panel label {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+#urppp-settings-panel button:not(:disabled):active {
+  transform: scale(0.968);
 }
 @media (max-width: 640px) {
   #urppp-settings-panel {
@@ -61,26 +82,36 @@
     width: auto !important;
     max-height: none !important;
     height: auto !important;
-    transform-origin: center center !important;
+    transform: translate3d(0, 20px, 0) scale(.985) !important;
+    transform-origin: center bottom !important;
+  }
+  #urppp-settings-panel.open {
+    transform: translate3d(0, 0, 0) scale(1) !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #urppp-settings-mask, #urppp-settings-panel {
+  #urppp-settings-mask, #urppp-settings-panel,
+  #urppp-settings-panel .urppp-set-pane,
+  #urppp-settings-panel .urppp-store-subpanel {
     transition: none !important;
+    animation: none !important;
     transform: none !important;
   }
   #urppp-settings-mask:not(.open),
   #urppp-settings-panel:not(.open) {
     display: none !important;
+    visibility: hidden !important;
     opacity: 0 !important;
   }
   #urppp-settings-mask.open {
     display: block !important;
+    visibility: visible !important;
     opacity: 1 !important;
     pointer-events: auto !important;
   }
   #urppp-settings-panel.open {
     display: flex !important;
+    visibility: visible !important;
     opacity: 1 !important;
     pointer-events: auto !important;
   }
@@ -580,7 +611,14 @@ html.urppp-mobile #urppp-settings-panel{top:max(10px, env(safe-area-inset-top, 0
   background: var(--primary) !important;
 }
 #urppp-settings-panel .urppp-set-pane { display: none !important; }
-#urppp-settings-panel .urppp-set-pane.ac { display: block !important; }
+#urppp-settings-panel .urppp-set-pane.ac {
+  display: block !important;
+  animation: urpppPaneIn .20s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+@keyframes urpppPaneIn {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
 #urppp-settings-panel .urppp-skin-list {
   display: flex !important;
   flex-direction: column !important;
@@ -880,8 +918,8 @@ html[data-urppp-skin="neu"] #urppp-settings-panel #urppp-set-json-mapping{border
 #urppp-settings-panel .urppp-theme-store-bar .urppp-skin-sort-reset{flex:0 0 auto;white-space:nowrap;padding:0 12px!important;justify-content:center}
 #urppp-settings-panel .urppp-theme-store-bar .urppp-skin-sort-btn.ac{background:var(--primary,#007aff)!important;border-color:var(--primary,#007aff)!important;color:var(--primary-foreground,#fff)!important}
 #urppp-settings-panel .urppp-store-subpanel{position:absolute;top:0;left:0;width:100%;height:100%;max-height:none;display:none;flex-direction:column;background:var(--surface,#fff);z-index:6;opacity:1}
-#urppp-settings-panel .urppp-store-subpanel.open{display:flex;opacity:1}
-@keyframes urpppStoreSubIn{from{opacity:0}to{opacity:1}}
+#urppp-settings-panel .urppp-store-subpanel.open{display:flex;opacity:1;animation:urpppStoreSubIn .24s var(--urppp-ease-spring,cubic-bezier(0.22,1,0.36,1)) both}
+@keyframes urpppStoreSubIn{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 #urppp-settings-panel .urppp-store-sub-head{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border,#e5e5ea)}
 #urppp-settings-panel .urppp-store-sub-refresh{margin-left:auto;width:30px;height:30px;border:1px solid var(--border,#e5e5ea);background:transparent;color:var(--text-secondary,#6b7078);cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center;flex:none;border-radius:var(--radius-sm);transition:background .15s,color .15s}
 #urppp-settings-panel .urppp-store-sub-refresh:hover{background:var(--bg-card-soft,#f2f3f5);color:var(--text,#16181d)}
@@ -958,7 +996,7 @@ html.urppp-theme-dark #urppp-settings-panel .urppp-src-item{background:var(--sur
 #urppp-confirm .urppp-confirm-ops button[data-cac]:hover{background:var(--primary,#4a7bfa);border-color:var(--primary,#4a7bfa);color:var(--primary-foreground,#fff)}
 
 /* 下载进度浮窗（主题/插件下载时展示，随主题） */
-#urppp-dl-progress{position:fixed;left:18px;right:auto;bottom:24px;z-index:99999;width:min(460px,calc(100vw - 24px));box-sizing:border-box;padding:12px 16px;border-radius:var(--radius,12px);background:var(--surface,#fff);border:1px solid var(--border,#e6e8ec);box-shadow:var(--shadow,0 -6px 18px rgba(0,0,0,.14));font-family:inherit;opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .22s,transform .22s}
+#urppp-dl-progress{position:fixed;left:18px;right:auto;bottom:24px;z-index:99999;width:min(460px,calc(100vw - 24px));box-sizing:border-box;padding:12px 16px;border-radius:var(--radius,12px);background:var(--surface,#fff);border:1px solid var(--border,#e6e8ec);box-shadow:var(--shadow,0 -6px 18px rgba(0,0,0,.14));font-family:inherit;opacity:0;transform:translate3d(0,14px,0) scale(.98);pointer-events:none;transition:opacity .24s var(--urppp-ease-spring,cubic-bezier(0.22,1,0.36,1)),transform .26s var(--urppp-ease-spring,cubic-bezier(0.22,1,0.36,1))}
 #urppp-dl-progress .urppp-dl-title{font-size:13px;font-weight:600;color:var(--text,#16181d);margin-bottom:8px;display:flex;align-items:center;gap:8px}
 #urppp-dl-progress .urppp-dl-track{height:6px;border-radius:999px;background:var(--input-bg,#f5f5f7);overflow:hidden}
 #urppp-dl-progress .urppp-dl-bar{height:100%;width:0%;border-radius:999px;background:var(--primary,#4a7bfa);transition:width .2s ease}
@@ -1137,14 +1175,20 @@ html.urppp-theme-dark #urppp-settings-panel .urppp-bg-preset.active{
 /* 本地背景图选区对话框 */
 #urppp-bg-crop.urppp-crop-mask{
   position:fixed;inset:0;z-index:13100;display:flex;align-items:center;justify-content:center;
-  background:rgba(8,12,18,.55);backdrop-filter:blur(2px);opacity:0;transition:opacity .16s ease;
+  background:rgba(8,12,18,.52);opacity:0;transition:opacity .22s var(--urppp-ease-spring,cubic-bezier(0.22,1,0.36,1));
+}
+@media (hover: hover) and (pointer: fine) {
+  #urppp-bg-crop.urppp-crop-mask{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 }
 #urppp-bg-crop.ready{opacity:1}
 .urppp-crop-dialog{
   width:min(900px,94vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;
   background:var(--surface,#fff);color:var(--text,#16181d);
   border:1px solid var(--border,#e5e5ea);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.28);
+  transform:translate3d(0,12px,0) scale(.97);
+  transition:transform .28s var(--urppp-ease-spring,cubic-bezier(0.22,1,0.36,1));
 }
+#urppp-bg-crop.ready .urppp-crop-dialog{transform:translate3d(0,0,0) scale(1)}
 .urppp-crop-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border,#e5e5ea);font-size:14px;font-weight:600}
 .urppp-crop-close{width:28px;height:28px;border-radius:8px;border:none;background:transparent;color:var(--text-secondary,#6e6e73);font-size:18px;line-height:1;cursor:pointer}
 .urppp-crop-close:hover{background:var(--input-bg,#f5f5f7)}

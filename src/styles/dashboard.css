@@ -17,9 +17,14 @@
         box-shadow: var(--shadow);
         cursor: pointer;
         text-decoration: none;
-        transition: transform .2s, box-shadow .2s;
+        transition: transform var(--urppp-dur-fast, 160ms) var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+                    box-shadow var(--urppp-dur-fast, 160ms) ease,
+                    border-color var(--urppp-dur-fast, 160ms) ease;
       }
-      .urppp-stat-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px var(--ring); }
+      @media (hover: hover) {
+        .urppp-stat-card:hover { transform: translate3d(0, -2px, 0); box-shadow: 0 8px 22px var(--ring); border-color: color-mix(in srgb, var(--primary) 28%, var(--border)); }
+      }
+      .urppp-stat-card:active { transform: translate3d(0, 0, 0) scale(0.975); transition-duration: 90ms; }
       .urppp-stat-card .value {
         font-size: 34px;
         font-weight: 700;

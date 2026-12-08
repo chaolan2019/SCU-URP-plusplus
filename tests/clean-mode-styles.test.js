@@ -35,3 +35,9 @@ test('clean mode css has no BOM (BOM drops the first rule in browsers)', async (
   assert.ok(idx > 0);
   assert.equal(bundle.charCodeAt(idx - 1) === 0xFEFF, false, 'bundle css must not carry U+FEFF before root rule');
 });
+
+test('desktop clean-mode scroll shell uses block layout so bottom padding never collapses', async () => {
+  const cleanModeStyles = await readFile(cleanModeStylesUrl, 'utf8');
+  assert.match(cleanModeStyles, /#urppp-clean-root \.uc-shell\{display:block;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:20px 28px 40px/);
+  assert.doesNotMatch(cleanModeStyles, /#urppp-clean-root \.uc-mask\{[^}]*backdrop-filter:blur\(/);
+});

@@ -1,6 +1,33 @@
+      /* URP++ 统一动效体系（物理阻尼语汇，纯 GPU transform + opacity） */
+      :root {
+        --urppp-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+        --urppp-ease-emph: cubic-bezier(0.16, 1, 0.3, 1);
+        --urppp-ease-exit: cubic-bezier(0.32, 0.72, 0, 1);
+        --urppp-ease-tactile: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --urppp-dur-fast: 160ms;
+        --urppp-dur-base: 260ms;
+        --urppp-dur-slow: 360ms;
+      }
       /* 全局 */
       html, body { background: var(--bg) !important; color: var(--text) !important; }
-      html.urppp-mobile button, html.urppp-mobile a, html.urppp-mobile [role="button"] { touch-action: manipulation; }
+      html.urppp-mobile,
+      html.urppp-mobile button,
+      html.urppp-mobile a,
+      html.urppp-mobile [role="button"],
+      html.urppp-mobile [tabindex],
+      html.urppp-mobile label,
+      html.urppp-mobile summary,
+      html.urppp-mobile input,
+      html.urppp-mobile select {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      @media (pointer: coarse) {
+        html, button, a, [role="button"], label, summary {
+          touch-action: manipulation;
+          -webkit-tap-highlight-color: transparent;
+        }
+      }
       html.urppp-custom-bg { background-color: var(--urppp-bg-fallback, var(--bg)) !important; }
       /* 自定义背景：固定层按 100lvh（最大视口高度）预铺满，移动端下滑收起顶栏/底栏瞬间零露白 */
       html.urppp-custom-bg.urppp-custom-bg body,

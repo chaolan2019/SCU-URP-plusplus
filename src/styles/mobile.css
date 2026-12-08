@@ -327,30 +327,52 @@
           justify-content: center !important;
           appearance: none !important;
           touch-action: manipulation;
+          transition: transform var(--urppp-dur-fast, 160ms) var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+                      background-color var(--urppp-dur-fast, 160ms) ease !important;
         }
-        /* 新菜单图标：两条错落圆线；打开后切换为关闭图标 */
-        #navbar #urppp-mobile-menu-button .urppp-menu-icon,
-        #navbar #urppp-mobile-menu-button .urppp-menu-icon svg {
+        #navbar #urppp-mobile-menu-button:active {
+          transform: scale(0.92) !important;
+        }
+        /* 新菜单图标：两条错落圆线；打开后平滑旋变为关闭图标 */
+        #navbar #urppp-mobile-menu-button .urppp-menu-icon {
+          position: relative !important;
           display: block !important;
           width: 16px !important;
           height: 16px !important;
           margin: 0 auto !important;
         }
         #navbar #urppp-mobile-menu-button .urppp-menu-icon svg {
+          position: absolute !important;
+          inset: 0 !important;
+          display: block !important;
+          width: 16px !important;
+          height: 16px !important;
+          margin: 0 !important;
           fill: none !important;
           stroke: currentColor !important;
           stroke-width: 1.8 !important;
           stroke-linecap: round !important;
           stroke-linejoin: round !important;
+          transition: opacity .22s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+                      transform .24s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)) !important;
+        }
+        #navbar #urppp-mobile-menu-button .urppp-menu-icon svg.urppp-menu-icon-open {
+          opacity: 1 !important;
+          transform: rotate(0deg) scale(1) !important;
         }
         #navbar #urppp-mobile-menu-button .urppp-menu-icon svg.urppp-menu-icon-close {
-          display: none !important;
+          opacity: 0 !important;
+          transform: rotate(-72deg) scale(0.72) !important;
+          pointer-events: none !important;
         }
         #navbar #urppp-mobile-menu-button[aria-expanded="true"] .urppp-menu-icon svg.urppp-menu-icon-open {
-          display: none !important;
+          opacity: 0 !important;
+          transform: rotate(72deg) scale(0.72) !important;
+          pointer-events: none !important;
         }
         #navbar #urppp-mobile-menu-button[aria-expanded="true"] .urppp-menu-icon svg.urppp-menu-icon-close {
-          display: block !important;
+          opacity: 1 !important;
+          transform: rotate(0deg) scale(1) !important;
         }
         #navbar .navbar-header.pull-left,
         #navbar .navbar-header:not(.navbar-buttons) {
@@ -442,13 +464,13 @@
           visibility: hidden !important;
           pointer-events: none !important;
           will-change: transform;
-          transition: transform .26s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .26s !important;
+          transition: transform .28s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)), visibility 0s linear .28s !important;
         }
         #sidebar.display {
           transform: translate3d(0, 0, 0) !important;
           visibility: visible !important;
           pointer-events: auto !important;
-          transition: transform .26s cubic-bezier(.4, 0, .2, 1), visibility 0s linear 0s !important;
+          transition: transform .28s var(--urppp-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)), visibility 0s linear 0s !important;
         }
         #sidebar.display.urppp-drawer-closing {
           transform: translate3d(-100%, 0, 0) !important;

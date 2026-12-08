@@ -215,9 +215,13 @@ export function createCleanModeController({ state, deps }) {
     syncCleanThemeDots();
     el.querySelectorAll('#uc-tabbar button').forEach((btn) => {
       btn.onclick = () => {
+        if (state.mobileTab === btn.dataset.tab) return;
         state.mobileTab = btn.dataset.tab;
+        state._animateTabSwitch = true;
         el.querySelectorAll('#uc-tabbar button').forEach((b) => b.classList.toggle('ac', b === btn));
         deps.render();
+        const shell = el.querySelector('.uc-shell');
+        if (shell) shell.scrollTop = 0;
         // 小屏「教室」页需要主动拉 catalog；桌面是弹窗路径才加载
         if (state.mobileTab === 'room') deps.ensureRoomCatalogLoaded();
       };
