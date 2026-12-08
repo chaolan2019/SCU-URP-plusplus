@@ -7,13 +7,12 @@
   display: block !important;
   opacity: 0 !important;
   pointer-events: none !important;
-  backdrop-filter: blur(0px) !important;
-  transition: opacity .22s ease, backdrop-filter .28s ease !important;
+  backdrop-filter: blur(3px) !important;
+  transition: opacity .22s ease !important;
 }
 #urppp-settings-mask.open {
   opacity: 1 !important;
   pointer-events: auto !important;
-  backdrop-filter: blur(3px) !important;
 }
 #urppp-settings-panel {
   position: fixed !important;

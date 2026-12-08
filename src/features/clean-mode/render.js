@@ -385,29 +385,45 @@ export function createCleanModeRenderer({ state, deps }) {
       } catch (_) {}
     };
     if (!firstPaint) {
-      el.classList.add('uc-settled');
+      // 进场动画尚未播完期间若缓存/接口二次触发 render()，绝不能抢先挂 .uc-settled 掐断 cleanExpand，
+      // 仅对 #uc-body 标记 .uc-cards-settled 避免卡片重播闪烁
+      if (body && body.classList) body.classList.add('uc-cards-settled');
+      if (state.openingSettled) el.classList.add('uc-settled');
     } else {
       state.uiReady = true;
       el.classList.remove('uc-settled');
       // 首帧已经画出来了：先上报一次，让启动遮罩在入场动画**开始**时就能让开，
       // 而不是等动画播完——那样遮罩盖住整个入场过程，用户只看到静止结果，白等一秒。
       reportBootProgress();
-      // 首次进入动画由 Web Animations 状态决定；启动遮罩由最终数据 DOM 与动画完成信号共同解除。
+      // 等待 cleanExpand 与首批卡片入场动画真正结束后再打 .uc-settled，避免第 16ms 掐断打开动画
+      let settled = false;
       const settle = () => {
-        if (!state.open) return;
+        if (settled || !state.open) return;
+        settled = true;
+        clearTimeout(el.__ucSettleTimer);
+        el.__ucSettleTimer = 0;
+        state.openingSettled = true;
         state._bootRenderSettled = true;
+        if (body && body.classList) body.classList.add('uc-cards-settled');
         el.classList.add('uc-settled');
         reportBootProgress();
       };
       try {
+        clearTimeout(el.__ucSettleTimer);
         const animations = typeof el.getAnimations === 'function'
           ? el.getAnimations({ subtree: true }).filter((animation) => {
             try { return animation.effect?.getComputedTiming?.().iterations !== Infinity; } catch (_) { return true; }
           })
           : [];
-        if (animations.length) Promise.all(animations.map((animation) => animation.finished.catch(() => undefined))).then(settle);
-        else if (typeof requestAnimationFrame === 'function') requestAnimationFrame(settle);
-        else settle();
+        if (animations.length) {
+          Promise.all(animations.map((animation) => animation.finished.catch(() => undefined))).then(settle);
+          el.__ucSettleTimer = setTimeout(settle, 520);
+        } else if (typeof setTimeout === 'function') {
+          el.__ucSettleTimer = setTimeout(settle, 400);
+        } else {
+          settle();
+        }
+        if (el.__ucSettleTimer && typeof el.__ucSettleTimer.unref === 'function') el.__ucSettleTimer.unref();
       } catch (_) { settle(); }
     }
     deps.bindUI(body);

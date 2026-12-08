@@ -241,6 +241,9 @@ export function createCleanModeController({ state, deps }) {
     const el = rootEl();
     el.classList.remove('closing');
     if (!alreadyOpen) {
+      state.openingSettled = false;
+      const bodyEl = el.querySelector && el.querySelector('#uc-body');
+      if (bodyEl && bodyEl.classList) bodyEl.classList.remove('uc-cards-settled');
       el.classList.remove('uc-settled', 'open');
       void el.offsetWidth; // 重触发根层进入动画
       el.classList.add('open');
@@ -260,11 +263,14 @@ export function createCleanModeController({ state, deps }) {
   function closeCleanMode() {
     state.open = false;
     state.uiReady = false;
+    state.openingSettled = false;
     deps.closeModal();
     document.documentElement.classList.remove('urppp-clean-lock', deps.CLEAN_FLAG);
     const el = rootEl();
     if (el) {
-      // 退出动画：先收回矩形（closing），播完再移除 open
+      clearTimeout(el.__ucSettleTimer);
+      el.__ucSettleTimer = 0;
+      // 退出动画：纯 GPU 合成器轻柔沉降淡出，锁定卡片不闪隐
       el.classList.remove('open', 'uc-settled', 'uc-drawer-open');
       el.classList.add('closing');
       try { if (typeof deps.syncCleanBackgroundVideo === 'function') deps.syncCleanBackgroundVideo('closing'); } catch (_) { /* ignore */ }

@@ -63,6 +63,26 @@ test('render draws desktop layout and binds UI once per frame', () => {
   assert.equal(state.uiReady, true);
 });
 
+test('second render during opening animation does not cut off cleanExpand with uc-settled', () => {
+  const addedRoot = new Set();
+  const addedBody = new Set();
+  const { state, renderer } = rendererFixture({
+    ensureRoot: () => ({
+      querySelector: () => ({ innerHTML: '', classList: { add(c) { addedBody.add(c); }, remove(c) { addedBody.delete(c); } } }),
+      classList: { add(c) { addedRoot.add(c); }, remove(c) { addedRoot.delete(c); } },
+      __ucSettleTimer: 0,
+    }),
+  });
+  state.open = true;
+  state.uiReady = false;
+  state.openingSettled = false;
+  renderer.render();
+  // 模拟 16ms 后缓存数据二次触发 render()：绝不能抢先给根层加 uc-settled 掐断打开动画
+  renderer.render();
+  assert.equal(addedRoot.has('uc-settled'), false);
+  assert.equal(addedBody.has('uc-cards-settled'), true);
+});
+
 test('tab mode renders header tabs with analysis pane hidden by default', () => {
   const { state, renderer } = rendererFixture();
   state.scores = scorePack();
