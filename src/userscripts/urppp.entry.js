@@ -123,8 +123,10 @@ import { createDashboardController } from '../features/dashboard/dashboard.js';
 import { createScoreAnalysisController } from '../features/score-analysis/controller.js';
 import { createScoreAnalysisData } from '../features/score-analysis/data.js';
 import {
+  SCORE_SNAPSHOT_KEY,
   commitScoreSnapshot,
   detectNewScores,
+  scoreItemKey,
 } from '../features/score-analysis/sandbox.js';
 import { bandsChartSvg as renderScoreBandsChart, trendChartSvg as renderScoreTrendChart } from '../features/score-analysis/charts.js';
 import { createBreadcrumbController } from '../features/navigation/breadcrumb.js';
@@ -4526,6 +4528,83 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
   });
 
   window.__urpppCleanMode = cleanModeApi;
+
+  // 成绩变动提醒控制台调试入口（同时挂到 window 与 unsafeWindow，F12 默认上下文可直接调用）
+  const scoreDebugApi = (() => {
+    const getPassCourses = () => (state.scores && state.scores.passing && state.scores.passing[0] && state.scores.passing[0].courses) || [];
+    const repaint = () => {
+      if (state.open) render();
+    };
+    return {
+      mockNew(count = 2) {
+        const list = getPassCourses();
+        const n = Math.max(1, parseInt(count, 10) || 2);
+        if (list.length) {
+          const keepCount = Math.max(0, list.length - Math.min(n, list.length));
+          const trimmed = list.slice(0, keepCount);
+          if (trimmed.length) {
+            commitScoreSnapshot(trimmed, { gmSet });
+          } else {
+            gmSet(SCORE_SNAPSHOT_KEY, JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), items: { __debug_seed__: { name: '__seed__', score: '0', credit: 0, attr: '' } } }));
+          }
+          state.newScores = detectNewScores(list, { gmGet, gmSet });
+        } else {
+          const fake = [
+            { key: '__mock_1', name: '自动控制原理', score: '93', credit: 3.5, attr: '必修', kind: 'added' },
+            { key: '__mock_2', name: '信号与系统', score: '89', credit: 3, attr: '必修', kind: 'added' },
+          ].slice(0, n);
+          state.newScores = { isBaseline: false, added: fake, changed: [], all: fake, keys: new Set(fake.map((i) => i.key)) };
+        }
+        repaint();
+        return { count: state.newScores ? state.newScores.all.length : 0, items: state.newScores ? state.newScores.all : [], cleanOpen: !!state.open };
+      },
+      mockChange(delta = 5) {
+        const list = getPassCourses();
+        const target = list.find((c) => c && !c.unevaluated && scoreToNumber(c.score) != null);
+        if (!target) {
+          const fake = [{ key: '__mock_chg', name: '高等数学', prevScore: '85', score: '90', credit: 5, attr: '必修', kind: 'changed' }];
+          state.newScores = { isBaseline: false, added: [], changed: fake, all: fake, keys: new Set(['__mock_chg']) };
+          repaint();
+          return { count: 1, items: fake, cleanOpen: !!state.open };
+        }
+        const snap = commitScoreSnapshot(list, { gmSet });
+        const key = scoreItemKey(target);
+        if (snap && snap.items && snap.items[key]) {
+          const curNum = scoreToNumber(target.score);
+          snap.items[key].score = String(Math.max(0, Math.round((curNum - (Number(delta) || 5)) * 10) / 10));
+          gmSet(SCORE_SNAPSHOT_KEY, JSON.stringify(snap));
+        }
+        state.newScores = detectNewScores(list, { gmGet, gmSet });
+        repaint();
+        return { count: state.newScores ? state.newScores.all.length : 0, items: state.newScores ? state.newScores.all : [], cleanOpen: !!state.open };
+      },
+      reset() {
+        const list = getPassCourses();
+        if (list.length) commitScoreSnapshot(list, { gmSet });
+        state.newScores = null;
+        repaint();
+        return { ok: true, baselineCount: list.length };
+      },
+      status() {
+        let snapCount = 0;
+        try {
+          const raw = gmGet(SCORE_SNAPSHOT_KEY, '');
+          const parsed = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null;
+          snapCount = parsed && parsed.items ? Object.keys(parsed.items).length : 0;
+        } catch (_) {}
+        return {
+          cleanOpen: !!state.open,
+          loadedScores: getPassCourses().length,
+          snapshotCount: snapCount,
+          pendingDiff: state.newScores ? state.newScores.all : [],
+        };
+      },
+    };
+  })();
+  window.__urpppScoreDebug = scoreDebugApi;
+  try {
+    if (typeof unsafeWindow !== 'undefined' && unsafeWindow) unsafeWindow.__urpppScoreDebug = scoreDebugApi;
+  } catch (_) {}
 
   // 校历时间线：异步加载远程 JSON（多源回退 + GM 缓存 + 内置兜底），完成后刷新清爽模式渲染。
   // 弹窗内层没有清爽模式，拉这一份数据只是白花三次请求。

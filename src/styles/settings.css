@@ -1249,8 +1249,7 @@ html.urppp-theme-dark #urppp-settings-panel .urppp-bg-preset.active{
 .urppp-crop-ok{background:var(--primary,#4a7bfa);border-color:var(--primary,#4a7bfa);color:#fff;font-weight:600}
 
 /* 配置备份与恢复 */
-#urppp-settings-panel .urppp-backup-opts{display:flex;flex-wrap:wrap;gap:10px 14px;margin-bottom:10px}
-#urppp-settings-panel .urppp-backup-chk{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12px;color:var(--text-secondary);cursor:pointer;user-select:none}
-#urppp-settings-panel .urppp-backup-chk input{margin:0;accent-color:var(--primary)}
-#urppp-settings-panel .urppp-backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#urppp-settings-panel #urppp-backup-status.is-error{color:var(--danger,#ef4444)}
+#urppp-settings-panel #urppp-backup-file{display:none!important}
+#urppp-settings-panel .urppp-backup-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:8px!important}
+#urppp-settings-panel .urppp-backup-actions .urppp-set-btn{width:100%!important;justify-content:center!important}
+#urppp-settings-panel #urppp-backup-status.is-error{color:var(--danger,#ef4444)!important}

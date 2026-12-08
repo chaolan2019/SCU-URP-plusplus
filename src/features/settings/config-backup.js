@@ -223,14 +223,37 @@ export function createConfigBackupController({
     const exportBtn = panel.querySelector('#urppp-backup-export');
     const importBtn = panel.querySelector('#urppp-backup-import');
     const fileInput = panel.querySelector('#urppp-backup-file');
-    const bgCheck = panel.querySelector('#urppp-backup-inc-bg');
-    const privCheck = panel.querySelector('#urppp-backup-inc-privacy');
+    const bgToggle = panel.querySelector('#urppp-backup-inc-bg');
+    const privToggle = panel.querySelector('#urppp-backup-inc-privacy');
+
+    let includeBackground = true;
+    let includePrivacy = false;
+
+    const syncToggle = (btn, label, on) => {
+      if (!btn) return;
+      btn.classList.toggle('ac', !!on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.textContent = `${label}：${on ? '开' : '关'}`;
+    };
+
+    if (bgToggle) {
+      syncToggle(bgToggle, '含自定义背景', includeBackground);
+      bgToggle.addEventListener('click', () => {
+        includeBackground = !includeBackground;
+        syncToggle(bgToggle, '含自定义背景', includeBackground);
+      });
+    }
+    if (privToggle) {
+      syncToggle(privToggle, '含隐私与身份', includePrivacy);
+      privToggle.addEventListener('click', () => {
+        includePrivacy = !includePrivacy;
+        syncToggle(privToggle, '含隐私与身份', includePrivacy);
+      });
+    }
 
     if (exportBtn) {
       exportBtn.addEventListener('click', () => {
         try {
-          const includeBackground = bgCheck ? !!bgCheck.checked : true;
-          const includePrivacy = privCheck ? !!privCheck.checked : false;
           const { payload, omittedVideo, count } = buildConfigBackupPayload({
             gmGet,
             gmList,

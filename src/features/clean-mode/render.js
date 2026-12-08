@@ -70,9 +70,8 @@ export function createCleanModeRenderer({ state, deps }) {
     const direct = !!deps.isCleanAnalysisDirect();
     const activeAnalysis = state.scoreAnalysisTab === 'analysis';
     const banner = newScoresBannerHtml();
-    const simBtn = '<button type="button" class="uc-btn uc-sim-entry" data-action="gpa-sim" title="模拟预测本学期未出分课程对绩点的影响">GPA 试算</button>';
     if (direct) {
-      return `<div class="uc-hd"><span>成绩总览</span><div class="uc-hd-actions">${simBtn}<span class="uc-sub">点击查看明细</span></div></div>
+      return `<div class="uc-hd"><span>成绩总览</span><span class="uc-sub">点击查看明细</span></div>
   <div class="uc-bd">
     ${banner}
     <div class="uc-sa-pane">${scoreBody}</div>
@@ -80,11 +79,8 @@ export function createCleanModeRenderer({ state, deps }) {
   </div>`;
     }
     return `<div class="uc-hd uc-hd-tabs" role="tablist">
-    <div class="uc-hd-tab-group">
-      <button type="button" class="uc-sa-tab${activeAnalysis ? '' : ' ac'}" data-sa-tab="overview">成绩总览</button>
-      <button type="button" class="uc-sa-tab${activeAnalysis ? ' ac' : ''}" data-sa-tab="analysis">成绩分析</button>
-    </div>
-    ${simBtn}
+    <button type="button" class="uc-sa-tab${activeAnalysis ? '' : ' ac'}" data-sa-tab="overview">成绩总览</button>
+    <button type="button" class="uc-sa-tab${activeAnalysis ? ' ac' : ''}" data-sa-tab="analysis">成绩分析</button>
   </div>
   <div class="uc-bd">
     ${banner}

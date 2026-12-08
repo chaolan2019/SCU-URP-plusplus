@@ -526,9 +526,6 @@ html.urppp-custom-bg.urppp-custom-bg-animated #urppp-clean-root > .urppp-bg-svg-
 }
 
 /* 新成绩变动横幅与徽标 */
-#urppp-clean-root .uc-hd-actions{display:flex;align-items:center;gap:8px}
-#urppp-clean-root .uc-hd-tab-group{display:flex;align-items:center;gap:6px}
-#urppp-clean-root .uc-sim-entry{margin-left:auto;padding:3px 10px;font-size:12px;height:28px}
 #urppp-clean-root .uc-new-scores-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:9px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--primary) 34%,var(--border));background:color-mix(in srgb,var(--primary) 9%,var(--surface));font-size:12.5px;color:var(--text)}
 #urppp-clean-root .uc-new-scores-txt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;flex:1}
 #urppp-clean-root .uc-new-scores-ops{display:flex;align-items:center;gap:6px;flex:0 0 auto}
@@ -551,18 +548,32 @@ html.urppp-custom-bg.urppp-custom-bg-animated #urppp-clean-root > .urppp-bg-svg-
 #urppp-clean-root .uc-sim-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 #urppp-clean-root .uc-sim-fills{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #urppp-clean-root .uc-sim-table-wrap{overflow:auto;max-height:min(44vh,380px);border:1px solid var(--border);border-radius:12px}
+#urppp-clean-root .uc-sim-table{width:100%;table-layout:fixed;border-collapse:collapse}
+#urppp-clean-root .uc-sim-table .uc-sim-w-name{width:auto}
+#urppp-clean-root .uc-sim-table .uc-sim-w-credit{width:76px}
+#urppp-clean-root .uc-sim-table .uc-sim-w-req{width:76px}
+#urppp-clean-root .uc-sim-table .uc-sim-w-score{width:206px}
+#urppp-clean-root .uc-sim-table .uc-sim-w-gpa{width:58px}
+#urppp-clean-root .uc-sim-table .uc-sim-w-del{width:48px}
+#urppp-clean-root .uc-sim-table th,
+#urppp-clean-root .uc-sim-table td{vertical-align:middle!important;padding:8px 8px!important}
+#urppp-clean-root .uc-sim-table th.uc-sim-c,
+#urppp-clean-root .uc-sim-table td.uc-sim-col-credit,
+#urppp-clean-root .uc-sim-table td.uc-sim-col-req,
+#urppp-clean-root .uc-sim-table td.uc-sim-col-gpa,
+#urppp-clean-root .uc-sim-table td.uc-sim-col-del{text-align:center!important}
 #urppp-clean-root .uc-sim-table input[type="text"],
 #urppp-clean-root .uc-sim-table input[type="number"],
-#urppp-clean-root .uc-sim-table select{height:30px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--input-bg,#fff);color:var(--text);font-size:12.5px;box-sizing:border-box}
-#urppp-clean-root .uc-sim-name{width:100%;min-width:110px}
-#urppp-clean-root .uc-sim-num{width:64px}
-#urppp-clean-root .uc-sim-score-cell{display:flex;align-items:center;gap:6px}
-#urppp-clean-root .uc-sim-score{width:76px}
-#urppp-clean-root .uc-sim-level{width:96px}
-#urppp-clean-root .uc-sim-req{height:28px;padding:0 9px;font-size:12px}
-#urppp-clean-root .uc-sim-del{height:28px;width:28px;padding:0;font-size:15px}
-#urppp-clean-root .uc-sim-gpa{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text)}
+#urppp-clean-root .uc-sim-table select{height:32px!important;line-height:30px!important;margin:0!important;padding:0 10px!important;border:1px solid var(--border);border-radius:8px;background:var(--input-bg,#fff);color:var(--text);font-size:12.5px;box-sizing:border-box}
+#urppp-clean-root .uc-sim-name{width:100%;min-width:0}
+#urppp-clean-root .uc-sim-num{width:100%;text-align:center;font-variant-numeric:tabular-nums}
+#urppp-clean-root .uc-sim-score-wrap{display:flex;align-items:center;gap:6px;width:100%}
+#urppp-clean-root .uc-sim-score{flex:1 1 82px;min-width:68px;width:0;text-align:center;font-variant-numeric:tabular-nums}
+#urppp-clean-root .uc-sim-level{flex:0 0 98px;width:98px;padding:0 6px!important}
+#urppp-clean-root .uc-sim-req{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:32px!important;min-width:54px!important;padding:0 10px!important;margin:0!important;font-size:12px!important;white-space:nowrap!important;line-height:1!important}
+#urppp-clean-root .uc-sim-del{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:30px!important;width:30px!important;min-width:30px!important;padding:0!important;margin:0!important;font-size:16px!important;line-height:1!important}
+#urppp-clean-root .uc-sim-gpa{display:inline-block;font-variant-numeric:tabular-nums;font-weight:600;color:var(--text);white-space:nowrap}
 @media (max-width:680px){
   #urppp-clean-root .uc-sim-summary{grid-template-columns:1fr}
-  #urppp-clean-root .uc-sim-level{width:82px}
+  #urppp-clean-root .uc-sim-table{min-width:560px}
 }

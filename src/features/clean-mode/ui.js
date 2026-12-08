@@ -575,7 +575,7 @@ export function createCleanModeUI({ state, deps }) {
 
     const levelOptionsHtml = (selectedScore) => {
       const matched = SANDBOX_LEVEL_PRESETS.find((p) => String(p.score) === String(selectedScore) || p.level === String(selectedScore).toUpperCase());
-      return '<option value="">等级快捷</option>' + SANDBOX_LEVEL_PRESETS.map((p) => (
+      return '<option value="">等级</option>' + SANDBOX_LEVEL_PRESETS.map((p) => (
         `<option value="${p.score}"${matched && matched.level === p.level ? ' selected' : ''}>${p.level} (${p.gpa.toFixed(1)})</option>`
       )).join('');
     };
@@ -583,15 +583,12 @@ export function createCleanModeUI({ state, deps }) {
     const rowHtml = (row, idx) => {
       const g = row.score !== '' ? deps.scoreToGpa(row.score) : null;
       return `<tr data-sim-idx="${idx}">
-        <td><input type="text" class="uc-sim-name" data-sim-field="name" value="${deps.escapeHtml(row.name || '')}" placeholder="课程名"></td>
-        <td><input type="number" class="uc-sim-num" data-sim-field="credit" value="${row.credit}" min="0.5" max="20" step="0.5"></td>
-        <td><button type="button" class="uc-btn uc-sim-req${row.required ? ' primary' : ''}" data-sim-toggle-req="${idx}">${row.required ? '必修' : '选修'}</button></td>
-        <td class="uc-sim-score-cell">
-          <input type="text" class="uc-sim-score" data-sim-field="score" value="${deps.escapeHtml(String(row.score ?? ''))}" placeholder="0-100 / A">
-          <select class="uc-sim-level" data-sim-level="${idx}" aria-label="快捷选择等级">${levelOptionsHtml(row.score)}</select>
-        </td>
-        <td class="uc-sim-gpa" data-sim-gpa="${idx}">${g == null ? '—' : Number(g).toFixed(1)}</td>
-        <td><button type="button" class="uc-btn uc-sim-del" data-sim-del="${idx}" title="移除">×</button></td>
+        <td class="uc-sim-col-name"><input type="text" class="uc-sim-name" data-sim-field="name" value="${deps.escapeHtml(row.name || '')}" placeholder="课程名"></td>
+        <td class="uc-sim-col-credit"><input type="number" class="uc-sim-num" data-sim-field="credit" value="${row.credit}" min="0.5" max="20" step="0.5"></td>
+        <td class="uc-sim-col-req"><button type="button" class="uc-btn uc-sim-req${row.required ? ' primary' : ''}" data-sim-toggle-req="${idx}">${row.required ? '必修' : '选修'}</button></td>
+        <td class="uc-sim-col-score"><div class="uc-sim-score-wrap"><input type="text" class="uc-sim-score" data-sim-field="score" value="${deps.escapeHtml(String(row.score ?? ''))}" placeholder="0-100"><select class="uc-sim-level" data-sim-level="${idx}" aria-label="快捷选择等级">${levelOptionsHtml(row.score)}</select></div></td>
+        <td class="uc-sim-col-gpa"><span class="uc-sim-gpa" data-sim-gpa="${idx}">${g == null ? '—' : Number(g).toFixed(1)}</span></td>
+        <td class="uc-sim-col-del"><button type="button" class="uc-btn uc-sim-del" data-sim-del="${idx}" title="移除" aria-label="移除">×</button></td>
       </tr>`;
     };
 
@@ -616,7 +613,15 @@ export function createCleanModeUI({ state, deps }) {
       </div>
       <div class="uc-sim-table-wrap">
         <table class="uc-table uc-sim-table">
-          <thead><tr><th>待出分 / 假设课程</th><th>学分</th><th>性质</th><th>预估成绩</th><th>绩点</th><th></th></tr></thead>
+          <colgroup>
+            <col class="uc-sim-w-name">
+            <col class="uc-sim-w-credit">
+            <col class="uc-sim-w-req">
+            <col class="uc-sim-w-score">
+            <col class="uc-sim-w-gpa">
+            <col class="uc-sim-w-del">
+          </colgroup>
+          <thead><tr><th>待出分 / 假设课程</th><th class="uc-sim-c">学分</th><th class="uc-sim-c">性质</th><th>预估成绩</th><th class="uc-sim-c">绩点</th><th class="uc-sim-c"></th></tr></thead>
           <tbody id="uc-sim-tbody"></tbody>
         </table>
       </div>
