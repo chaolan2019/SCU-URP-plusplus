@@ -3,19 +3,15 @@
  *
  * 将内置动态 SVG 预设的各层矢量图在初始化时一次性光栅化为低分辨率 GPU ImageBitmap
  * （开启背景模糊时直接离线烘焙进位图，运行期零实时高斯模糊），运行时在唯一 1 张不透明
- * <canvas> 上按受控帧率（桌面 24fps / 移动 18fps）合成输出，并在滚动/触控滑动与后台
- * 隐藏期间自动暂停（累积动画时钟无缝续播），从底层消除 5 层全屏 SVG 瓦片 overdraw
- * 与 60/120Hz 全屏脏矩形拖垮液态玻璃及移动端帧率的问题。
+ * <canvas> 上按屏幕原生刷新率（60/120Hz 全速 rAF、滑动期间持续流动不暂停）合成输出，
+ * 从底层消除 5 层全屏 SVG 瓦片 overdraw 与运行期矢量计算，同时保持满帧流畅观感。
  */
 
 import { hexToRgb } from '../../core/color.js';
 
-const DESKTOP_MAX_LONG_EDGE = 720;
-const MOBILE_MAX_LONG_EDGE = 420;
+const DESKTOP_MAX_LONG_EDGE = 640;
+const MOBILE_MAX_LONG_EDGE = 384;
 const MIN_CANVAS_EDGE = 160;
-const DESKTOP_FPS = 24;
-const MOBILE_FPS = 18;
-const SCROLL_PAUSE_MS = 180;
 const RESIZE_DEBOUNCE_MS = 220;
 const BLUR_REBAKE_DEBOUNCE_MS = 90;
 const MOBILE_BAR_JITTER_PX = 120;
@@ -91,7 +87,7 @@ export function evaluateLayerTransform(animName, elapsedMs, durMs) {
   return { dx: 0, dy: 0, deg };
 }
 
-/** 计算低分辨率背景画布尺寸：桌面长边上限 720px，移动长边上限 420px */
+/** 计算低分辨率背景画布尺寸：桌面长边上限 640px，移动长边上限 384px */
 export function computeCanvasDimensions(vw, vh, isMobile) {
   const safeW = Math.max(MIN_CANVAS_EDGE, Number(vw) || 1280);
   const safeH = Math.max(MIN_CANVAS_EDGE, Number(vh) || 720);
@@ -305,12 +301,9 @@ function getOrCreateRuntime(doc) {
       rafId: 0,
       animClock: 0,
       lastTickMs: 0,
-      lastDrawMs: 0,
-      pauseUntilMs: 0,
       resizeTimer: 0,
       blurTimer: 0,
       listenersBound: false,
-      onInteract: null,
       onVisibility: null,
       onResize: null,
     };
@@ -384,26 +377,18 @@ function startLoop(rt) {
   }
   if (typeof requestAnimationFrame !== 'function') return;
 
-  const minInterval = 1000 / (rt.isMobile ? MOBILE_FPS : DESKTOP_FPS);
   const nowFn = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
   rt.lastTickMs = nowFn();
-  rt.lastDrawMs = 0;
 
+  // 按屏幕原生刷新率（60/120Hz）持续满帧推进，滚动期间不暂停
   const tick = (ts) => {
     rt.rafId = 0;
     if (!rt.baked || !rt.canvas || !rt.canvas.isConnected || (rt.doc && rt.doc.hidden)) return;
     const now = Number.isFinite(ts) ? ts : nowFn();
     const dt = Math.min(80, Math.max(0, now - (rt.lastTickMs || now)));
     rt.lastTickMs = now;
-
-    // 滚动/触控滑动期间暂停更新背景画布，让出 100% GPU 带宽，松手后沿累积时钟无缝续播
-    if (now >= rt.pauseUntilMs) {
-      rt.animClock += dt;
-      if (!rt.lastDrawMs || now - rt.lastDrawMs >= minInterval) {
-        rt.lastDrawMs = now;
-        paintCurrentFrame(rt);
-      }
-    }
+    rt.animClock += dt;
+    paintCurrentFrame(rt);
     rt.rafId = requestAnimationFrame(tick);
   };
   rt.rafId = requestAnimationFrame(tick);
@@ -416,10 +401,6 @@ function bindListeners(rt) {
   if (!doc || typeof doc.addEventListener !== 'function') return;
   rt.listenersBound = true;
 
-  rt.onInteract = () => {
-    const now = typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
-    rt.pauseUntilMs = now + SCROLL_PAUSE_MS;
-  };
   rt.onVisibility = () => {
     if (doc.hidden) {
       stopLoop(rt);
@@ -441,9 +422,6 @@ function bindListeners(rt) {
     }, RESIZE_DEBOUNCE_MS);
   };
 
-  doc.addEventListener('scroll', rt.onInteract, { capture: true, passive: true });
-  doc.addEventListener('wheel', rt.onInteract, { capture: true, passive: true });
-  doc.addEventListener('touchmove', rt.onInteract, { capture: true, passive: true });
   doc.addEventListener('visibilitychange', rt.onVisibility);
   if (view && typeof view.addEventListener === 'function') {
     view.addEventListener('resize', rt.onResize, { passive: true });
@@ -455,18 +433,12 @@ function unbindListeners(rt) {
   rt.listenersBound = false;
   const doc = rt.doc;
   const view = (doc && doc.defaultView) || (typeof window !== 'undefined' ? window : null);
-  if (doc && typeof doc.removeEventListener === 'function') {
-    if (rt.onInteract) {
-      doc.removeEventListener('scroll', rt.onInteract, { capture: true });
-      doc.removeEventListener('wheel', rt.onInteract, { capture: true });
-      doc.removeEventListener('touchmove', rt.onInteract, { capture: true });
-    }
-    if (rt.onVisibility) doc.removeEventListener('visibilitychange', rt.onVisibility);
+  if (doc && typeof doc.removeEventListener === 'function' && rt.onVisibility) {
+    doc.removeEventListener('visibilitychange', rt.onVisibility);
   }
   if (view && typeof view.removeEventListener === 'function' && rt.onResize) {
     view.removeEventListener('resize', rt.onResize);
   }
-  rt.onInteract = null;
   rt.onVisibility = null;
   rt.onResize = null;
 }
