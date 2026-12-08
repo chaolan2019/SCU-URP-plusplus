@@ -123,10 +123,18 @@ export function createCleanModeDataLoader({ state, deps }) {
           if (!hasUsableScores(state.scores)) scorePack = state.scores = await deps.loadScores(force);
           scorePack = state.scores;
           deps.reconcileProfileAndScores();
+          if (scorePack && !scorePack.error && typeof deps.detectNewScores === 'function') {
+            const passCourses = (scorePack.passing && scorePack.passing[0] && scorePack.passing[0].courses) || [];
+            if (passCourses.length) state.newScores = deps.detectNewScores(passCourses);
+          }
           if (scorePack && !scorePack.error && !scorePack.evaluationReady) {
             deps.enrichScoresWithEvaluation(scorePack).then(() => {
               if (state.scores !== scorePack) return;
               deps.reconcileProfileAndScores();
+              if (typeof deps.detectNewScores === 'function') {
+                const passCourses = (scorePack.passing && scorePack.passing[0] && scorePack.passing[0].courses) || [];
+                if (passCourses.length) state.newScores = deps.detectNewScores(passCourses);
+              }
               deps.scheduleRender();
             }).catch((error) => {
               console.warn('[URP++] attach evaluation', error);

@@ -47,23 +47,47 @@ export function createCleanModeRenderer({ state, deps }) {
     <div class="uc-sa-more-row"><a class="uc-sa-more" data-href="/student/integratedQuery/scoreQuery/allPassingScores/index?urppp=sa">点击此处跳转到详细分析界面 →</a></div>`;
   }
 
+  function newScoresBannerHtml() {
+    const diff = state.newScores;
+    if (!diff || !Array.isArray(diff.all) || !diff.all.length) return '';
+    const preview = diff.all.slice(0, 3).map((item) => {
+      const tag = item.kind === 'changed' ? `${item.prevScore}→${item.score}` : item.score;
+      return `${deps.escapeHtml(item.name)} <b data-urppp-private="grade">${deps.escapeHtml(tag)}</b>`;
+    }).join(' · ');
+    const more = diff.all.length > 3 ? ` 等 ${diff.all.length} 门` : '';
+    return `<div class="uc-new-scores-bar" role="status">
+      <div class="uc-new-scores-txt"><span class="uc-new-badge">新出分</span><span>${preview}${more}</span></div>
+      <div class="uc-new-scores-ops">
+        <button type="button" class="uc-btn" data-score="passing">查看</button>
+        <button type="button" class="uc-btn" data-action="dismiss-new-scores">知道了</button>
+      </div>
+    </div>`;
+  }
+
   // 成绩总览卡：标题位 tab（参考设置界面）。tab 模式标题栏为「成绩总览 | 成绩分析」，
   // direct 模式标题为「成绩总览」且分析与总览同屏。返回整卡内容（标题 + 正文）。
   function scoreSectionHtml(scoreBody) {
     const direct = !!deps.isCleanAnalysisDirect();
     const activeAnalysis = state.scoreAnalysisTab === 'analysis';
+    const banner = newScoresBannerHtml();
+    const simBtn = '<button type="button" class="uc-btn uc-sim-entry" data-action="gpa-sim" title="模拟预测本学期未出分课程对绩点的影响">GPA 试算</button>';
     if (direct) {
-      return `<div class="uc-hd"><span>成绩总览</span><span class="uc-sub">点击查看明细</span></div>
+      return `<div class="uc-hd"><span>成绩总览</span><div class="uc-hd-actions">${simBtn}<span class="uc-sub">点击查看明细</span></div></div>
   <div class="uc-bd">
+    ${banner}
     <div class="uc-sa-pane">${scoreBody}</div>
     <div class="uc-sa-pane uc-sa-pane-analysis">${analysisHtml()}</div>
   </div>`;
     }
     return `<div class="uc-hd uc-hd-tabs" role="tablist">
-    <button type="button" class="uc-sa-tab${activeAnalysis ? '' : ' ac'}" data-sa-tab="overview">成绩总览</button>
-    <button type="button" class="uc-sa-tab${activeAnalysis ? ' ac' : ''}" data-sa-tab="analysis">成绩分析</button>
+    <div class="uc-hd-tab-group">
+      <button type="button" class="uc-sa-tab${activeAnalysis ? '' : ' ac'}" data-sa-tab="overview">成绩总览</button>
+      <button type="button" class="uc-sa-tab${activeAnalysis ? ' ac' : ''}" data-sa-tab="analysis">成绩分析</button>
+    </div>
+    ${simBtn}
   </div>
   <div class="uc-bd">
+    ${banner}
     <div class="uc-sa-pane"${activeAnalysis ? ' hidden' : ''}>${scoreBody}</div>
     <div class="uc-sa-pane uc-sa-pane-analysis"${activeAnalysis ? '' : ' hidden'}>${analysisHtml()}</div>
   </div>`;

@@ -6,6 +6,8 @@ export function createCleanModeState() {
     profile: null,
     schedule: null,
     scores: null,
+    newScores: null, // 本地对比快照得到的新增/变动成绩提示
+    gpaSandboxRows: null, // 同会话保留 GPA 试算草稿
     applications: null, // 申请中的业务（服务板块动态来源，随站点清单变化）
     catalog: null,
     occupancy: null,
@@ -29,6 +31,7 @@ export function resetCleanModeData(state) {
   state.profile = null;
   state.schedule = null;
   state.scores = null;
+  state.newScores = null;
   state.applications = null;
   state.catalog = null;
   state.occupancy = null;

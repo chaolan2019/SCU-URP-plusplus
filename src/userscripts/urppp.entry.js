@@ -122,6 +122,10 @@ import { ensureCalendarData } from '../features/interactive-calendar/index.js';
 import { createDashboardController } from '../features/dashboard/dashboard.js';
 import { createScoreAnalysisController } from '../features/score-analysis/controller.js';
 import { createScoreAnalysisData } from '../features/score-analysis/data.js';
+import {
+  commitScoreSnapshot,
+  detectNewScores,
+} from '../features/score-analysis/sandbox.js';
 import { bandsChartSvg as renderScoreBandsChart, trendChartSvg as renderScoreTrendChart } from '../features/score-analysis/charts.js';
 import { createBreadcrumbController } from '../features/navigation/breadcrumb.js';
 import { createSidebarController } from '../features/navigation/sidebar.js';
@@ -4417,6 +4421,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       loadProfile: loadProfileCached,
       loadSchedule: loadScheduleCached,
       loadScores: loadScoresCached,
+      detectNewScores: (courses) => detectNewScores(courses, { gmGet, gmSet }),
       readRememberedTermWeek,
       reconcileProfileAndScores,
       render,
@@ -4439,6 +4444,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       applyPersonalDisplay,
       bindScheduleExportHosts,
       closeCleanMode: () => closeCleanMode(),
+      commitScoreSnapshot: (courses) => commitScoreSnapshot(courses, { gmSet }),
       ensureRoomCatalogLoaded,
       enrichOccupancyWithCurriculum,
       ensureRoot: () => ensureRoot(),
