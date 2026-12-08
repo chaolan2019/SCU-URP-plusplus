@@ -13,6 +13,8 @@
  * 本模块只读课程号/课程名文本 + 操作 zTree 的展开/高亮/滚动，不改节点 HTML。
  */
 
+import { mountPlanCreditBoard } from './plan-credit-board.js';
+
 /** 从课程节点里嗅探课程号（兼容已格式化 .urppp-code span 与裸 [code] 文本） */
 function extractCourseCodeFromNode(a) {
   if (!a) return '';
@@ -248,9 +250,46 @@ export function createPlanTreeEnhance({ tree, header, scrollCtx, deps }) {
     }
   }
 
+  // 4) 学分缺口看板：解析方案课组要求/已通过/本学期在修/仍缺学分，点击卡片展开并定位课组
+  const focusGroup = async ({ id, name }) => {
+    clearAllHighlights(tree);
+    let targetLi = id ? document.getElementById(id) : null;
+    if (!targetLi && name) {
+      const allLis = Array.from(tree.querySelectorAll('li'));
+      targetLi = allLis.find((li) => {
+        const gEl = li.querySelector(':scope > a .urppp-gname');
+        if (gEl && (gEl.textContent || '').trim() === name) return true;
+        const a = li.querySelector(':scope > a');
+        return !!(a && (a.textContent || '').includes(name));
+      }) || null;
+    }
+    if (!targetLi) return;
+    await expandAncestors(targetLi, tree);
+    const sw = targetLi.querySelector(':scope > span.button.switch');
+    if (sw && /_close\b/.test(sw.className) && !/_docu\b/.test(sw.className)) {
+      try { tree.dataset.urpppBusy = '0'; } catch (_) {}
+      try { sw.click(); } catch (_) {}
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    targetLi.classList.add('urppp-search-hit');
+    scrollToNode(targetLi, scrollCtx);
+  };
+
+  const creditBoard = mountPlanCreditBoard({
+    tree,
+    header,
+    scrollCtx,
+    getInProgressCourses: deps && deps.getInProgressCourses,
+    onFocusGroup: focusGroup,
+  });
+
   return {
+    refreshBoard() {
+      creditBoard.refresh();
+    },
     dispose() {
       clearAllHighlights(tree);
+      creditBoard.dispose();
     },
   };
 }

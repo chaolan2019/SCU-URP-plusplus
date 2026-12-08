@@ -1888,7 +1888,23 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
       // 先注入本模块样式（必须在使用前，否则 sticky/搜索框样式不生效）
       ensurePlanEnhanceStyles();
       const scrollCtx = header.closest('.scrollspy-example') || header.closest('[class*="scroll"]') || document.getElementById('page-content-template');
-      createPlanTreeEnhance({ tree, header, scrollCtx, deps: { toast } });
+      createPlanTreeEnhance({
+        tree,
+        header,
+        scrollCtx,
+        deps: {
+          toast,
+          getInProgressCourses: async () => {
+            try {
+              if (typeof loadScheduleCached !== 'function') return [];
+              const pack = await loadScheduleCached(false);
+              return (pack && Array.isArray(pack.courses)) ? pack.courses : [];
+            } catch (_) {
+              return [];
+            }
+          },
+        },
+      });
     } catch (_) { /* 非目标页面忽略 */ }
   }
   // 表格外框 wrapper：圆角 + 完整四边线
