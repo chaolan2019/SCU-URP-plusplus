@@ -12,6 +12,12 @@ import {
   normalizeBackground,
   normalizeBackgroundUrl,
 } from '../src/features/settings/background.js';
+import { pruneSvgDefs } from '../src/features/settings/background-presets.js';
+import {
+  PRESET_MOTION_SPECS,
+  computeCanvasDimensions,
+  evaluateLayerTransform,
+} from '../src/features/settings/background-preset-renderer.js';
 import { buildSettingsPanelHtml } from '../src/features/settings/panel-template.js';
 import {
   compositeBackgroundColor,
@@ -202,4 +208,49 @@ test('regional grayscale ink differentiates brightness zones and parses modern C
   assert.ok(srgbOpaque.r > 230);
   const srgbAlpha = parseCssRgba('color(srgb 0.2 0.4 0.8 / 0.15)');
   assert.ok(Math.abs(srgbAlpha.a - 0.15) < 0.001);
+});
+
+test('preset defs pruning and single-canvas motion math stay accurate', () => {
+  const sampleDefs = `
+    <linearGradient id="used-a"><stop offset="0%" stop-color="#000"/></linearGradient>
+    <radialGradient id="unused-b"><stop offset="0%" stop-color="#fff"/></radialGradient>
+  `;
+  const pruned = pruneSvgDefs(sampleDefs, '<rect fill="url(#used-a)"/>');
+  assert.match(pruned, /id="used-a"/);
+  assert.doesNotMatch(pruned, /id="unused-b"/);
+
+  for (const preset of BACKGROUND_PRESETS) {
+    for (const layer of preset.layers) {
+      if (layer.role === 'motion') {
+        assert.ok(PRESET_MOTION_SPECS[layer.anim], 'missing motion spec for ' + layer.anim);
+      }
+      const raw = decodeURIComponent(layer.dataUrl.slice('data:image/svg+xml;charset=utf-8,'.length));
+      // 验证裁剪后每层不会携带未被引用的渐变定义
+      const defIds = [...raw.matchAll(/<(?:linear|radial)Gradient\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
+      for (const id of defIds) {
+        assert.ok(raw.includes(`url(#${id})`), `unreferenced def ${id} in ${preset.id}`);
+      }
+    }
+  }
+
+  // 漂移曲线：0 / 周期末回原点，半周期达峰值
+  const d0 = evaluateLayerTransform('urpppBgDriftA', 0, 12000);
+  const dHalf = evaluateLayerTransform('urpppBgDriftA', 6000, 12000);
+  const dEnd = evaluateLayerTransform('urpppBgDriftA', 12000, 12000);
+  assert.ok(Math.abs(d0.dx) < 1e-6 && Math.abs(dEnd.dx) < 1e-6);
+  assert.ok(Math.abs(dHalf.dx - (-0.044)) < 1e-6 && Math.abs(dHalf.dy - 0.036) < 1e-6);
+
+  // 花萼摆动：到达正负拐点并回归 0
+  const sPeak1 = evaluateLayerTransform('urpppBgSwayB', 4200, 10000);
+  const sPeak2 = evaluateLayerTransform('urpppBgSwayB', 7600, 10000);
+  assert.ok(Math.abs(sPeak1.deg - 4.8) < 1e-6);
+  assert.ok(Math.abs(sPeak2.deg - (-2.6)) < 1e-6);
+
+  // 低分辨率画布尺寸上限：桌面 <= 720，移动 <= 420
+  const desk = computeCanvasDimensions(1710, 984, false);
+  assert.equal(desk.width, 720);
+  assert.ok(desk.height >= 400 && desk.height <= 430);
+  const mob = computeCanvasDimensions(390, 844, true);
+  assert.equal(mob.height, 420);
+  assert.ok(mob.width >= 180 && mob.width <= 210);
 });

@@ -11,6 +11,12 @@ import { hexToRgb } from '../../core/color.js';
 import { openBackgroundCrop } from './background-crop.js';
 import { BACKGROUND_PRESETS, getBackgroundPreset } from './background-presets.js';
 import {
+  destroyAnimatedPresetCanvas,
+  mountAnimatedPresetCanvas,
+  syncAnimatedPresetHost,
+  updateAnimatedPresetAppearance,
+} from './background-preset-renderer.js';
+import {
   evaluateBackgroundTone,
   sampleImageUrlGrid,
   sampleVideoElementGrid,
@@ -305,9 +311,12 @@ function updateImageContrast(doc, bg, gmXmlHttp) {
   });
 }
 
-/** 主题亮暗或皮肤切换时立刻重算区域自适应字色 */
+/** 主题亮暗或皮肤切换时立刻重算区域自适应字色并同步预设画布压暗层 */
 export function refreshBackgroundContrast(doc, background) {
   const bg = background ? normalizeBackground(background) : toneRuntime.lastBg;
+  if (doc && bg && bg.kind === 'preset') {
+    updateAnimatedPresetAppearance(doc, bg);
+  }
   if (!doc || !bg || bg.kind === 'none' || !bg.autoTextColor) {
     clearToneState(doc);
     return;
@@ -360,16 +369,10 @@ function clearAllVideoLayers(doc) {
 
 function clearAnimatedPresetLayers(doc) {
   videoRuntime.activePresetId = '';
-  if (!doc) return;
-  const root = doc.documentElement;
-  if (root && root.classList) root.classList.remove('urppp-custom-bg-animated', 'urppp-bg-in-clean');
-  const existing = doc.getElementById('urppp-bg-svg-layer');
-  if (existing) {
-    try { existing.remove(); } catch (_) { /* ignore */ }
-  }
+  destroyAnimatedPresetCanvas(doc);
 }
 
-function mountAnimatedPreset(doc, preset) {
+function mountAnimatedPreset(doc, preset, bg) {
   if (!doc || !preset || !Array.isArray(preset.layers) || !preset.layers.length) return;
   const root = doc.documentElement;
   if (!root) return;
@@ -379,53 +382,13 @@ function mountAnimatedPreset(doc, preset) {
     if (typeof doc.addEventListener === 'function') {
       doc.addEventListener('DOMContentLoaded', () => {
         if (videoRuntime.kind === 'preset' && videoRuntime.activePresetId === preset.id) {
-          mountAnimatedPreset(doc, preset);
+          mountAnimatedPreset(doc, preset, toneRuntime.lastBg || bg);
         }
       }, { once: true });
     }
     return;
   }
-
-  const cleanRoot = doc.getElementById('urppp-clean-root');
-  const inClean = !!(cleanRoot && cleanRoot.classList.contains('open'));
-  const targetHost = inClean ? cleanRoot : doc.body;
-  let layer = doc.getElementById('urppp-bg-svg-layer');
-
-  if (!layer || layer.dataset.urpppPreset !== preset.id) {
-    if (layer) {
-      try { layer.remove(); } catch (_) { /* ignore */ }
-    }
-    layer = doc.createElement('div');
-    layer.id = 'urppp-bg-svg-layer';
-    layer.className = 'urppp-bg-svg-layer';
-    layer.dataset.urpppPreset = preset.id;
-    layer.setAttribute('aria-hidden', 'true');
-
-    const stage = doc.createElement('div');
-    stage.className = 'urppp-bg-svg-stage';
-    preset.layers.forEach((item) => {
-      const plane = doc.createElement('div');
-      plane.className = 'urppp-bg-svg-plane' + (item.role === 'motion' ? ' is-motion' : '');
-      plane.style.backgroundImage = 'url("' + String(item.dataUrl || '').replace(/["\\]/g, '\\$&') + '")';
-      if (item.role === 'motion' && item.anim) {
-        plane.style.animationName = item.anim;
-        plane.style.animationDuration = item.dur || '12s';
-        if (item.origin) plane.style.transformOrigin = item.origin;
-      }
-      stage.appendChild(plane);
-    });
-
-    const mask = doc.createElement('div');
-    mask.className = 'urppp-bg-svg-mask';
-    layer.appendChild(stage);
-    layer.appendChild(mask);
-  }
-
-  if (layer.parentNode !== targetHost) {
-    targetHost.insertBefore(layer, targetHost.firstChild);
-  }
-  root.classList.add('urppp-custom-bg-animated');
-  root.classList.toggle('urppp-bg-in-clean', inClean);
+  mountAnimatedPresetCanvas(doc, preset, bg);
 }
 
 function bindVideoSource(layer, src, syncFromVideo) {
@@ -511,22 +474,14 @@ export function syncBackgroundVideoForCleanMode(doc, phase) {
   const cleanRoot = doc.getElementById('urppp-clean-root');
 
   if (videoRuntime.kind === 'preset' && videoRuntime.activePresetId) {
-    const root = doc.documentElement;
-    const svgLayer = doc.getElementById('urppp-bg-svg-layer');
     if (phase === 'open' && cleanRoot) {
       videoRuntime.cleanOpen = true;
-      if (svgLayer && svgLayer.parentNode !== cleanRoot) {
-        cleanRoot.insertBefore(svgLayer, cleanRoot.firstChild);
-      }
-      if (root && root.classList) root.classList.add('urppp-bg-in-clean');
+      syncAnimatedPresetHost(doc, true);
       return;
     }
     if (phase === 'closing' || phase === 'closed') {
       videoRuntime.cleanOpen = false;
-      if (svgLayer && doc.body && svgLayer.parentNode !== doc.body) {
-        doc.body.insertBefore(svgLayer, doc.body.firstChild);
-      }
-      if (root && root.classList) root.classList.remove('urppp-bg-in-clean');
+      syncAnimatedPresetHost(doc, false);
       return;
     }
     return;
@@ -629,7 +584,7 @@ export function applyBackground(doc, background, options = {}) {
     root.style.setProperty('--urppp-bg-image', backgroundCssValue(bg));
     if (bg.kind === 'preset') {
       const preset = getBackgroundPreset(bg.value);
-      if (preset) mountAnimatedPreset(doc, preset);
+      if (preset) mountAnimatedPreset(doc, preset, bg);
       else clearAnimatedPresetLayers(doc);
     } else {
       clearAnimatedPresetLayers(doc);

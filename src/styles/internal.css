@@ -51,51 +51,32 @@
           linear-gradient(rgba(0,0,0,.42), rgba(0,0,0,.42)),
           var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0)));
       }
-      /* GPU 合成器分层动态 SVG 预设：仅变换 transform，零主线程 Paint/Raster，滑动期间永不卡顿停帧 */
+      /* 预烘焙低分辨率单画布动态预设：唯一 1 层不透明 Canvas，零多全屏 SVG 瓦片 overdraw，模糊离线烘焙 */
       html.urppp-custom-bg.urppp-custom-bg-animated:not(.urppp-bg-in-clean) body::before { display: none !important; }
       .urppp-bg-svg-layer {
         position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict;
-      }
-      .urppp-bg-svg-layer > .urppp-bg-svg-stage {
-        position: absolute; inset: 0; pointer-events: none; overflow: hidden;
-      }
-      html.urppp-bg-blur-on .urppp-bg-svg-layer > .urppp-bg-svg-stage {
-        inset: -32px;
-        filter: blur(var(--urppp-bg-blur, 0px));
-      }
-      .urppp-bg-svg-layer .urppp-bg-svg-plane {
-        position: absolute; inset: 0; pointer-events: none;
+        background-image: var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))), var(--urppp-bg-image);
         background-size: cover; background-position: center center; background-repeat: no-repeat;
       }
-      .urppp-bg-svg-layer .urppp-bg-svg-plane.is-motion {
-        inset: -6%;
-        will-change: transform;
-        animation-timing-function: cubic-bezier(.45, 0, .55, 1);
-        animation-iteration-count: infinite;
-      }
-      .urppp-bg-svg-layer > .urppp-bg-svg-mask {
-        position: absolute; inset: 0; pointer-events: none;
-        background-image: var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0)));
-      }
-      html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark .urppp-bg-svg-layer > .urppp-bg-svg-mask {
+      html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark .urppp-bg-svg-layer {
         background-image:
           linear-gradient(rgba(0,0,0,.42), rgba(0,0,0,.42)),
-          var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0)));
+          var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))),
+          var(--urppp-bg-image);
       }
-      @keyframes urpppBgDriftA { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(-4.4%, 3.6%, 0); } }
-      @keyframes urpppBgDriftB { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(3.8%, 3.8%, 0); } }
-      @keyframes urpppBgDriftC { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(-4.0%, -3.2%, 0); } }
-      @keyframes urpppBgDriftD { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(3.2%, -4.0%, 0); } }
-      @keyframes urpppBgSwayA { 0%, 100% { transform: rotate(0deg); } 42% { transform: rotate(3.4deg); } 76% { transform: rotate(-2.2deg); } }
-      @keyframes urpppBgSwayB { 0%, 100% { transform: rotate(0deg); } 42% { transform: rotate(4.8deg); } 76% { transform: rotate(-2.6deg); } }
-      @keyframes urpppBgSwayC { 0%, 100% { transform: rotate(0deg); } 45% { transform: rotate(-4.2deg); } 78% { transform: rotate(2.4deg); } }
-      @keyframes urpppBgSwayD { 0%, 100% { transform: rotate(0deg); } 45% { transform: rotate(4.8deg); } 78% { transform: rotate(-2.4deg); } }
-      @keyframes urpppBgDriftR { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(-4.6%, 2.4%, 0); } }
-      @keyframes urpppBgDriftL1 { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(3.2%, 1.8%, 0); } }
-      @keyframes urpppBgDriftL2 { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(5.2%, 2.8%, 0); } }
-      @keyframes urpppBgDriftL3 { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(4.0%, 2.0%, 0); } }
-      @media (prefers-reduced-motion: reduce) {
-        .urppp-bg-svg-layer .urppp-bg-svg-plane.is-motion { animation: none !important; will-change: auto !important; }
+      .urppp-bg-svg-layer.is-ready,
+      html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark .urppp-bg-svg-layer.is-ready {
+        background-image: none;
+      }
+      .urppp-bg-svg-layer > .urppp-bg-svg-canvas {
+        position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+        opacity: 0; pointer-events: none;
+      }
+      .urppp-bg-svg-layer.is-ready > .urppp-bg-svg-canvas { opacity: 1; }
+      /* 仅旧版不支持 CanvasRenderingContext2D.filter 的浏览器回退到轻量 CSS 模糊 */
+      html.urppp-bg-blur-on .urppp-bg-svg-layer.urppp-bg-svg-css-blur > .urppp-bg-svg-canvas {
+        inset: -32px; width: calc(100% + 64px); height: calc(100% + 64px);
+        filter: blur(var(--urppp-bg-blur, 0px));
       }
       /* 需要压过任意内置/商店主题（含 editorial / neu / brutal）的实色背景规则 */
       html.urppp-custom-bg.urppp-custom-bg body .main-container,

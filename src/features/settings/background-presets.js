@@ -1,9 +1,10 @@
 /**
- * @file 内置 Apple 风格动态 SVG 背景预设（纯 GPU 合成器分层动画版）。
+ * @file 内置 Apple 风格动态 SVG 背景预设（预烘焙低分位图单画布合成版）。
  *
- * 每款预设拆分为静止底图与 4 个无滤镜、无 SMIL 的独立静态矢量图层，交由 CSS
- * `@keyframes transform` 在 GPU 合成器线程独立驱动（0 次主线程 Paint/Raster/Commit），
- * 即使在清爽模式高频触控板滑动或叠加液态玻璃折射下，动态壁纸也保持 60/120Hz 流畅流动。
+ * 每款预设拆分为静止底图与 4 个无滤镜、无 SMIL 的独立静态矢量图层，各层仅保留
+ * 实际引用的渐变定义。运行时由 background-preset-renderer 一次性把各层 SVG 光栅化
+ * 为低分辨率 GPU ImageBitmap，再合批到唯一 1 张不透明 <canvas> 上按受控帧率输出，
+ * 避免多全屏矢量瓦片叠加、高倍 overdraw 与运行期 SVG 重复计算。
  */
 
 function toSvgDataUrl(svg) {
@@ -11,8 +12,27 @@ function toSvgDataUrl(svg) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(compact);
 }
 
+/** 按图层实际引用的 url(#id) 裁剪渐变定义，减少无用解析与脚本产物体积 */
+export function pruneSvgDefs(defs, body) {
+  const rawDefs = String(defs || '');
+  const rawBody = String(body || '');
+  const used = new Set();
+  const refRe = /url\(#([^)\s'"]+)\)/g;
+  let m;
+  while ((m = refRe.exec(rawBody)) !== null) used.add(m[1]);
+  if (!used.size) return '';
+  const kept = [];
+  const blockRe = /<(linearGradient|radialGradient)\b[^>]*\bid="([^"]+)"[^>]*>[\s\S]*?<\/\1>/g;
+  while ((m = blockRe.exec(rawDefs)) !== null) {
+    if (used.has(m[2])) kept.push(m[0]);
+  }
+  return kept.join('');
+}
+
 function wrapSvg(defs, body, width = 960, height = 576) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice"><defs>${defs}</defs>${body}</svg>`;
+  const trimmedDefs = pruneSvgDefs(defs, body);
+  const defsBlock = trimmedDefs ? `<defs>${trimmedDefs}</defs>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">${defsBlock}${body}</svg>`;
 }
 
 function buildLayeredPreset({ id, name, defs, base, layers }) {
