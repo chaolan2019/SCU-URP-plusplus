@@ -13,8 +13,10 @@ import { BACKGROUND_PRESETS, getBackgroundPreset } from './background-presets.js
 import {
   destroyAnimatedPresetCanvas,
   mountAnimatedPresetCanvas,
+  preloadAnimatedPreset,
   syncAnimatedPresetHost,
   updateAnimatedPresetAppearance,
+  waitAnimatedPresetReady,
 } from './background-preset-renderer.js';
 import {
   compositeBackgroundColor,
@@ -562,6 +564,113 @@ function syncPreviewVideo(preview, url) {
   safePlay(video);
 }
 
+const imagePreloadRuntime = {
+  url: '',
+  promise: null,
+  done: false,
+};
+
+function startImagePreload(url) {
+  if (!url) return Promise.resolve();
+  if (imagePreloadRuntime.url === url && imagePreloadRuntime.promise) {
+    return imagePreloadRuntime.promise;
+  }
+  const ImageCtor = typeof Image === 'function' ? Image : null;
+  if (!ImageCtor) return Promise.resolve();
+  imagePreloadRuntime.url = url;
+  imagePreloadRuntime.done = false;
+  const p = new Promise((resolve) => {
+    const img = new ImageCtor();
+    const finish = () => {
+      if (imagePreloadRuntime.url === url) imagePreloadRuntime.done = true;
+      resolve();
+    };
+    img.onload = () => {
+      if (typeof img.decode === 'function') img.decode().then(finish, finish);
+      else finish();
+    };
+    img.onerror = finish;
+    img.src = url;
+  });
+  imagePreloadRuntime.promise = p;
+  return p;
+}
+
+/** document-start 阶段尽早写入背景 CSS 变量并预解码，缩短首屏等待 */
+export function prewarmBackground(doc, background) {
+  const root = doc && doc.documentElement;
+  if (!root) return false;
+  const bg = normalizeBackground(background);
+  if (bg.kind === 'none') return false;
+  root.classList.toggle('urppp-bg-dark-boost', bg.darkBoost);
+  root.classList.toggle('urppp-bg-blur-on', bg.blurEnabled && bg.blur > 0);
+  root.style.setProperty('--urppp-bg-mask', backgroundMaskValue(bg));
+  root.style.setProperty('--urppp-bg-blur', backgroundBlurValue(bg));
+  root.classList.add('urppp-custom-bg');
+  if (isVideoBackground(bg)) {
+    root.classList.add('urppp-custom-bg-video');
+    return true;
+  }
+  root.style.setProperty('--urppp-bg-image', backgroundCssValue(bg));
+  if (bg.kind === 'preset') {
+    const preset = getBackgroundPreset(bg.value);
+    if (preset) {
+      root.classList.add('urppp-custom-bg-animated');
+      preloadAnimatedPreset(preset);
+    }
+  } else if (bg.value) {
+    startImagePreload(bg.value);
+  }
+  return true;
+}
+
+/** 等待当前自定义背景首帧就绪（供启动遮罩放行前同步，带超时上限绝不卡死） */
+export function waitBackgroundReady(doc, maxMs = 480) {
+  const bg = toneRuntime.lastBg;
+  if (!bg || bg.kind === 'none') return Promise.resolve();
+  const limit = Math.max(0, Number(maxMs) || 0);
+  const raceTimeout = (promise) => {
+    if (!promise || typeof promise.then !== 'function') return Promise.resolve();
+    if (!limit) return promise.catch(() => {});
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(done, limit);
+      promise.then(done, done);
+    });
+  };
+  if (bg.kind === 'preset') {
+    return waitAnimatedPresetReady(doc, limit);
+  }
+  if (bg.kind === 'url' || bg.kind === 'local') {
+    if (imagePreloadRuntime.url === bg.value && imagePreloadRuntime.done) return Promise.resolve();
+    return raceTimeout(startImagePreload(bg.value));
+  }
+  if (isVideoBackground(bg)) {
+    const layer = doc && (doc.querySelector('#urppp-clean-root > .urppp-bg-video-layer') || doc.getElementById('urppp-bg-video-layer'));
+    if (!layer || layer.classList.contains('is-ready')) return Promise.resolve();
+    const video = layer.querySelector('video');
+    if (!video || video.readyState >= 2) return Promise.resolve();
+    return raceTimeout(new Promise((resolve) => {
+      const done = () => {
+        video.removeEventListener('loadeddata', done);
+        video.removeEventListener('canplay', done);
+        video.removeEventListener('error', done);
+        resolve();
+      };
+      video.addEventListener('loadeddata', done, { once: true });
+      video.addEventListener('canplay', done, { once: true });
+      video.addEventListener('error', done, { once: true });
+    }));
+  }
+  return Promise.resolve();
+}
+
 /** 把背景写到 documentElement：图片/SVG 走 CSS 变量，视频挂固定视频层 */
 export function applyBackground(doc, background, options = {}) {
   const root = doc && doc.documentElement;
@@ -607,6 +716,7 @@ export function applyBackground(doc, background, options = {}) {
       else clearAnimatedPresetLayers(doc);
     } else {
       clearAnimatedPresetLayers(doc);
+      if (bg.value) startImagePreload(bg.value);
     }
     updateImageContrast(doc, bg, options.gmXmlHttp);
     return true;

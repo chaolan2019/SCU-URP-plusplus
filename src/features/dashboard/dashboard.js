@@ -169,7 +169,38 @@ export function createDashboardController({ deps }) {
     container.appendChild(card);
   }
 
+  function extractInfoboxParts(box) {
+    if (!box) return { value: '', label: '' };
+    // 优先读取 ACE 原生结构，避免父级 display:none 时 innerText 丢失换行或返回空串
+    const numEl = box.querySelector('.infobox-data-number, .infobox-text, .stat');
+    const contentEls = Array.from(box.querySelectorAll('.infobox-content'));
+    const numText = numEl ? String(numEl.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    const contentText = contentEls
+      .map((el) => String(el.textContent || '').replace(/更多\.\.\./g, '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .join(' ');
+    if (numText || contentText) {
+      return { value: numText || contentText, label: numText ? contentText : '' };
+    }
+    // 兜底：按子块拆行提取非空文本（不依赖可见态 innerText）
+    const chunks = [];
+    const dataHost = box.querySelector('.infobox-data') || box;
+    Array.from(dataHost.children || []).forEach((child) => {
+      const txt = String(child.textContent || '').replace(/更多\.\.\./g, '').replace(/\s+/g, ' ').trim();
+      if (txt) chunks.push(txt);
+    });
+    if (!chunks.length) {
+      const raw = String(box.innerText || box.textContent || '')
+        .split(/\n+/)
+        .map((l) => l.replace(/更多\.\.\./g, '').trim())
+        .filter(Boolean);
+      chunks.push(...raw);
+    }
+    return { value: chunks[0] || '', label: chunks.slice(1).join(' ').trim() };
+  }
+
   function rebuildDashboard() {
+    try { if (typeof deps.ensureDashboardStyles === 'function') deps.ensureDashboardStyles(); } catch (_) { /* ignore */ }
     try { bindScheduleHoverNearCursor(); } catch (_) { /* ignore */ }
     if (document.getElementById('urppp-dashboard')) return;
 
@@ -202,16 +233,6 @@ export function createDashboardController({ deps }) {
     const warningModal = pageContent.querySelector('#warningInfo');
     if (warningModal) document.body.appendChild(warningModal);
 
-    // 隐藏原始 widget 所在的容器列
-    widgets.forEach((w) => {
-      const col = w.closest('.widget-container-col, [class*="col-"]');
-      if (col) col.style.display = 'none';
-    });
-    // 兜底：隐藏 page-content 下直接的一级 row
-    pageContent.querySelectorAll(':scope > .row').forEach((row) => {
-      row.style.display = 'none';
-    });
-
     // 生成学业概览卡片（骨架屏 → 真实数据）
     const statsGrid = dashboard.querySelector('#urppp-stats');
     const skeletonCount = Math.max(infoboxes.length, 5);
@@ -224,12 +245,13 @@ export function createDashboardController({ deps }) {
 
     function updateStats() {
       const boxes = studyWidget ? Array.from(studyWidget.querySelectorAll('.infobox')) : [];
-      if (boxes.length === 0) return;
+      if (boxes.length === 0) return false;
+      const parsed = boxes.map((box) => ({ box, ...extractInfoboxParts(box) }));
+      // 原始 .infobox 尚未异步回填文本时保留骨架屏，避免清成一排空白胶囊
+      if (!parsed.some((item) => item.value || item.label)) return false;
       statsGrid.innerHTML = '';
-      boxes.forEach((box) => {
-        const lines = box.innerText.trim().split(/\n+/).map((l) => l.trim()).filter((l) => l);
-        const value = lines[0] || '';
-        const label = lines.slice(1).join(' ').replace(/更多\.\.\./g, '').trim();
+      parsed.forEach(({ box, value, label }) => {
+        if (!value && !label) return;
         const isTextValue = /[\u4e00-\u9fa5]/.test(value) || value.length > 5;
         const valueClass = isTextValue ? 'value urppp-stat-value-text' : 'value';
         const link = box.closest('a');
@@ -244,15 +266,27 @@ export function createDashboardController({ deps }) {
         card.innerHTML = `<div class="${valueClass}">${privacyMarkup.valueHtml}</div><div class="label">${privacyMarkup.labelHtml}</div>`;
         statsGrid.appendChild(card);
       });
+      return true;
     }
 
+    // 隐藏原始列前先同步读取一次已有学业数据
     updateStats();
 
-    // 监听学业信息数据异步加载
+    // 隐藏原始 widget 所在的容器列
+    widgets.forEach((w) => {
+      const col = w.closest('.widget-container-col, [class*="col-"]');
+      if (col) col.style.display = 'none';
+    });
+    // 兜底：隐藏 page-content 下直接的一级 row
+    pageContent.querySelectorAll(':scope > .row').forEach((row) => {
+      row.style.display = 'none';
+    });
+
+    // 监听学业信息数据异步加载（兼容慢网异步填充）
     if (studyWidget) {
       const statsObserver = new MutationObserver(() => updateStats());
-      statsObserver.observe(studyWidget, { childList: true, subtree: true });
-      setTimeout(() => statsObserver.disconnect(), 5000);
+      statsObserver.observe(studyWidget, { childList: true, subtree: true, characterData: true });
+      setTimeout(() => statsObserver.disconnect(), 15000);
     }
 
     // 包装并移动 widget

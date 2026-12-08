@@ -101,18 +101,24 @@
         position: fixed; top: 0; left: 0; right: 0; bottom: auto;
         width: 100%; height: 100vh; height: 100lvh; min-height: 100%;
         z-index: -1; pointer-events: none; overflow: hidden; contain: strict;
+        background-color: var(--urppp-bg-fallback, var(--bg));
+      }
+      .urppp-bg-svg-layer::before {
+        content: ''; position: absolute; inset: 0; pointer-events: none;
         background-image: var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))), var(--urppp-bg-image);
         background-size: cover; background-position: center center; background-repeat: no-repeat;
+        transform: scale(var(--urppp-bg-placeholder-scale, 1));
+        transform-origin: center center;
       }
-      html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark .urppp-bg-svg-layer {
+      html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark .urppp-bg-svg-layer::before {
         background-image:
           linear-gradient(rgba(0,0,0,.42), rgba(0,0,0,.42)),
           var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))),
           var(--urppp-bg-image);
       }
-      .urppp-bg-svg-layer.is-ready,
-      html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark .urppp-bg-svg-layer.is-ready {
-        background-image: none;
+      .urppp-bg-svg-layer.is-ready::before,
+      html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark .urppp-bg-svg-layer.is-ready::before {
+        display: none;
       }
       .urppp-bg-svg-layer > .urppp-bg-svg-stage {
         position: absolute; inset: 0; pointer-events: none; overflow: hidden;
@@ -150,6 +156,10 @@
       @keyframes urpppBgDriftL2 { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(5.0%, 2.6%, 0); } }
       @media (prefers-reduced-motion: reduce) {
         .urppp-bg-svg-layer .urppp-bg-svg-img.is-motion { animation: none !important; will-change: auto !important; }
+      }
+      /* 移动端液态玻璃交互瞬间暂歇壁纸位移，释放 GPU 模糊重采样队列（位移 <0.3px 肉眼无感） */
+      html.urppp-lg-touching .urppp-bg-svg-layer .urppp-bg-svg-img.is-motion {
+        animation-play-state: paused !important;
       }
       /* 需要压过任意内置/商店主题（含 editorial / neu / brutal）的实色背景规则 */
       html.urppp-custom-bg.urppp-custom-bg body .main-container,
@@ -550,9 +560,9 @@
         border-radius: 2px !important;
         background: var(--primary) !important;
       }
-      /* 卡片 / 面板 */
-      .widget-box:not(#curriculumInfo-divcon):not(#curriculumInfo-divcon1):not(#curriculumInfo-divcon2):not(#calssInfo-divcon):not(#classroomInfo-divcon):not(#billContainer):not([id$="_scroll"]),
-      .widget-box.transparent:not(#curriculumInfo-divcon):not(#curriculumInfo-divcon1):not(#curriculumInfo-divcon2):not(#calssInfo-divcon):not(#classroomInfo-divcon):not(#billContainer):not([id$="_scroll"]),
+      /* 卡片 / 面板（用 :where 降权排除列表，防止压过首页仪表板内层 widget-box 去壳规则） */
+      .widget-box:not(:where(#curriculumInfo-divcon, #curriculumInfo-divcon1, #curriculumInfo-divcon2, #calssInfo-divcon, #classroomInfo-divcon, #billContainer, [id$="_scroll"])),
+      .widget-box.transparent:not(:where(#curriculumInfo-divcon, #curriculumInfo-divcon1, #curriculumInfo-divcon2, #calssInfo-divcon, #classroomInfo-divcon, #billContainer, [id$="_scroll"])),
       .panel,
       .panel-default,
       .panel-primary,
@@ -570,7 +580,7 @@
         box-shadow: var(--shadow) !important;
         overflow: hidden !important;
       }
-      .widget-box:not(#curriculumInfo-divcon):not(#curriculumInfo-divcon1):not(#curriculumInfo-divcon2):not(#calssInfo-divcon):not(#classroomInfo-divcon):not(#billContainer):not([id$="_scroll"]) {
+      .widget-box:not(:where(#curriculumInfo-divcon, #curriculumInfo-divcon1, #curriculumInfo-divcon2, #calssInfo-divcon, #classroomInfo-divcon, #billContainer, [id$="_scroll"])) {
         margin-bottom: 18px !important;
       }
       .widget-header,
@@ -989,9 +999,8 @@
         width: 100% !important;
         max-width: 100% !important;
       }
-      /* widget 本体保证是唯一卡片壳（排除右侧滑出抽屉，它们也带 widget-box class） */
-      .page-content .widget-box:not(#curriculumInfo-divcon):not(#curriculumInfo-divcon1):not(#curriculumInfo-divcon2):not(#calssInfo-divcon):not(#classroomInfo-divcon):not(#billContainer):not([id$="_scroll"]),
-      #page-content-template .widget-box:not(#curriculumInfo-divcon):not(#curriculumInfo-divcon1):not(#curriculumInfo-divcon2):not(#calssInfo-divcon):not(#classroomInfo-divcon):not(#billContainer):not([id$="_scroll"]) {
+      /* widget 本体保证是唯一卡片壳（排除右侧滑出抽屉；:where 降权让首页仪表板内层可干净脱壳） */
+      :where(.page-content, #page-content-template) .widget-box:not(:where(#curriculumInfo-divcon, #curriculumInfo-divcon1, #curriculumInfo-divcon2, #calssInfo-divcon, #classroomInfo-divcon, #billContainer, [id$="_scroll"])) {
         background: var(--surface) !important;
         border: var(--urppp-card-border, none) !important;
         border-radius: var(--radius) !important;

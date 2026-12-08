@@ -55,6 +55,9 @@ export function createSettingsPanelController(options) {
     void panel.offsetWidth;
     mask.classList.add('open');
     panel.classList.add('open');
+    if (document.documentElement && document.documentElement.classList) {
+      document.documentElement.classList.add('urppp-settings-open');
+    }
     try {
       const body = panel.querySelector('.urppp-set-body');
       if (body) body.scrollTop = 0;
@@ -67,6 +70,9 @@ export function createSettingsPanelController(options) {
     const mask = document.getElementById('urppp-settings-mask');
     if (panel) panel.classList.remove('open');
     if (mask) mask.classList.remove('open');
+    if (document.documentElement && document.documentElement.classList) {
+      document.documentElement.classList.remove('urppp-settings-open');
+    }
     // 面板收起时同步隐藏/清理由面板内操作触发的浮窗（toast/确认条/下载进度），避免残留
     try {
       const dl = document.getElementById('urppp-dl-progress');

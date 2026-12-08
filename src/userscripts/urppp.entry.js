@@ -53,8 +53,10 @@ import {
   applyBackground,
   createBackgroundController,
   normalizeBackground,
+  prewarmBackground,
   refreshBackgroundContrast,
   syncBackgroundVideoForCleanMode,
+  waitBackgroundReady,
 } from '../features/settings/background.js';
 import { syncThemeSettingsControls } from '../features/settings/theme-settings.js';
 import {
@@ -927,9 +929,16 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
         window.__urpppCleanBootRevealQueued = false;
         hideBootLoader();
       };
-      // 等待数据完成后的 DOM 更新进入渲染帧；帧边界不是加载等待时间。
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(reveal));
-      else reveal();
+      const scheduleReveal = () => {
+        // 等待数据完成后的 DOM 更新进入渲染帧；帧边界不是加载等待时间。
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(reveal));
+        else reveal();
+      };
+      if (timedOut) {
+        scheduleReveal();
+      } else {
+        waitBackgroundReady(document, 480).then(scheduleReveal, scheduleReveal);
+      }
     } catch (_) {}
   };
   // 页面资源加载完成是普通页面与默认清爽共同需要的启动事件。
@@ -1284,11 +1293,11 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
     return writeJsonSetting(SCHEDULE_JSON_FORMAT_KEY, normalized);
   }
 
-  // 清爽模式自动进入仅首页；其它业务页不自动弹出
+  // 清爽模式自动进入仅首页；其它业务页不自动弹出（兼容 /index.jsp）
   function isHomePage() {
     try {
       const p = String(location.pathname || '').replace(/\/+$/, '') || '/';
-      return p === '/' || p === '/index' || /\/index\.html?$/i.test(p);
+      return p === '/' || /^\/index(?:\.(?:html?|jsp))?$/i.test(p);
     } catch (_) {
       return false;
     }
@@ -2383,6 +2392,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         sidebar.style.setProperty('transform', `translate3d(${startX}px, 0, 0)`, 'important');
         sidebar.classList.toggle('urppp-drawer-closing', !open);
         sidebar.classList.add('display');
+        if (open) document.documentElement.classList.add('urppp-drawer-open');
 
         const settle = () => {
           sidebar.style.setProperty('transform', `translate3d(${endX}px, 0, 0)`, 'important');
@@ -2391,6 +2401,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
             sidebar.style.setProperty('pointer-events', 'auto', 'important');
           } else {
             sidebar.classList.remove('display', 'urppp-drawer-closing');
+            document.documentElement.classList.remove('urppp-drawer-open');
             sidebar.style.setProperty('visibility', 'hidden', 'important');
             sidebar.style.setProperty('z-index', hiddenZ, 'important');
           }
@@ -3039,13 +3050,13 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       window.__urpppReadyHidden = true;
       try { document.body.classList.add('urppp-ready'); hideBootLoader(); } catch (_) {}
     };
-    // load 后等待实际首屏几何稳定；移动端的导航转换和后续 DOM 改写也会触发观察器重新确认。
+    // load 后等待实际首屏几何稳定，且同步等待自定义背景首帧解码/烘焙到位（最多 480ms），避免撤罩后背景缩跳。
     const hideAfterLayoutStable = () => {
       window.__urpppVeilBootAt = Math.round(performance.now());
       return waitForInitialLayoutStable(() => {
-      window.__urpppPageLayoutReady = true;
-      notifyCleanBootProgress();
-      markReadyAndHide();
+        window.__urpppPageLayoutReady = true;
+        notifyCleanBootProgress();
+        waitBackgroundReady(document, 480).then(markReadyAndHide, markReadyAndHide);
       });
     };
     hideAfterLayoutStable();
@@ -3484,6 +3495,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   const { rebuildDashboard } = createDashboardController({
     deps: {
+      ensureDashboardStyles,
       statCardPrivacyMarkup: (...args) => statCardPrivacyMarkup(...args),
     },
   });
@@ -4325,7 +4337,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     deps: { scoreToNumber, scoreToGpa },
   });
 
-  const { metricHtml, occupancyHtml, render, renderScheduleBoard, roomPickerHtml, scheduleRender } = createCleanModeRenderer({
+  const { metricHtml, occupancyHtml, refreshScheduleSection, render, renderScheduleBoard, roomPickerHtml, scheduleRender } = createCleanModeRenderer({
     state,
     deps: {
       DIRECT_EDIT_LABELS,
@@ -4406,6 +4418,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       loadBuildingOccupancy,
       metricHtml,
       occupancyHtml,
+      refreshScheduleSection,
       render,
       renderScheduleBoard,
       rootEl: () => rootEl(),
@@ -4772,6 +4785,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   // 尽早注入已下载主题CSS并应用皮肤（刷新时 body 构建前即设 data-urppp-skin，避免先白后暖黄/主题色迟载）
   try { injectAllStoreThemeStyles(); } catch (_) {}
+  // document-start 阶段提前预热自定义背景变量与图像/预设解码，避免撤遮罩时背景尚未就绪
+  try { prewarmBackground(document, readCustomBackground()); } catch (_) {}
 
   // 首帧防闪：智能应用推荐页常作为 iframe 弹窗内容加载，趁最早时机把变量与专属样式落好。
   // 内层脚本注入之前的空窗由宿主侧的 layer-guard 填上（它会把主题底色写进本页）；

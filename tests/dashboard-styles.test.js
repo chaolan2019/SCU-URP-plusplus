@@ -23,4 +23,6 @@ test('dashboard owns home reconstruction styles', async () => {
   assert.match(dashboardStyles, /\.urppp-stat-card/);
   assert.match(dashboardStyles, /\.urppp-welcome/);
   assert.match(dashboardStyles, /#urppp-dashboard \.btn-app/);
+  assert.match(dashboardStyles, /#urppp-dashboard \.widget-header\s*\{\s*display:\s*none\s*!important/);
+  assert.match(dashboardStyles, /#urppp-dashboard \.widget-box\s*\{[^}]*border:\s*none\s*!important/);
 });

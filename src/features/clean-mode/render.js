@@ -447,6 +447,25 @@ export function createCleanModeRenderer({ state, deps }) {
     reportBootProgress();
   }
 
+  /** 仅原地替换课表网格与周次标签，绝不重建整页 DOM，避免切周重播全页卡片/服务/成绩动画 */
+  function refreshScheduleSection() {
+    const el = deps.ensureRoot();
+    const wrap = el && typeof el.querySelector === 'function' ? el.querySelector('.uc-schedule-wrap') : null;
+    if (!wrap) {
+      render();
+      return;
+    }
+    const weekNo = deps.getViewWeekNumber();
+    const courses = (state.schedule && state.schedule.courses) || [];
+    wrap.innerHTML = renderScheduleBoard(courses, weekNo);
+    const label = el.querySelector('.uc-week-label');
+    if (label) label.textContent = `第${weekNo}周`;
+    const cur = el.querySelector('.uc-week-cur');
+    if (cur) cur.textContent = courses.length ? `${courses.length} 课次` : ((state.schedule && state.schedule.error) || '');
+    deps.bindUI(wrap);
+    deps.applyPersonalDisplay(wrap);
+  }
+
   function scheduleRender() {
     if (!state.open || cleanRenderFrame) return;
     const run = () => {
@@ -461,6 +480,7 @@ export function createCleanModeRenderer({ state, deps }) {
     analysisHtml,
     metricHtml,
     occupancyHtml,
+    refreshScheduleSection,
     render,
     renderScheduleBoard,
     roomPickerHtml,

@@ -201,6 +201,45 @@ function resolveGroups(preset) {
   }));
 }
 
+function computeBleed(preset, vw, vh) {
+  const groups = resolveGroups(preset);
+  const hasRotate = groups.some((g) => {
+    const spec = PRESET_MOTION_SPECS[g.anim];
+    return spec && spec.type === 'rotate';
+  });
+  const bleedX = hasRotate ? Math.min(1.42, Math.max(1.16, 1 + 0.12 * (vh / Math.max(vw, 1)))) : 1.14;
+  const bleedY = hasRotate ? 1.16 : 1.14;
+  return { groups, bleedX, bleedY };
+}
+
+/** 提前触发预设 SVG 图像解码，缩短首屏烘焙等待 */
+export function preloadAnimatedPreset(preset) {
+  if (!preset || !Array.isArray(preset.layers) || !preset.layers.length) return Promise.resolve(null);
+  return decodePresetImages(preset).catch(() => null);
+}
+
+/** 等待当前文档的动态预设背景首次烘焙并解码就绪（带超时兜底，不卡死启动遮罩） */
+export function waitAnimatedPresetReady(doc, maxMs = 480) {
+  const rt = doc && docRuntimes.get(doc);
+  if (!rt || !rt.preset) return Promise.resolve();
+  if (rt.layer && rt.layer.classList && rt.layer.classList.contains('is-ready')) return Promise.resolve();
+  const pending = rt.readyPromise;
+  if (!pending || typeof pending.then !== 'function') return Promise.resolve();
+  const limit = Math.max(0, Number(maxMs) || 0);
+  if (!limit) return pending.catch(() => {});
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(done, limit);
+    pending.then(done, done);
+  });
+}
+
 async function bakePresetPlanes(doc, preset, dims, blurPx) {
   const blurBucket = blurPx > 0 ? Math.round(blurPx * 2) / 2 : 0;
   const cacheKey = `${preset.id}|${dims.width}x${dims.height}|${blurBucket}`;
@@ -224,13 +263,7 @@ async function bakePresetPlanes(doc, preset, dims, blurPx) {
   const scaledBlur = useBakedBlur ? Math.max(0.5, blurBucket * dims.scale) : 0;
   const pad = useBakedBlur ? Math.ceil(scaledBlur * 2.5) : 0;
 
-  const groups = resolveGroups(preset);
-  const hasRotate = groups.some((g) => {
-    const spec = PRESET_MOTION_SPECS[g.anim];
-    return spec && spec.type === 'rotate';
-  });
-  const bleedX = hasRotate ? Math.min(1.42, Math.max(1.16, 1 + 0.12 * (dims.height / Math.max(dims.width, 1)))) : 1.14;
-  const bleedY = hasRotate ? 1.16 : 1.14;
+  const { groups, bleedX, bleedY } = computeBleed(preset, dims.width, dims.height);
 
   const refW = decoded[0].natW || 1200;
   const refH = decoded[0].natH || 720;
@@ -327,6 +360,7 @@ function getOrCreateRuntime(doc) {
       lastViewportH: 0,
       blurPx: 0,
       bakeToken: 0,
+      readyPromise: null,
       resizeTimer: 0,
       blurTimer: 0,
       listenersBound: false,
@@ -394,6 +428,12 @@ async function rebuildBakedPlanes(rt) {
 
   const blurPx = (rt.bg && rt.bg.blurEnabled && rt.bg.blur > 0) ? rt.bg.blur : 0;
   const dims = computeCanvasDimensions(vw, vh, isMobile, dpr, blurPx > 0);
+  // 占位静态底图与预烘焙层保持同构图比例，杜绝未就绪态切到动态层时出现「缩小版跳大」
+  const { bleedX, bleedY } = computeBleed(preset, dims.width, dims.height);
+  const baseCover = Math.max(dims.width / 1200, dims.height / 720);
+  const targetCover = Math.max((dims.width * bleedX) / 1200, (dims.height * bleedY) / 720);
+  const placeholderScale = baseCover > 0 ? Math.max(1, targetCover / baseCover) : Math.max(bleedX, bleedY);
+  rt.layer.style.setProperty('--urppp-bg-placeholder-scale', placeholderScale.toFixed(4));
   rt.blurPx = blurPx;
   const myToken = ++rt.bakeToken;
 
@@ -490,7 +530,7 @@ export function mountAnimatedPresetCanvas(doc, preset, bg) {
   if (freshlyCreated || prevPresetId !== preset.id || !stage.childElementCount) {
     layer.classList.remove('is-ready');
     clearTimeout(rt.blurTimer);
-    rebuildBakedPlanes(rt);
+    rt.readyPromise = rebuildBakedPlanes(rt);
     return;
   }
 
@@ -498,7 +538,7 @@ export function mountAnimatedPresetCanvas(doc, preset, bg) {
     rt.blurPx = nextBlur;
     clearTimeout(rt.blurTimer);
     rt.blurTimer = setTimeout(() => {
-      if (rt.preset && rt.preset.id === preset.id) rebuildBakedPlanes(rt);
+      if (rt.preset && rt.preset.id === preset.id) rt.readyPromise = rebuildBakedPlanes(rt);
     }, BLUR_REBAKE_DEBOUNCE_MS);
   }
 }

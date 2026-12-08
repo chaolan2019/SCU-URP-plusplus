@@ -96,9 +96,9 @@
       .urppp-card-tools .widget-toolbar a { color: var(--text-secondary) !important; margin-left: 12px; font-size: 14px; }
       .urppp-card-tools .widget-toolbar a:hover { color: var(--primary) !important; }
       .urppp-card-body { padding: 16px 20px; }
-      #urppp-dashboard .widget-box { background: transparent; border: none; border-radius: 0; box-shadow: none; margin-bottom: 0; }
-      #urppp-dashboard .widget-header { display: none; }
-      #urppp-dashboard .widget-body { background: transparent; border: none; padding: 0; }
+      #urppp-dashboard .widget-box { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; margin-bottom: 0 !important; padding: 0 !important; }
+      #urppp-dashboard .widget-header { display: none !important; }
+      #urppp-dashboard .widget-body { background: transparent !important; border: none !important; padding: 0 !important; }
       #urppp-dashboard .tabContent { counter-reset: urppp-notice; }
       /* 站点会给 h3.click-item 写 inline white；CSS !important 可压过非 !important 的 inline */
       #urppp-dashboard .tabContent h3,

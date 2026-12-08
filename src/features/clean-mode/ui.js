@@ -16,6 +16,14 @@ export function createCleanModeUI({ state, deps }) {
       node.addEventListener('click', () => {
         state.scoreAnalysisTab = node.getAttribute('data-sa-tab') === 'analysis' ? 'analysis' : 'overview';
         deps.render();
+        const activePane = typeof document !== 'undefined' && document.querySelector
+          ? document.querySelector('#urppp-clean-root .uc-sa-pane:not([hidden])')
+          : null;
+        if (activePane) {
+          activePane.classList.remove('uc-pane-anim');
+          void activePane.offsetWidth;
+          activePane.classList.add('uc-pane-anim');
+        }
       });
     });
     scope.querySelectorAll('[data-href]').forEach((node) => {
@@ -160,7 +168,11 @@ export function createCleanModeUI({ state, deps }) {
         return { ghost, target, cur };
       } catch (_) { return null; }
     };
-    // 无动画直接切周（按钮路径：点击直接换屏；幽灵层动画仅保留给移动端手势）
+    // 无动画直接切周（仅局部替换课表，不重建整页，零全页动画重播）
+    const updateWeekView = () => {
+      if (typeof deps.refreshScheduleSection === 'function') deps.refreshScheduleSection();
+      else deps.render();
+    };
     const applyWeekDelta = (delta) => {
       const courses = (state.schedule && state.schedule.courses) || [];
       const maxWeek = deps.inferMaxWeek(courses);
@@ -169,7 +181,7 @@ export function createCleanModeUI({ state, deps }) {
       if (next === current) return;
       state.weekLocked = true;
       state.viewWeek = next;
-      deps.render();
+      updateWeekView();
       const label = document.querySelector('#urppp-clean-root .uc-week-label');
       if (label) {
         label.classList.remove('uc-pop');
@@ -270,7 +282,7 @@ export function createCleanModeUI({ state, deps }) {
             const maxWeek = deps.inferMaxWeek(courses);
             state.weekLocked = true;
             state.viewWeek = Math.min(maxWeek, Math.max(1, target));
-            deps.render();
+            updateWeekView();
           }, 260);
           setTimeout(clearGhost, 320);
         } else {
@@ -290,7 +302,7 @@ export function createCleanModeUI({ state, deps }) {
         state.weekLocked = false;
         const system = deps.getCurrentWeekNumber() || state._termWeek || 1;
         state.viewWeek = system;
-        deps.render();
+        updateWeekView();
         const label = document.querySelector('#urppp-clean-root .uc-week-label');
         if (label) {
           label.classList.remove('uc-pop');
@@ -320,6 +332,9 @@ export function createCleanModeUI({ state, deps }) {
     }
     mask.classList.add('open');
     modal.classList.add('open');
+    if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
+      document.documentElement.classList.add('urppp-modal-open');
+    }
     el.querySelector('#uc-modal-title').textContent = title;
     el.querySelector('#uc-modal-body').innerHTML = body;
     el.querySelector('#uc-modal-ft').innerHTML = footer || '';
@@ -342,6 +357,9 @@ export function createCleanModeUI({ state, deps }) {
     }
     el.querySelector('#uc-mask').classList.remove('open');
     el.querySelector('#uc-modal').classList.remove('open');
+    if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
+      document.documentElement.classList.remove('urppp-modal-open');
+    }
   }
 
   function openScoreModal(kind) {

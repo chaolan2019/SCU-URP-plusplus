@@ -279,6 +279,7 @@ function openCalendarModal(termId, today) {
   const activate = () => {
     if (!el.isConnected || el.classList.contains('closing')) return;
     el.classList.add('open');
+    if (doc.documentElement && doc.documentElement.classList) doc.documentElement.classList.add('urppp-modal-open');
   };
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(activate);
   setTimeout(activate, 16);
@@ -305,6 +306,7 @@ function closeCalendarModal() {
   // 退出动画：反向淡出缩放（与进入对称），播完再移除
   el.classList.remove('open');
   el.classList.add('closing');
+  if (doc.documentElement && doc.documentElement.classList) doc.documentElement.classList.remove('urppp-modal-open');
   clearTimeout(el.__calCloseTimer);
   el.__calCloseTimer = setTimeout(() => { el.remove(); }, 200);
 }

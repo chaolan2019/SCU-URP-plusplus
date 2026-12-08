@@ -358,7 +358,7 @@ html.urppp-clean-lock,html.urppp-clean-lock body{overflow:hidden!important}
 #urppp-clean-root .uc-mobile.uc-tab-enter{animation:ucTabFade .34s var(--urppp-spring-fluid,cubic-bezier(.22,1.16,.36,1)) both}
 #urppp-clean-root .uc-mobile.uc-tab-enter-next{animation:ucTabNext .36s var(--urppp-spring-fluid,cubic-bezier(.22,1.16,.36,1)) both}
 #urppp-clean-root .uc-mobile.uc-tab-enter-prev{animation:ucTabPrev .36s var(--urppp-spring-fluid,cubic-bezier(.22,1.16,.36,1)) both}
-#urppp-clean-root .uc-sa-pane:not([hidden]){animation:ucPaneFade .30s var(--urppp-spring-fluid,cubic-bezier(.22,1.16,.36,1)) both}
+#urppp-clean-root .uc-sa-pane.uc-pane-anim:not([hidden]){animation:ucPaneFade .30s var(--urppp-spring-fluid,cubic-bezier(.22,1.16,.36,1)) both}
 @keyframes ucTopIn{from{opacity:0;transform:translate3d(0,-20px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes ucTabbarIn{from{opacity:0;transform:translate3d(0,28px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes ucCardIn{from{opacity:0;transform:translate3d(0,30px,0) scale(.94)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}

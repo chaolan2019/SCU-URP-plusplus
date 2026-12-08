@@ -134,6 +134,7 @@ export function createCleanModeController({ state, deps }) {
       if (!sidebar) return;
       try { deps.stopDrawerAnimation(sidebar); } catch (_) { /* ignore */ }
       sidebar.classList.remove('display', 'urppp-drawer-closing');
+      document.documentElement.classList.remove('urppp-drawer-open');
       restoreCleanSidebarInline(sidebar);
       if (menuToggle) {
         menuToggle.setAttribute('aria-expanded', 'false');
@@ -241,7 +242,7 @@ export function createCleanModeController({ state, deps }) {
     // 已在清爽模式内（例如点「刷新」）重进时不重播进入动画，只有首次打开才播放
     const alreadyOpen = state.open;
     state.open = true;
-    state.uiReady = false;
+    if (!alreadyOpen) state.uiReady = false;
     state.weekLocked = false;
     const curWeek = deps.getCurrentWeekNumber() || deps.readRememberedTermWeek();
     // 每次进入都按教学周重置；读不到时先用缓存，别默认 1
