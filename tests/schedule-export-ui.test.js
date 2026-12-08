@@ -295,7 +295,7 @@ test('PNG export delegates SVG rendering while retaining current theme ownership
     assert.match(source, new RegExp(`\\b${skin}: \\{ frameRadius:`), skin);
   }
   assert.match(source, /function currentScheduleImageTheme\(\)/);
-  assert.match(source, /return renderScheduleSvg\(data, themeOverride \|\| currentScheduleImageTheme\(\)\)/);
+  assert.match(source, /return renderScheduleSvg\(data, themeOverride \|\| currentScheduleImageTheme\(\), options\)/);
   assert.doesNotMatch(source, /function scheduleImageCourseStyle\(/);
   assert.doesNotMatch(source, /function exportOptionHtml\(/);
   assert.match(source, /const scheduleExportUi = createScheduleExportUi\(\{/);
@@ -305,4 +305,60 @@ test('PNG export delegates SVG rendering while retaining current theme ownership
   assert.doesNotMatch(imageSource, /const gap = 3;/);
   assert.match(imageSource, /background: colors\.bg/);
   assert.match(source, /image:\s*\{\s*theme: currentScheduleImageTheme/);
+});
+
+test('single-week PNG export filters courses by week and formats dates', () => {
+  const data = {
+    semester: { label: '2026-2027学年秋季学期', firstMonday: '2026-09-07' },
+    courses: [{
+      name: '高数',
+      teacher: '王老师',
+      arrangements: [{
+        day: 1,
+        startSection: 1,
+        endSection: 2,
+        weeks: [1, 2, 3],
+        weekDescription: '1-3周',
+        campus: '江安',
+        building: '一教',
+        classroom: 'A101',
+      }],
+    }, {
+      name: '实验课',
+      teacher: '李老师',
+      arrangements: [{
+        day: 2,
+        startSection: 3,
+        endSection: 4,
+        weeks: [4, 5],
+        weekDescription: '4-5周',
+        campus: '江安',
+        building: '二基楼',
+        classroom: 'B202',
+      }],
+    }],
+  };
+  const theme = {
+    id: 'light',
+    skin: 'apple',
+    dark: false,
+    label: '类 Apple · 简约白',
+    colors: {
+      bg: '#F5F5F7', surface: '#FFFFFF', input: '#F5F5F7',
+      text: '#1D1D1F', secondary: '#6E6E73', muted: '#86868B', border: '#D2D2D7', primary: '#0071E3',
+    },
+    shape: {
+      frameRadius: 24, headerRadius: 13, gridRadius: 10, cardRadius: 12,
+      frameStroke: 1, cardStroke: 1, shadow: 'soft',
+    },
+  };
+  const week2 = buildScheduleSvg(data, theme, { now: new Date('2026-09-14T08:00:00Z'), week: 2 });
+  assert.match(week2.svg, /2026-2027学年秋季学期 · 第 2 周课表/);
+  assert.match(week2.svg, /星期一 09\/14/);
+  assert.match(week2.svg, /高数/);
+  assert.doesNotMatch(week2.svg, /实验课/);
+  assert.match(week2.svg, /第 2 周课表 · 共 1 门课程，1 次上课/);
+
+  const week10 = buildScheduleSvg(data, theme, { now: new Date('2026-11-09T08:00:00Z'), week: 10 });
+  assert.match(week10.svg, /第 10 周暂无排课/);
 });

@@ -64,9 +64,16 @@ export function layoutScheduleDay(items) {
   return sorted;
 }
 
-export function scheduleExportEvents(data) {
+export function scheduleExportEvents(data, options = {}) {
+  const week = Number.isInteger(options.week) && options.week > 0 ? options.week : 0;
   const events = [];
-  data.courses.forEach((course) => course.arrangements.forEach((arrangement) => {
+  (data && Array.isArray(data.courses) ? data.courses : []).forEach((course) => (
+    Array.isArray(course.arrangements) ? course.arrangements : []
+  ).forEach((arrangement) => {
+    if (week > 0) {
+      const weeks = Array.isArray(arrangement.weeks) ? arrangement.weeks : [];
+      if (!weeks.includes(week)) return;
+    }
     events.push({
       course,
       arrangement,

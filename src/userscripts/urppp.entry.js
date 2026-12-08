@@ -3953,8 +3953,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     };
   }
 
-  function buildScheduleSvg(data, themeOverride) {
-    return renderScheduleSvg(data, themeOverride || currentScheduleImageTheme());
+  function buildScheduleSvg(data, themeOverride, options) {
+    return renderScheduleSvg(data, themeOverride || currentScheduleImageTheme(), options);
   }
 
   function svgToPngBlob(svgInfo) {
@@ -3986,9 +3986,10 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     });
   }
 
-  async function exportSchedulePng(data) {
-    const blob = await svgToPngBlob(buildScheduleSvg(data));
-    downloadBlob(blob, safeScheduleFilename(data.semester.label) + '.png');
+  async function exportSchedulePng(data, options) {
+    const week = options && Number.isInteger(options.week) && options.week > 0 ? options.week : 0;
+    const blob = await svgToPngBlob(buildScheduleSvg(data, null, week ? { week } : undefined));
+    downloadBlob(blob, safeScheduleFilename(data.semester.label) + (week ? ('-第' + week + '周') : '') + '.png');
   }
 
   function showFeatureToast(message, error) {
@@ -4010,6 +4011,15 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     exportJson: exportScheduleJson,
     exportIcs: exportScheduleIcs,
     exportPng: exportSchedulePng,
+    getCurrentWeek: (source) => {
+      if (source === 'clean' && typeof getViewWeekNumber === 'function') {
+        const v = Number(getViewWeekNumber()) || 0;
+        if (v > 0) return v;
+      }
+      return (typeof getCurrentWeekNumber === 'function' ? Number(getCurrentWeekNumber()) : 0)
+        || (typeof readRememberedTermWeek === 'function' ? Number(readRememberedTermWeek()) : 0)
+        || 0;
+    },
     showToast: showFeatureToast,
     nativePageUrl: SCHEDULE_PAGE_URL,
     navigate: (url) => { location.href = url; },

@@ -29,6 +29,7 @@ export function createScheduleExportUi(dependencies) {
     exportJson,
     exportIcs,
     exportPng,
+    getCurrentWeek,
     showToast,
     nativePageUrl,
     navigate,
@@ -54,6 +55,41 @@ export function createScheduleExportUi(dependencies) {
     });
   }
 
+  function inferWeekFromFirstMonday(data) {
+    const raw = String(data && data.semester && data.semester.firstMonday || '').trim();
+    const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return 0;
+    const monday = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    if (Number.isNaN(monday.getTime())) return 0;
+    const today = new Date();
+    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const diffDays = Math.floor((startOfToday.getTime() - monday.getTime()) / 86400000);
+    return diffDays >= 0 ? Math.min(30, Math.floor(diffDays / 7) + 1) : 1;
+  }
+
+  function resolveTargetWeek(source, data) {
+    try {
+      const fromHost = typeof getCurrentWeek === 'function' ? Number(getCurrentWeek(source)) : 0;
+      if (Number.isInteger(fromHost) && fromHost > 0) return fromHost;
+    } catch (_) { /* ignore */ }
+    const fromMonday = inferWeekFromFirstMonday(data);
+    return fromMonday > 0 ? fromMonday : 1;
+  }
+
+  function refreshWeekOptionLabel(wrap, source) {
+    const btn = wrap && wrap.querySelector('[data-export-type="png-week"]');
+    if (!btn) return;
+    let week = 0;
+    try {
+      const fromHost = typeof getCurrentWeek === 'function' ? Number(getCurrentWeek(source)) : 0;
+      if (Number.isInteger(fromHost) && fromHost > 0) week = fromHost;
+    } catch (_) { /* ignore */ }
+    const titleEl = btn.querySelector('strong');
+    const descEl = btn.querySelector('small');
+    if (titleEl) titleEl.textContent = week ? `PNG 图片（第 ${week} 周）` : 'PNG 图片（本周）';
+    if (descEl) descEl.textContent = week ? `仅导出第 ${week} 周课表高清图片` : '仅导出当前周课表高清图片';
+  }
+
   async function run(type, source, pdfHandler, trigger) {
     if (trigger && trigger.disabled) return;
     const original = trigger && trigger.innerHTML;
@@ -69,12 +105,17 @@ export function createScheduleExportUi(dependencies) {
       }
       const data = await loadData(source);
       const stats = {};
+      let toastTitle = type.toUpperCase();
       if (type === 'json') stats.json = await exportJson(data);
       else if (type === 'ics') stats.ics = await exportIcs(data);
       else if (type === 'png') await exportPng(data);
-      else throw new Error('未知导出格式');
+      else if (type === 'png-week') {
+        const week = resolveTargetWeek(source, data);
+        await exportPng(data, { week });
+        toastTitle = `第 ${week} 周 PNG`;
+      } else throw new Error('未知导出格式');
       const notes = scheduleExportCompletionNotes(type, data, stats);
-      showToast('课表已导出：' + type.toUpperCase() + (notes.length ? '；' + notes.join('，') : ''));
+      showToast('课表已导出：' + toastTitle + (notes.length ? '；' + notes.join('，') : ''));
     } catch (error) {
       if (error && error.message === '已取消导出') return;
       logger.warn('[URP++] schedule export', error);
@@ -95,13 +136,14 @@ export function createScheduleExportUi(dependencies) {
     const wrap = document.createElement('span');
     const triggerLabel = source === 'native' ? '导出课表' : '导出';
     wrap.className = 'urppp-export-wrap';
-    wrap.innerHTML = `<button type="button" class="urppp-export-trigger" aria-haspopup="menu" aria-expanded="false" title="导出课表"><i class="fa fa-cloud-download" aria-hidden="true"></i><span>${triggerLabel}</span><i class="fa fa-angle-down" aria-hidden="true"></i></button><div class="urppp-export-menu" role="menu">${exportOptionHtml('ics', 'fa-calendar', 'ICS 日历', '导入系统日历或日历应用', false)}${exportOptionHtml('json', 'fa-code', 'JSON 数据', '兼容小爱课程导入，可自定义格式', false)}${exportOptionHtml('png', 'fa-image', 'PNG 图片', '完整学期课表高清图片', false)}${exportOptionHtml('pdf', 'fa-file-pdf-o', 'PDF', pdfAvailable ? '使用教务系统原生导出' : '仅原教务课表页面可用', !pdfAvailable)}${pdfAvailable ? '' : '<div class="urppp-export-guide">PDF 依赖原教务课表页面。<button type="button" data-export-native="1">前往本学期课表</button></div>'}</div>`;
+    wrap.innerHTML = `<button type="button" class="urppp-export-trigger" aria-haspopup="menu" aria-expanded="false" title="导出课表"><i class="fa fa-cloud-download" aria-hidden="true"></i><span>${triggerLabel}</span><i class="fa fa-angle-down" aria-hidden="true"></i></button><div class="urppp-export-menu" role="menu">${exportOptionHtml('ics', 'fa-calendar', 'ICS 日历', '导入系统日历或日历应用', false)}${exportOptionHtml('json', 'fa-code', 'JSON 数据', '兼容小爱课程导入，可自定义格式', false)}${exportOptionHtml('png', 'fa-image', 'PNG 图片（整学期）', '完整学期课表高清图片', false)}${exportOptionHtml('png-week', 'fa-calendar-check-o', 'PNG 图片（本周）', '仅导出当前周课表高清图片', false)}${exportOptionHtml('pdf', 'fa-file-pdf-o', 'PDF', pdfAvailable ? '使用教务系统原生导出' : '仅原教务课表页面可用', !pdfAvailable)}${pdfAvailable ? '' : '<div class="urppp-export-guide">PDF 依赖原教务课表页面。<button type="button" data-export-native="1">前往本学期课表</button></div>'}</div>`;
     const trigger = wrap.querySelector('.urppp-export-trigger');
     trigger.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
       const open = !wrap.classList.contains('open');
       document.querySelectorAll('.urppp-export-wrap.open').forEach(closeMenu);
+      if (open) refreshWeekOptionLabel(wrap, source);
       wrap.classList.toggle('open', open);
       trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
     });

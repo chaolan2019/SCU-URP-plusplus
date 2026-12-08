@@ -32,11 +32,24 @@ function scheduleImageCourseStyle(theme, name) {
   };
 }
 
+function formatWeekDayDate(firstMonday, week, dayIndex) {
+  const match = String(firstMonday || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match || !(week > 0)) return '';
+  const base = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (Number.isNaN(base.getTime())) return '';
+  base.setDate(base.getDate() + (week - 1) * 7 + dayIndex);
+  const mm = String(base.getMonth() + 1).padStart(2, '0');
+  const dd = String(base.getDate()).padStart(2, '0');
+  return mm + '/' + dd;
+}
+
 export function buildScheduleSvg(data, theme, options = {}) {
   if (!theme || !theme.colors || !theme.shape) throw new Error('课表图片主题未解析');
   const colors = theme.colors;
   const shape = theme.shape;
   const timestamp = options.now instanceof Date ? options.now : new Date();
+  const week = Number.isInteger(options.week) && options.week > 0 ? options.week : 0;
+  const allEvents = scheduleExportEvents(data, week ? { week } : undefined);
   const width = 1960;
   const frameX = 40;
   const frameY = 136;
@@ -52,7 +65,9 @@ export function buildScheduleSvg(data, theme, options = {}) {
   const cellHeight = 102;
   const gridBottom = gridTop + rowHeight * 12;
   const frameHeight = gridBottom - frameY + 24;
-  const unscheduledNames = data.courses.filter((course) => !course.arrangements.length).map((course) => course.name);
+  const unscheduledNames = week
+    ? []
+    : data.courses.filter((course) => !course.arrangements.length).map((course) => course.name);
   const unscheduledLines = wrapScheduleFooter(unscheduledNames.join('、'), 92);
   const footerHeight = unscheduledLines.length ? 74 + unscheduledLines.length * 27 : 44;
   const height = frameY + frameHeight + footerHeight;
@@ -61,6 +76,9 @@ export function buildScheduleSvg(data, theme, options = {}) {
   const bodyFont = 'Microsoft YaHei,Segoe UI,sans-serif';
   const frameFilter = ['soft', 'warm', 'neu'].includes(shape.shadow) ? ' filter="url(#schedule-frame-shadow)"' : '';
   const cardFilter = ['soft', 'warm', 'neu'].includes(shape.shadow) ? ' filter="url(#schedule-card-shadow)"' : '';
+  const titleText = week
+    ? `${data.semester.label} · 第 ${week} 周课表`
+    : `${data.semester.label}课表`;
   const parts = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
     '<defs>',
@@ -70,7 +88,7 @@ export function buildScheduleSvg(data, theme, options = {}) {
     `<rect width="100%" height="100%" fill="${colors.bg}"/>`,
     `<rect x="${frameX}" y="32" width="142" height="36" rx="${shape.headerRadius}" fill="${colors.primary}"/>`,
     `<text x="${frameX + 71}" y="56" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700" font-family="${bodyFont}">SCU URP++</text>`,
-    `<text x="${frameX}" y="106" fill="${colors.text}" font-size="36" font-weight="700" font-family="${headingFont}">${escapeHtml(data.semester.label)}课表</text>`,
+    `<text x="${frameX}" y="106" fill="${colors.text}" font-size="36" font-weight="700" font-family="${headingFont}">${escapeHtml(titleText)}</text>`,
     `<text x="${width - frameX}" y="54" text-anchor="end" fill="${colors.secondary}" font-size="16" font-family="${bodyFont}">${escapeHtml(theme.label)}</text>`,
     `<text x="${width - frameX}" y="83" text-anchor="end" fill="${colors.muted}" font-size="14" font-family="${bodyFont}">${escapeHtml(timestamp.toLocaleString('zh-CN', { hour12: false }))}</text>`,
   ];
@@ -79,9 +97,11 @@ export function buildScheduleSvg(data, theme, options = {}) {
 
   dayNames.forEach((name, index) => {
     const x = dayStart + index * (columnWidth + dayGap);
+    const dateTag = week ? formatWeekDayDate(data.semester && data.semester.firstMonday, week, index) : '';
+    const headerLabel = dateTag ? `${name} ${dateTag}` : name;
     parts.push(
       `<rect x="${x}" y="${frameY + 22}" width="${columnWidth}" height="48" rx="${shape.headerRadius}" fill="${colors.input}" stroke="${colors.border}" stroke-width="${shape.frameStroke ? 1 : 0}"/>`,
-      `<text x="${x + columnWidth / 2}" y="${frameY + 53}" text-anchor="middle" fill="${colors.secondary}" font-size="17" font-weight="600" font-family="${bodyFont}">${name}</text>`,
+      `<text x="${x + columnWidth / 2}" y="${frameY + 53}" text-anchor="middle" fill="${colors.secondary}" font-size="17" font-weight="600" font-family="${bodyFont}">${escapeHtml(headerLabel)}</text>`,
     );
   });
   for (let section = 1; section <= 12; section += 1) {
@@ -101,7 +121,7 @@ export function buildScheduleSvg(data, theme, options = {}) {
   });
 
   for (let day = 1; day <= 7; day += 1) {
-    const dayEvents = layoutScheduleDay(scheduleExportEvents(data).filter((item) => item.day === day));
+    const dayEvents = layoutScheduleDay(allEvents.filter((item) => item.day === day));
     dayEvents.forEach((item, index) => {
       const laneWidth = columnWidth / item.laneCount;
       const x = dayStart + (day - 1) * (columnWidth + dayGap) + item.lane * laneWidth;
@@ -138,7 +158,13 @@ export function buildScheduleSvg(data, theme, options = {}) {
   }
 
   const footerY = frameY + frameHeight + 30;
-  if (unscheduledLines.length) {
+  if (week) {
+    const uniqueCourses = new Set(allEvents.map((item) => item.course && item.course.name).filter(Boolean)).size;
+    const summary = allEvents.length
+      ? `第 ${week} 周课表 · 共 ${uniqueCourses} 门课程，${allEvents.length} 次上课 · 由 SCU URP++ 生成`
+      : `第 ${week} 周暂无排课 · 由 SCU URP++ 生成`;
+    parts.push(`<text x="${frameX}" y="${footerY}" fill="${colors.muted}" font-size="14" font-family="${bodyFont}">${escapeHtml(summary)}</text>`);
+  } else if (unscheduledLines.length) {
     parts.push(`<text x="${frameX}" y="${footerY}" fill="${colors.secondary}" font-size="15" font-weight="700" font-family="${bodyFont}">未排定时间的课程</text>`);
     unscheduledLines.forEach((line, index) => parts.push(`<text x="${frameX}" y="${footerY + 29 + index * 27}" fill="${colors.muted}" font-size="14" font-family="${bodyFont}">${escapeHtml(line)}</text>`));
   } else {
