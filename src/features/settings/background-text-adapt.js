@@ -298,6 +298,7 @@ function getOrCreateState(doc) {
       targets: null,
       applied: new Set(),
       rafId: 0,
+      domTimer: 0,
       pendingRescan: false,
       settleTimer: 0,
       listenersBound: false,
@@ -318,6 +319,8 @@ function detachWatchers(doc, state) {
     view.cancelAnimationFrame(state.rafId);
   }
   state.rafId = 0;
+  clearTimeout(state.domTimer);
+  state.domTimer = 0;
   clearTimeout(state.settleTimer);
   state.settleTimer = 0;
   if (state.listenersBound && view) {
@@ -386,8 +389,13 @@ function ensureWatchers(doc, state) {
         if (!t || t.nodeType !== 1) continue;
         if (t.id === 'urppp-bg-svg-layer' || t.id === 'urppp-bg-video-layer') continue;
         if (matchesSelector(t, '#urppp-settings-panel, #urppp-settings-panel *')) continue;
-        bindShellScroll(doc, state);
-        schedulePaint(doc, state, true);
+        // 合并按钮点击/切换 Tab 引发的连续 DOM 变更，绝不抢占交互当前帧做全页 getComputedStyle 扫描
+        clearTimeout(state.domTimer);
+        state.domTimer = setTimeout(() => {
+          state.domTimer = 0;
+          bindShellScroll(doc, state);
+          schedulePaint(doc, state, true);
+        }, 80);
         return;
       }
     });

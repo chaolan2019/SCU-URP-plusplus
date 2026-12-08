@@ -1,10 +1,10 @@
 /**
- * @file 预设动态壁纸单画布预烘焙渲染器。
+ * @file 预设动态壁纸单画布预烘焙渲染器（OffscreenCanvas Worker 优先，主线程无缝回退）。
  *
- * 将内置动态 SVG 预设的各层矢量图在初始化时一次性光栅化为低分辨率 GPU ImageBitmap
- * （开启背景模糊时直接离线烘焙进位图，运行期零实时高斯模糊），运行时在唯一 1 张不透明
- * <canvas> 上按屏幕原生刷新率（60/120Hz 全速 rAF、滑动期间持续流动不暂停）合成输出，
- * 从底层消除 5 层全屏 SVG 瓦片 overdraw 与运行期矢量计算，同时保持满帧流畅观感。
+ * 将内置动态 SVG 预设的各层矢量图在初始化时一次性光栅化为高分位图（开启背景模糊时
+ * 直接离线烘焙进位图，运行期零实时高斯模糊），优先通过 OffscreenCanvas + 独立 Web Worker
+ * 在后台线程以屏幕原生刷新率（60/120Hz、滑动不暂停）合成到唯一 1 张不透明 <canvas>，
+ * 让主线程在手机端保持 0ms 背景渲染占用，彻底消除按钮点击迟钝。
  */
 
 import { hexToRgb } from '../../core/color.js';
@@ -16,8 +16,8 @@ const BLUR_MOBILE_MAX_LONG_EDGE = 540;
 const MIN_CANVAS_EDGE = 160;
 const RESIZE_DEBOUNCE_MS = 220;
 const BLUR_REBAKE_DEBOUNCE_MS = 90;
-const MOBILE_BAR_JITTER_PX = 120;
-const BAKE_CACHE_LIMIT = 4;
+const MOBILE_BAR_JITTER_PX = 140;
+const BAKE_CACHE_LIMIT = 3;
 
 /** 12 条内置图层运动参数（与原 CSS keyframes 保持一致的轨迹与幅度） */
 export const PRESET_MOTION_SPECS = Object.freeze({
@@ -37,10 +37,12 @@ export const PRESET_MOTION_SPECS = Object.freeze({
 
 /** 缓存每个预设已解码的 SVG Image（缩放或调模糊时无需再次解析 SVG） */
 const decodedImageCache = new Map();
-/** LRU 缓存已烘焙好的低分辨率图层（key -> { items, cssBlurFallback }） */
+/** LRU 缓存已烘焙好的离屏 Canvas 图层（可重复派生 ImageBitmap 移交 Worker 或主线程） */
 const bakedLayerCache = new Map();
 /** 每个 document 独立的单画布运行态 */
 const docRuntimes = new WeakMap();
+/** 记录当前环境是否允许 Blob Worker + OffscreenCanvas（被 CSP 拦截时自动置 false 回退） */
+let workerPipelineAllowed = true;
 
 function parseDurationMs(dur) {
   const raw = String(dur || '').trim();
@@ -105,6 +107,94 @@ export function computeCanvasDimensions(vw, vh, isMobile, dpr = 1, blurred = fal
   };
 }
 
+/** 构造独立后台渲染 Worker 源码（与主线程共享完全一致的运动曲线与合成公式） */
+function buildWorkerSource() {
+  return [
+    "'use strict';",
+    'const SPECS = ' + JSON.stringify(PRESET_MOTION_SPECS) + ';',
+    'let canvas = null, ctx = null, items = [], cw = 0, ch = 0;',
+    'let maskFill = "", darkBoost = false, hidden = false, reduced = false;',
+    'let rafId = 0, animClock = 0, lastTick = 0;',
+    'function ease(u){ const c = u < 0 ? 0 : (u > 1 ? 1 : u); return 0.5 - 0.5 * Math.cos(c * Math.PI); }',
+    'function evalTf(anim, ms, dur){',
+    '  const s = SPECS[anim];',
+    '  if (!s || !(dur > 0)) return null;',
+    '  const p = (((ms % dur) + dur) % dur) / dur;',
+    '  if (s.type === "translate"){ const w = 0.5 - 0.5 * Math.cos(p * Math.PI * 2); return { dx: s.dx * w, dy: s.dy * w, deg: 0 }; }',
+    '  let deg = 0;',
+    '  if (p < s.t1) deg = s.a1 * ease(p / s.t1);',
+    '  else if (p < s.t2) deg = s.a1 + (s.a2 - s.a1) * ease((p - s.t1) / (s.t2 - s.t1));',
+    '  else deg = s.a2 * (1 - ease((p - s.t2) / (1 - s.t2)));',
+    '  return { dx: 0, dy: 0, deg };',
+    '}',
+    'function disposeItems(list){',
+    '  for (let i = 0; i < list.length; i++){ const s = list[i] && list[i].src; if (s && typeof s.close === "function"){ try { s.close(); } catch(_){} } }',
+    '}',
+    'function stop(){ if (rafId && typeof cancelAnimationFrame === "function") cancelAnimationFrame(rafId); rafId = 0; lastTick = 0; }',
+    'function paint(){',
+    '  if (!ctx || !items.length || cw <= 0 || ch <= 0) return;',
+    '  const pw = cw * 1.12, ph = ch * 1.12;',
+    '  for (let i = 0; i < items.length; i++){',
+    '    const it = items[i];',
+    '    if (it.role !== "motion" || !it.anim){ ctx.drawImage(it.src, (cw - it.w) * 0.5, (ch - it.h) * 0.5); continue; }',
+    '    const tf = evalTf(it.anim, animClock, it.durMs);',
+    '    if (!tf){ ctx.drawImage(it.src, (cw - it.w) * 0.5, (ch - it.h) * 0.5); continue; }',
+    '    if (tf.deg !== 0){',
+    '      const px = (cw - pw) * 0.5 + it.ox * pw, py = (ch - ph) * 0.5 + it.oy * ph;',
+    '      ctx.save(); ctx.translate(px, py); ctx.rotate(tf.deg * Math.PI / 180);',
+    '      ctx.drawImage(it.src, cw * 0.5 - px - it.w * 0.5, ch * 0.5 - py - it.h * 0.5); ctx.restore();',
+    '    } else {',
+    '      ctx.drawImage(it.src, (cw - it.w) * 0.5 + tf.dx * pw, (ch - it.h) * 0.5 + tf.dy * ph);',
+    '    }',
+    '  }',
+    '  if (maskFill){ ctx.fillStyle = maskFill; ctx.fillRect(0, 0, cw, ch); }',
+    '  if (darkBoost){ ctx.fillStyle = "rgba(0,0,0,0.42)"; ctx.fillRect(0, 0, cw, ch); }',
+    '}',
+    'function start(){',
+    '  stop();',
+    '  if (!ctx || !items.length || hidden) return;',
+    '  if (reduced || typeof requestAnimationFrame !== "function"){ paint(); return; }',
+    '  lastTick = performance.now();',
+    '  const tick = (ts) => {',
+    '    rafId = 0;',
+    '    if (!ctx || !items.length || hidden) return;',
+    '    const now = Number.isFinite(ts) ? ts : performance.now();',
+    '    const dt = Math.min(80, Math.max(0, now - (lastTick || now)));',
+    '    lastTick = now; animClock += dt;',
+    '    paint();',
+    '    rafId = requestAnimationFrame(tick);',
+    '  };',
+    '  rafId = requestAnimationFrame(tick);',
+    '}',
+    'self.onmessage = (ev) => {',
+    '  const m = ev.data || {};',
+    '  if (m.type === "init"){',
+    '    canvas = m.canvas;',
+    '    try { ctx = canvas.getContext("2d", { alpha: false }); } catch (_) { ctx = null; }',
+    '    if (!ctx || typeof requestAnimationFrame !== "function"){ self.postMessage({ type: "unsupported" }); return; }',
+    '    reduced = !!m.reduced; hidden = !!m.hidden;',
+    '  } else if (m.type === "layers"){',
+    '    disposeItems(items);',
+    '    items = m.items || [];',
+    '    cw = m.width | 0; ch = m.height | 0;',
+    '    if (canvas && cw > 0 && ch > 0){ if (canvas.width !== cw) canvas.width = cw; if (canvas.height !== ch) canvas.height = ch; }',
+    '    maskFill = m.maskFill || ""; darkBoost = !!m.darkBoost; reduced = !!m.reduced;',
+    '    paint();',
+    '    self.postMessage({ type: "ready", token: m.token });',
+    '    start();',
+    '  } else if (m.type === "style"){',
+    '    maskFill = m.maskFill || ""; darkBoost = !!m.darkBoost;',
+    '    paint();',
+    '  } else if (m.type === "hidden"){',
+    '    hidden = !!m.hidden;',
+    '    if (hidden) stop(); else { paint(); start(); }',
+    '  } else if (m.type === "dispose"){',
+    '    stop(); disposeItems(items); items = [];',
+    '  }',
+    '};',
+  ].join('\n');
+}
+
 function detectMobileEnv(doc) {
   const root = doc && doc.documentElement;
   if (root && root.classList && root.classList.contains('urppp-mobile')) return true;
@@ -129,6 +219,17 @@ function prefersReducedMotion(doc) {
   }
 }
 
+function resolveStyleOverlay(doc, bg) {
+  let maskFill = '';
+  if (bg && bg.maskEnabled && bg.maskOpacity > 0) {
+    const { r, g, b } = hexToRgb(bg.maskColor);
+    maskFill = `rgba(${r},${g},${b},${bg.maskOpacity})`;
+  }
+  const root = doc && doc.documentElement;
+  const darkBoost = !!(bg && bg.darkBoost && root && root.classList && root.classList.contains('urppp-theme-dark'));
+  return { maskFill, darkBoost };
+}
+
 function decodePresetImages(preset) {
   if (decodedImageCache.has(preset.id)) return decodedImageCache.get(preset.id);
   const ImageCtor = typeof Image === 'function' ? Image : null;
@@ -138,8 +239,8 @@ function decodePresetImages(preset) {
     img.decoding = 'async';
     img.onload = () => resolve({
       img,
-      natW: img.naturalWidth || 960,
-      natH: img.naturalHeight || 576,
+      natW: img.naturalWidth || 1200,
+      natH: img.naturalHeight || 720,
       layer,
       durMs: parseDurationMs(layer.dur),
       origin: parseOrigin(layer.origin),
@@ -158,37 +259,16 @@ function decodePresetImages(preset) {
   return promise;
 }
 
-function disposeBakedEntry(entry) {
-  if (!entry || !Array.isArray(entry.items)) return;
-  for (let i = 0; i < entry.items.length; i++) {
-    const src = entry.items[i] && entry.items[i].src;
-    if (src && typeof src.close === 'function') {
-      try { src.close(); } catch (_) { /* ignore */ }
-    }
-  }
-}
-
 function touchBakeCache(key, entry) {
   if (bakedLayerCache.has(key)) bakedLayerCache.delete(key);
   bakedLayerCache.set(key, entry);
   while (bakedLayerCache.size > BAKE_CACHE_LIMIT) {
     const oldestKey = bakedLayerCache.keys().next().value;
-    const oldest = bakedLayerCache.get(oldestKey);
     bakedLayerCache.delete(oldestKey);
-    disposeBakedEntry(oldest);
   }
 }
 
-async function toGpuDrawable(canvas) {
-  if (typeof createImageBitmap === 'function') {
-    try {
-      return await createImageBitmap(canvas);
-    } catch (_) { /* fallback to offscreen canvas */ }
-  }
-  return canvas;
-}
-
-async function bakePresetLayers(doc, preset, dims, blurPx) {
+async function bakePresetCanvases(doc, preset, dims, blurPx) {
   const blurBucket = blurPx > 0 ? Math.round(blurPx * 2) / 2 : 0;
   const cacheKey = `${preset.id}|${dims.width}x${dims.height}|${blurBucket}`;
   if (bakedLayerCache.has(cacheKey)) {
@@ -218,8 +298,8 @@ async function bakePresetLayers(doc, preset, dims, blurPx) {
   const bleedX = hasRotate ? Math.min(1.42, Math.max(1.16, 1 + 0.12 * (dims.height / Math.max(dims.width, 1)))) : 1.14;
   const bleedY = hasRotate ? 1.16 : 1.14;
 
-  const refW = decoded[0].natW || 960;
-  const refH = decoded[0].natH || 576;
+  const refW = decoded[0].natW || 1200;
+  const refH = decoded[0].natH || 720;
   const coverScale = Math.max(
     (dims.width * bleedX + pad * 2) / refW,
     (dims.height * bleedY + pad * 2) / refH
@@ -269,15 +349,15 @@ async function bakePresetLayers(doc, preset, dims, blurPx) {
       fctx.drawImage(item.img, (bw - dw) * 0.5, (bh - dh) * 0.5, dw, dh);
     }
 
-    const src = await toGpuDrawable(finalCanvas);
     items.push({
-      src,
+      canvas: finalCanvas,
       w: finalCanvas.width,
       h: finalCanvas.height,
       role: item.layer.role,
       anim: item.layer.anim,
       durMs: item.durMs,
-      origin: item.origin,
+      ox: item.origin.ox,
+      oy: item.origin.oy,
     });
   }
 
@@ -294,9 +374,12 @@ function getOrCreateRuntime(doc) {
       layer: null,
       canvas: null,
       ctx: null,
+      worker: null,
+      workerUrl: '',
+      usingWorker: false,
       preset: null,
       bg: null,
-      baked: null,
+      mainItems: null,
       dims: { width: 0, height: 0, scale: 1 },
       lastViewportW: 0,
       lastViewportH: 0,
@@ -317,6 +400,30 @@ function getOrCreateRuntime(doc) {
   return rt;
 }
 
+function disposeMainItems(rt) {
+  if (!rt.mainItems) return;
+  for (let i = 0; i < rt.mainItems.length; i++) {
+    const src = rt.mainItems[i] && rt.mainItems[i].src;
+    if (src && typeof src.close === 'function') {
+      try { src.close(); } catch (_) { /* ignore */ }
+    }
+  }
+  rt.mainItems = null;
+}
+
+function terminateWorker(rt) {
+  if (rt.worker) {
+    try { rt.worker.postMessage({ type: 'dispose' }); } catch (_) { /* ignore */ }
+    try { rt.worker.terminate(); } catch (_) { /* ignore */ }
+    rt.worker = null;
+  }
+  if (rt.workerUrl) {
+    try { URL.revokeObjectURL(rt.workerUrl); } catch (_) { /* ignore */ }
+    rt.workerUrl = '';
+  }
+  rt.usingWorker = false;
+}
+
 function stopLoop(rt) {
   if (rt.rafId && typeof cancelAnimationFrame === 'function') {
     cancelAnimationFrame(rt.rafId);
@@ -325,10 +432,10 @@ function stopLoop(rt) {
   rt.lastTickMs = 0;
 }
 
-function paintCurrentFrame(rt) {
+function paintCurrentFrameMain(rt) {
   const ctx = rt.ctx;
-  const baked = rt.baked;
-  if (!ctx || !baked || !baked.items || !baked.items.length) return;
+  const items = rt.mainItems;
+  if (!ctx || !items || !items.length) return;
   const cw = rt.dims.width;
   const ch = rt.dims.height;
   if (cw <= 0 || ch <= 0) return;
@@ -336,16 +443,16 @@ function paintCurrentFrame(rt) {
   const planeW = cw * 1.12;
   const planeH = ch * 1.12;
 
-  for (let i = 0; i < baked.items.length; i++) {
-    const item = baked.items[i];
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
     if (item.role !== 'motion' || !item.anim) {
       ctx.drawImage(item.src, (cw - item.w) * 0.5, (ch - item.h) * 0.5);
       continue;
     }
     const tf = evaluateLayerTransform(item.anim, rt.animClock, item.durMs);
     if (tf.deg !== 0) {
-      const px = (cw - planeW) * 0.5 + item.origin.ox * planeW;
-      const py = (ch - planeH) * 0.5 + item.origin.oy * planeH;
+      const px = (cw - planeW) * 0.5 + item.ox * planeW;
+      const py = (ch - planeH) * 0.5 + item.oy * planeH;
       ctx.save();
       ctx.translate(px, py);
       ctx.rotate((tf.deg * Math.PI) / 180);
@@ -358,26 +465,23 @@ function paintCurrentFrame(rt) {
     }
   }
 
-  // 直接在同一不透明画布内合成颜色遮罩与暗色压暗，消除额外全屏 DOM 叠层
-  const bg = rt.bg;
-  if (bg && bg.maskEnabled && bg.maskOpacity > 0) {
-    const { r, g, b } = hexToRgb(bg.maskColor);
-    ctx.fillStyle = `rgba(${r},${g},${b},${bg.maskOpacity})`;
+  const overlay = resolveStyleOverlay(rt.doc, rt.bg);
+  if (overlay.maskFill) {
+    ctx.fillStyle = overlay.maskFill;
     ctx.fillRect(0, 0, cw, ch);
   }
-  const root = rt.doc && rt.doc.documentElement;
-  if (bg && bg.darkBoost && root && root.classList && root.classList.contains('urppp-theme-dark')) {
+  if (overlay.darkBoost) {
     ctx.fillStyle = 'rgba(0,0,0,0.42)';
     ctx.fillRect(0, 0, cw, ch);
   }
 }
 
-function startLoop(rt) {
+function startLoopMain(rt) {
   stopLoop(rt);
-  if (!rt.baked || !rt.canvas || !rt.canvas.isConnected) return;
+  if (rt.usingWorker || !rt.mainItems || !rt.canvas || !rt.canvas.isConnected) return;
   if (rt.doc && rt.doc.hidden) return;
   if (prefersReducedMotion(rt.doc)) {
-    paintCurrentFrame(rt);
+    paintCurrentFrameMain(rt);
     return;
   }
   if (typeof requestAnimationFrame !== 'function') return;
@@ -385,18 +489,84 @@ function startLoop(rt) {
   const nowFn = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
   rt.lastTickMs = nowFn();
 
-  // 按屏幕原生刷新率（60/120Hz）持续满帧推进，滚动期间不暂停
   const tick = (ts) => {
     rt.rafId = 0;
-    if (!rt.baked || !rt.canvas || !rt.canvas.isConnected || (rt.doc && rt.doc.hidden)) return;
+    if (rt.usingWorker || !rt.mainItems || !rt.canvas || !rt.canvas.isConnected || (rt.doc && rt.doc.hidden)) return;
     const now = Number.isFinite(ts) ? ts : nowFn();
     const dt = Math.min(80, Math.max(0, now - (rt.lastTickMs || now)));
     rt.lastTickMs = now;
     rt.animClock += dt;
-    paintCurrentFrame(rt);
+    paintCurrentFrameMain(rt);
     rt.rafId = requestAnimationFrame(tick);
   };
   rt.rafId = requestAnimationFrame(tick);
+}
+
+function fallbackFromWorkerToMain(rt) {
+  workerPipelineAllowed = false;
+  terminateWorker(rt);
+  if (!rt.layer || !rt.doc) return;
+  // 已调过 transferControlToOffscreen 的 canvas 无法再取 2D 上下文，替换一块新 canvas 无缝接管
+  const fresh = rt.doc.createElement('canvas');
+  fresh.className = 'urppp-bg-svg-canvas';
+  if (rt.canvas && rt.canvas.parentNode === rt.layer) {
+    rt.layer.replaceChild(fresh, rt.canvas);
+  } else {
+    rt.layer.appendChild(fresh);
+  }
+  rt.canvas = fresh;
+  try { rt.ctx = fresh.getContext('2d', { alpha: false }); } catch (_) { rt.ctx = null; }
+  if (rt.preset && rt.ctx) rebuildBakedBuffers(rt);
+}
+
+function tryAttachWorker(rt, canvas) {
+  if (!workerPipelineAllowed) return false;
+  if (
+    typeof canvas.transferControlToOffscreen !== 'function' ||
+    typeof Worker !== 'function' ||
+    typeof Blob !== 'function' ||
+    typeof URL === 'undefined' ||
+    typeof URL.createObjectURL !== 'function' ||
+    typeof createImageBitmap !== 'function'
+  ) {
+    return false;
+  }
+  let url = '';
+  let worker = null;
+  try {
+    url = URL.createObjectURL(new Blob([buildWorkerSource()], { type: 'text/javascript' }));
+    worker = new Worker(url);
+    const offscreen = canvas.transferControlToOffscreen();
+    worker.onmessage = (ev) => {
+      const m = ev.data || {};
+      if (m.type === 'ready' && m.token === rt.bakeToken && rt.layer) {
+        rt.layer.classList.add('is-ready');
+      } else if (m.type === 'unsupported') {
+        fallbackFromWorkerToMain(rt);
+      }
+    };
+    worker.onerror = () => {
+      fallbackFromWorkerToMain(rt);
+    };
+    worker.postMessage(
+      {
+        type: 'init',
+        canvas: offscreen,
+        reduced: prefersReducedMotion(rt.doc),
+        hidden: !!(rt.doc && rt.doc.hidden),
+      },
+      [offscreen]
+    );
+    rt.worker = worker;
+    rt.workerUrl = url;
+    rt.usingWorker = true;
+    return true;
+  } catch (_) {
+    if (worker) { try { worker.terminate(); } catch (__) { /* ignore */ } }
+    if (url) { try { URL.revokeObjectURL(url); } catch (__) { /* ignore */ } }
+    workerPipelineAllowed = false;
+    return false;
+  }
 }
 
 function bindListeners(rt) {
@@ -407,17 +577,22 @@ function bindListeners(rt) {
   rt.listenersBound = true;
 
   rt.onVisibility = () => {
-    if (doc.hidden) {
+    const isHidden = !!doc.hidden;
+    if (rt.usingWorker && rt.worker) {
+      try { rt.worker.postMessage({ type: 'hidden', hidden: isHidden }); } catch (_) { /* ignore */ }
+      return;
+    }
+    if (isHidden) {
       stopLoop(rt);
-    } else if (rt.baked) {
-      paintCurrentFrame(rt);
-      startLoop(rt);
+    } else if (rt.mainItems) {
+      paintCurrentFrameMain(rt);
+      startLoopMain(rt);
     }
   };
   rt.onResize = () => {
     if (!view || !rt.preset) return;
     const vw = view.innerWidth || 0;
-    const vh = view.innerHeight || 0;
+    const vh = Math.max(view.innerHeight || 0, (rt.layer && rt.layer.clientHeight) || 0);
     // 忽略手机浏览器地址栏收放引起的小幅纵向抖动，避免滑动期间反复重建画布
     if (vw === rt.lastViewportW && Math.abs(vh - rt.lastViewportH) < MOBILE_BAR_JITTER_PX) return;
     clearTimeout(rt.resizeTimer);
@@ -448,16 +623,17 @@ function unbindListeners(rt) {
   rt.onResize = null;
 }
 
-function rebuildBakedBuffers(rt) {
+async function rebuildBakedBuffers(rt) {
   const doc = rt.doc;
   const preset = rt.preset;
-  if (!doc || !preset || !rt.canvas || !rt.ctx) return;
+  if (!doc || !preset || !rt.canvas || (!rt.usingWorker && !rt.ctx)) return;
 
   const view = doc.defaultView || (typeof window !== 'undefined' ? window : null);
-  const vw = (view && view.innerWidth) || 1280;
-  const vh = (view && view.innerHeight) || 720;
+  const vw = Math.max((view && view.innerWidth) || 0, (rt.layer && rt.layer.clientWidth) || 0) || 1280;
+  // 按 layer 实际高度（含移动端 100lvh）计算目标尺寸，工具栏收起时无纵向拉伸
+  const vh = Math.max((view && view.innerHeight) || 0, (rt.layer && rt.layer.clientHeight) || 0) || 720;
   const dpr = (view && view.devicePixelRatio) || 1;
-  rt.lastViewportW = vw;
+  rt.lastViewportW = (view && view.innerWidth) || vw;
   rt.lastViewportH = vh;
   rt.isMobile = detectMobileEnv(doc);
 
@@ -466,17 +642,80 @@ function rebuildBakedBuffers(rt) {
   rt.blurPx = blurPx;
   const myToken = ++rt.bakeToken;
 
-  bakePresetLayers(doc, preset, dims, blurPx).then((baked) => {
-    if (rt.bakeToken !== myToken || !baked || !rt.canvas || !rt.layer) return;
-    rt.dims = dims;
-    rt.baked = baked;
-    if (rt.canvas.width !== dims.width) rt.canvas.width = dims.width;
-    if (rt.canvas.height !== dims.height) rt.canvas.height = dims.height;
-    rt.layer.classList.toggle('urppp-bg-svg-css-blur', !!baked.cssBlurFallback);
-    paintCurrentFrame(rt);
-    rt.layer.classList.add('is-ready');
-    startLoop(rt);
-  });
+  const baked = await bakePresetCanvases(doc, preset, dims, blurPx);
+  if (rt.bakeToken !== myToken || !baked || !rt.canvas || !rt.layer) return;
+
+  rt.dims = dims;
+  rt.layer.classList.toggle('urppp-bg-svg-css-blur', !!baked.cssBlurFallback);
+  const overlay = resolveStyleOverlay(doc, rt.bg);
+
+  if (rt.usingWorker && rt.worker) {
+    try {
+      const bitmaps = await Promise.all(baked.items.map((it) => createImageBitmap(it.canvas)));
+      if (rt.bakeToken !== myToken || !rt.usingWorker || !rt.worker) {
+        bitmaps.forEach((bm) => { try { bm.close(); } catch (_) { /* ignore */ } });
+        return;
+      }
+      const payload = baked.items.map((it, idx) => ({
+        src: bitmaps[idx],
+        w: it.w,
+        h: it.h,
+        role: it.role,
+        anim: it.anim,
+        durMs: it.durMs,
+        ox: it.ox,
+        oy: it.oy,
+      }));
+      rt.worker.postMessage(
+        {
+          type: 'layers',
+          token: myToken,
+          width: dims.width,
+          height: dims.height,
+          items: payload,
+          maskFill: overlay.maskFill,
+          darkBoost: overlay.darkBoost,
+          reduced: prefersReducedMotion(doc),
+        },
+        bitmaps
+      );
+      return;
+    } catch (_) {
+      fallbackFromWorkerToMain(rt);
+      return;
+    }
+  }
+
+  if (!rt.ctx) return;
+  const nextItems = [];
+  for (let i = 0; i < baked.items.length; i++) {
+    const it = baked.items[i];
+    let src = it.canvas;
+    if (typeof createImageBitmap === 'function') {
+      try { src = await createImageBitmap(it.canvas); } catch (_) { src = it.canvas; }
+    }
+    nextItems.push({
+      src,
+      w: it.w,
+      h: it.h,
+      role: it.role,
+      anim: it.anim,
+      durMs: it.durMs,
+      ox: it.ox,
+      oy: it.oy,
+    });
+  }
+  if (rt.bakeToken !== myToken || !rt.ctx) {
+    nextItems.forEach((it) => { if (it.src && typeof it.src.close === 'function') { try { it.src.close(); } catch (_) {} } });
+    return;
+  }
+  disposeMainItems(rt);
+  rt.mainItems = nextItems;
+  if (rt.canvas.width !== dims.width) rt.canvas.width = dims.width;
+  if (rt.canvas.height !== dims.height) rt.canvas.height = dims.height;
+  paintCurrentFrameMain(rt);
+  rt.layer.classList.add('is-ready');
+  startLoopMain(rt);
 }
 
 /** 挂载或更新单画布预烘焙动态预设背景 */
@@ -500,10 +739,16 @@ export function mountAnimatedPresetCanvas(doc, preset, bg) {
 
   let layer = doc.getElementById('urppp-bg-svg-layer');
   let canvas = layer ? layer.querySelector('.urppp-bg-svg-canvas') : null;
+  let freshlyCreated = false;
   if (!layer || !canvas) {
     if (layer) {
       try { layer.remove(); } catch (_) { /* ignore */ }
     }
+    terminateWorker(rt);
+    stopLoop(rt);
+    disposeMainItems(rt);
+    rt.ctx = null;
+
     layer = doc.createElement('div');
     layer.id = 'urppp-bg-svg-layer';
     layer.className = 'urppp-bg-svg-layer';
@@ -511,6 +756,7 @@ export function mountAnimatedPresetCanvas(doc, preset, bg) {
     canvas = doc.createElement('canvas');
     canvas.className = 'urppp-bg-svg-canvas';
     layer.appendChild(canvas);
+    freshlyCreated = true;
   }
   layer.dataset.urpppPreset = preset.id;
   if (layer.parentNode !== targetHost) {
@@ -519,17 +765,20 @@ export function mountAnimatedPresetCanvas(doc, preset, bg) {
 
   rt.layer = layer;
   rt.canvas = canvas;
-  if (!rt.ctx && typeof canvas.getContext === 'function') {
-    try { rt.ctx = canvas.getContext('2d', { alpha: false }); } catch (_) { rt.ctx = null; }
+  if (freshlyCreated) {
+    if (!tryAttachWorker(rt, canvas) && typeof canvas.getContext === 'function') {
+      try { rt.ctx = canvas.getContext('2d', { alpha: false }); } catch (_) { rt.ctx = null; }
+    }
   }
 
   root.classList.add('urppp-custom-bg-animated');
   root.classList.toggle('urppp-bg-in-clean', inClean);
   bindListeners(rt);
 
-  if (!rt.ctx) return;
+  if (!rt.usingWorker && !rt.ctx) return;
 
-  if (prevPresetId !== preset.id || !rt.baked) {
+  const needsInitialBake = freshlyCreated || prevPresetId !== preset.id || (!rt.usingWorker && !rt.mainItems);
+  if (needsInitialBake) {
     layer.classList.remove('is-ready');
     clearTimeout(rt.blurTimer);
     rebuildBakedBuffers(rt);
@@ -545,20 +794,25 @@ export function mountAnimatedPresetCanvas(doc, preset, bg) {
     return;
   }
 
-  // 仅遮罩或暗色压暗变化时零重烘焙、直接瞬时重绘一帧
-  paintCurrentFrame(rt);
-  if (!rt.rafId) startLoop(rt);
+  updateAnimatedPresetAppearance(doc, bg);
 }
 
 /** 亮暗切换或遮罩微调时即时重绘当前画布帧 */
 export function updateAnimatedPresetAppearance(doc, bg) {
   const rt = doc && docRuntimes.get(doc);
-  if (!rt || !rt.preset || !rt.baked) return;
+  if (!rt || !rt.preset) return;
   if (bg) rt.bg = bg;
-  paintCurrentFrame(rt);
+  if (rt.usingWorker && rt.worker) {
+    const overlay = resolveStyleOverlay(doc, rt.bg);
+    try { rt.worker.postMessage({ type: 'style', maskFill: overlay.maskFill, darkBoost: overlay.darkBoost }); } catch (_) { /* ignore */ }
+    return;
+  }
+  if (!rt.mainItems) return;
+  paintCurrentFrameMain(rt);
+  if (!rt.rafId) startLoopMain(rt);
 }
 
-/** 清爽模式开合时零拷贝迁转单画布容器，不打断播放与缓存 */
+/** 清爽模式开合时零拷贝迁转单画布容器，不打断播放与 Worker */
 export function syncAnimatedPresetHost(doc, inClean) {
   if (!doc) return;
   const root = doc.documentElement;
@@ -570,19 +824,21 @@ export function syncAnimatedPresetHost(doc, inClean) {
   }
   if (root && root.classList) root.classList.toggle('urppp-bg-in-clean', !!(inClean && cleanRoot));
   const rt = docRuntimes.get(doc);
-  if (rt && rt.baked) {
-    paintCurrentFrame(rt);
-    if (!rt.rafId) startLoop(rt);
+  if (rt && !rt.usingWorker && rt.mainItems) {
+    paintCurrentFrameMain(rt);
+    if (!rt.rafId) startLoopMain(rt);
   }
 }
 
-/** 切离预设或恢复纯色背景时彻底释放循环、监听与 DOM */
+/** 切离预设或恢复纯色背景时彻底释放 Worker、循环、监听与 DOM */
 export function destroyAnimatedPresetCanvas(doc) {
   if (!doc) return;
   const rt = docRuntimes.get(doc);
   if (rt) {
     rt.bakeToken += 1;
     stopLoop(rt);
+    terminateWorker(rt);
+    disposeMainItems(rt);
     clearTimeout(rt.resizeTimer);
     clearTimeout(rt.blurTimer);
     rt.resizeTimer = 0;
@@ -590,7 +846,6 @@ export function destroyAnimatedPresetCanvas(doc) {
     unbindListeners(rt);
     rt.preset = null;
     rt.bg = null;
-    rt.baked = null;
     rt.layer = null;
     rt.canvas = null;
     rt.ctx = null;

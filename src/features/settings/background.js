@@ -17,6 +17,7 @@ import {
   updateAnimatedPresetAppearance,
 } from './background-preset-renderer.js';
 import {
+  compositeBackgroundColor,
   evaluateBackgroundTone,
   sampleImageUrlGrid,
   sampleVideoElementGrid,
@@ -237,9 +238,22 @@ function clearToneState(doc) {
   root.removeAttribute('data-urppp-bg-tone');
 }
 
+function applyFallbackColor(doc, bg) {
+  const root = doc && doc.documentElement;
+  if (!root || !root.style) return;
+  if (!bg || bg.kind === 'none' || !toneRuntime.baseRgb) {
+    root.style.removeProperty('--urppp-bg-fallback');
+    return;
+  }
+  const isDark = root.classList.contains('urppp-theme-dark');
+  const rgb = compositeBackgroundColor(toneRuntime.baseRgb, bg, isDark);
+  root.style.setProperty('--urppp-bg-fallback', `rgb(${Math.round(rgb.r)}, ${Math.round(rgb.g)}, ${Math.round(rgb.b)})`);
+}
+
 function commitToneToRoot(doc, bg, options = {}) {
   const root = doc && doc.documentElement;
   if (!root) return;
+  applyFallbackColor(doc, bg);
   if (!bg || bg.kind === 'none' || !bg.autoTextColor) {
     clearToneState(doc);
     return;
@@ -280,7 +294,8 @@ function startVideoToneSampling(doc) {
 function updateImageContrast(doc, bg, gmXmlHttp) {
   stopVideoToneSampling();
   toneRuntime.lastBg = bg;
-  if (!bg || bg.kind === 'none' || !bg.autoTextColor) {
+  if (!bg || bg.kind === 'none') {
+    applyFallbackColor(doc, null);
     clearToneState(doc);
     return;
   }
@@ -296,12 +311,14 @@ function updateImageContrast(doc, bg, gmXmlHttp) {
   toneRuntime.tone = '';
   const url = bg.kind === 'preset' ? (getBackgroundPreset(bg.value)?.dataUrl || '') : bg.value;
   if (!url) {
+    applyFallbackColor(doc, null);
     clearToneState(doc);
     return;
   }
   sampleImageUrlGrid(url, doc, gmXmlHttp).then((grid) => {
     if (toneRuntime.token !== myToken) return;
     if (!grid) {
+      applyFallbackColor(doc, null);
       clearToneState(doc);
       return;
     }
@@ -317,6 +334,7 @@ export function refreshBackgroundContrast(doc, background) {
   if (doc && bg && bg.kind === 'preset') {
     updateAnimatedPresetAppearance(doc, bg);
   }
+  if (doc) applyFallbackColor(doc, bg);
   if (!doc || !bg || bg.kind === 'none' || !bg.autoTextColor) {
     clearToneState(doc);
     return;
@@ -568,6 +586,7 @@ export function applyBackground(doc, background, options = {}) {
     root.style.removeProperty('--urppp-bg-image');
     root.style.removeProperty('--urppp-bg-mask');
     root.style.removeProperty('--urppp-bg-blur');
+    root.style.removeProperty('--urppp-bg-fallback');
     return false;
   }
 

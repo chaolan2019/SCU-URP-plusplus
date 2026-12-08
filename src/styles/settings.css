@@ -47,6 +47,12 @@
   transform: translateY(0) scale(1) !important;
   box-shadow: 0 22px 56px rgba(15,23,42,0.22) !important;
 }
+#urppp-settings-panel button,
+#urppp-settings-panel a,
+#urppp-settings-panel label {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
 @media (max-width: 640px) {
   #urppp-settings-panel {
     top: max(10px, env(safe-area-inset-top, 0px)) !important;

@@ -1,6 +1,8 @@
       /* 全局 */
       html, body { background: var(--bg) !important; color: var(--text) !important; }
-      /* 自定义背景：图片与遮罩都画在 body::before 上（z-index:-1），模糊才不会牵连内容 */
+      html.urppp-mobile button, html.urppp-mobile a, html.urppp-mobile [role="button"] { touch-action: manipulation; }
+      html.urppp-custom-bg { background-color: var(--urppp-bg-fallback, var(--bg)) !important; }
+      /* 自定义背景：固定层按 100lvh（最大视口高度）预铺满，移动端下滑收起顶栏/底栏瞬间零露白 */
       html.urppp-custom-bg.urppp-custom-bg body,
       html.urppp-custom-bg.urppp-custom-bg[data-urppp-skin] body,
       html.urppp-custom-bg.urppp-custom-bg.urppp-theme-dark[data-urppp-skin] body {
@@ -8,13 +10,16 @@
         background-image: none !important;
       }
       html.urppp-custom-bg body::before {
-        content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+        content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: auto;
+        width: 100%; height: 100vh; height: 100lvh; min-height: 100%;
+        z-index: -1; pointer-events: none;
         background-image: var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))), var(--urppp-bg-image);
         background-size: cover; background-position: center center; background-repeat: no-repeat;
         contain: strict; will-change: transform;
       }
       html.urppp-custom-bg.urppp-bg-blur-on body::before {
-        inset: -32px;
+        top: -32px; left: -32px; right: -32px; bottom: auto;
+        width: auto; height: calc(100vh + 64px); height: calc(100lvh + 64px);
         filter: blur(var(--urppp-bg-blur, 0px));
       }
       /* 清爽模式完全展开后隐藏底层 body::before，避免同时双份光栅化动态 SVG */
@@ -30,7 +35,9 @@
       /* 视频背景层：复用模糊、颜色遮罩与暗色压暗变量，隐藏 ::before 避免叠加 */
       html.urppp-custom-bg.urppp-custom-bg-video body::before { display: none !important; }
       .urppp-bg-video-layer {
-        position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict;
+        position: fixed; top: 0; left: 0; right: 0; bottom: auto;
+        width: 100%; height: 100vh; height: 100lvh; min-height: 100%;
+        z-index: -1; pointer-events: none; overflow: hidden; contain: strict;
       }
       .urppp-bg-video-layer > .urppp-bg-video {
         position: absolute; inset: 0; width: 100%; height: 100%;
@@ -54,7 +61,9 @@
       /* 预烘焙低分辨率单画布动态预设：唯一 1 层不透明 Canvas，零多全屏 SVG 瓦片 overdraw，模糊离线烘焙 */
       html.urppp-custom-bg.urppp-custom-bg-animated:not(.urppp-bg-in-clean) body::before { display: none !important; }
       .urppp-bg-svg-layer {
-        position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict;
+        position: fixed; top: 0; left: 0; right: 0; bottom: auto;
+        width: 100%; height: 100vh; height: 100lvh; min-height: 100%;
+        z-index: -1; pointer-events: none; overflow: hidden; contain: strict;
         background-image: var(--urppp-bg-mask, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))), var(--urppp-bg-image);
         background-size: cover; background-position: center center; background-repeat: no-repeat;
       }

@@ -22,13 +22,14 @@
   #urppp-clean-root .uc-modal,#urppp-settings-panel,#urppp-update-changelog,#urppp-update-toast,#urppp-clean-root,#urppp-cal-modal .cal-dialog{transition:none!important;animation:none!important;opacity:1!important;transform:none!important}
   #urppp-clean-root .uc-modal.open>*,#urppp-settings-panel.open>*,#urppp-update-changelog.open>*,#urppp-cal-modal.open .cal-modal-wrap>*,#urppp-clean-root.open .uc-card,#urppp-clean-root.open .uc-top{opacity:1!important;transform:none!important;animation:none!important}
 }
-#urppp-clean-root{position:fixed;inset:0;z-index:12000;display:none;flex-direction:column;background:var(--bg,#F4F6F9);color:var(--text,#111);font-family:inherit;clip-path:inset(0 0 100% 0);opacity:.6;transform:translateY(10px)}
-#urppp-clean-root.open{display:flex;clip-path:inset(0 0 0 0);opacity:1;transform:none;animation:cleanExpand .38s cubic-bezier(.22,1,.36,1) forwards;will-change:clip-path,opacity}
-@keyframes cleanExpand{from{clip-path:inset(0 0 100% 0);opacity:.6;transform:translateY(10px)}to{clip-path:inset(0 0 0 0);opacity:1;transform:none}}
-/* 清爽模式退出：矩形收回 + 淡出。closing 保持 display:flex，动画总播 */
-#urppp-clean-root.closing{display:flex;clip-path:inset(0 0 100% 0);opacity:0;transform:translateY(10px);animation:cleanCollapse .3s cubic-bezier(.4,0,.2,1) forwards;will-change:clip-path,opacity}
-@keyframes cleanCollapse{from{clip-path:inset(0 0 0 0);opacity:1}to{clip-path:inset(0 0 100% 0);opacity:0}}
+#urppp-clean-root{position:fixed;inset:0;z-index:12000;display:none;flex-direction:column;background:var(--bg,#F4F6F9);color:var(--text,#111);font-family:inherit;opacity:0;transform:translate3d(0,18px,0) scale(.972);transform-origin:50% 42%}
+#urppp-clean-root.open{display:flex;opacity:1;transform:none;animation:cleanExpand .32s cubic-bezier(.16,1,.3,1) forwards;will-change:transform,opacity}
+@keyframes cleanExpand{from{opacity:0;transform:translate3d(0,18px,0) scale(.972)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+/* 清爽模式退出：纯 GPU 合成器轻缩淡出，顺滑对称无硬切 */
+#urppp-clean-root.closing{display:flex;pointer-events:none;opacity:0;transform:translate3d(0,14px,0) scale(.976);animation:cleanCollapse .22s cubic-bezier(.4,0,.2,1) forwards;will-change:transform,opacity}
+@keyframes cleanCollapse{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,14px,0) scale(.976)}}
 #urppp-clean-root *{box-sizing:border-box}
+#urppp-clean-root button,#urppp-clean-root a,#urppp-clean-root .uc-lesson,#urppp-clean-root .uc-score-pane,#urppp-clean-root .uc-svc{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #urppp-clean-root .uc-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
 #urppp-clean-root .uc-top-actions{display:flex;gap:8px}
 #urppp-clean-root .uc-btn{height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--input-bg,#f7f7f8);color:var(--text);font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease,color .18s ease}
@@ -39,7 +40,7 @@
 #urppp-clean-root .uc-shell-inner{max-width:1520px;margin:0 auto;width:100%;min-height:0;display:flex;flex-direction:column;padding:0 10px}
 #urppp-clean-root .uc-desktop{display:grid;flex:0 0 auto;grid-template-columns:1fr 1fr;grid-template-rows:auto;gap:16px;min-height:0;align-items:start}
 #urppp-clean-root .uc-col{display:flex;flex-direction:column;gap:16px;min-height:0;min-width:0}
-#urppp-clean-root .uc-card{background:var(--surface,#fff);border:1px solid var(--border,#e7e7ea);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04);opacity:0;transform:translateY(14px) scale(.985);animation:ucCardIn .36s cubic-bezier(.22,1,.36,1) forwards;transition:box-shadow .22s ease,transform .22s ease,border-color .22s ease;will-change:transform,opacity}
+#urppp-clean-root .uc-card{background:var(--surface,#fff);border:1px solid var(--border,#e7e7ea);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04);opacity:0;transform:translate3d(0,10px,0) scale(.99);animation:ucCardIn .32s cubic-bezier(.16,1,.3,1) forwards;transition:box-shadow .22s ease,transform .22s ease,border-color .22s ease;will-change:transform,opacity}
 #urppp-clean-root .uc-card:hover{box-shadow:0 8px 24px rgba(0,0,0,.06),0 0 0 1px color-mix(in srgb,var(--primary) 8%,var(--border))}
 #urppp-clean-root .uc-desktop > .uc-col:first-child > .uc-card:nth-child(1){animation-delay:.05s}
 #urppp-clean-root .uc-desktop > .uc-col:first-child > .uc-card:nth-child(2){animation-delay:.12s}
@@ -343,7 +344,7 @@ html.urppp-clean-lock,html.urppp-clean-lock body{overflow:hidden!important}
 #urppp-clean-root .uc-slot.busy{transition:transform .15s ease,filter .15s ease}
 #urppp-clean-root .uc-avatar{transition:transform .22s ease,box-shadow .22s ease}
 #urppp-clean-root .uc-card:hover .uc-avatar{transform:scale(1.02)}
-#urppp-clean-root.open.uc-settled{clip-path:none!important;will-change:auto!important;animation:none!important}
+#urppp-clean-root.open.uc-settled{clip-path:none!important;transform:none!important;will-change:auto!important;animation:none!important}
 #urppp-clean-root.uc-settled .uc-top,
 #urppp-clean-root.uc-settled .uc-card,
 #urppp-clean-root.uc-settled .uc-svc{animation:none!important;opacity:1!important;transform:none!important;will-change:auto!important}
@@ -483,13 +484,13 @@ html body #navbar #urppp-nav-clean,#urppp-nav-cal,html body #urppp-nav-theme #ur
 /* 自定义背景：清爽根层自己带一份图片，开合的 clip-path 揭示动画照旧作用于它 */
 html.urppp-custom-bg #urppp-clean-root{background-image:none!important}
 html.urppp-custom-bg #urppp-clean-root::before{
-  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  content:'';position:absolute;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;min-height:100lvh;z-index:-1;pointer-events:none;
   background-image:var(--urppp-bg-mask,linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0))),var(--urppp-bg-image);
   background-size:cover;background-position:center center;background-repeat:no-repeat;
   contain:strict;will-change:transform;
 }
 html.urppp-custom-bg.urppp-bg-blur-on #urppp-clean-root::before{
-  inset:-32px;
+  top:-32px;left:-32px;right:-32px;bottom:auto;width:auto;height:calc(100% + 64px);min-height:calc(100lvh + 64px);
   filter:blur(var(--urppp-bg-blur,0px));
 }
 html.urppp-custom-bg.urppp-bg-dark-boost.urppp-theme-dark #urppp-clean-root::before{
@@ -502,5 +503,5 @@ html.urppp-custom-bg.urppp-custom-bg-video #urppp-clean-root::before,
 html.urppp-custom-bg.urppp-custom-bg-animated.urppp-bg-in-clean #urppp-clean-root::before{display:none!important}
 html.urppp-custom-bg.urppp-custom-bg-video #urppp-clean-root > .urppp-bg-video-layer,
 html.urppp-custom-bg.urppp-custom-bg-animated #urppp-clean-root > .urppp-bg-svg-layer{
-  position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:var(--bg,#f4f6f9);
+  position:absolute;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;min-height:100lvh;z-index:-1;pointer-events:none;overflow:hidden;background-color:var(--urppp-bg-fallback,var(--bg,#f4f6f9));
 }
