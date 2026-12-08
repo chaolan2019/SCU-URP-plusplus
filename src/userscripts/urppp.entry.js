@@ -3553,17 +3553,19 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
   // ============================================================
   const CLEAN_FLAG = 'urppp-clean-open';
 
-  // 川大现行百分制绩点对照（成绩单）
-  const SCU_SCORE_GPA_TABLE = {
-    100:4.0,99:4.0,98:4.0,97:4.0,96:4.0,95:4.0,
-    94:3.9,93:3.8,92:3.7,91:3.6,90:3.5,
-    89:3.4,88:3.3,87:3.2,86:3.1,85:3.0,
-    84:2.9,83:2.8,82:2.7,81:2.6,80:2.5,
-    79:2.4,78:2.3,77:2.2,76:2.1,75:2.0,
-    74:1.9,73:1.8,72:1.7,71:1.6,70:1.5,
-    69:1.4,68:1.3,67:1.2,66:1.1,65:1.0,
-    64:0.9,63:0.8,62:0.7,61:0.6,60:0.5
-  };
+  // 川大 2017-2018 秋季学期起现行百分制/等级制绩点对照表（官方成绩单标准）
+  const SCU_GPA_THRESHOLDS = [
+    [90, 4.0],
+    [85, 3.7],
+    [80, 3.3],
+    [76, 3.0],
+    [73, 2.7],
+    [70, 2.3],
+    [66, 2.0],
+    [63, 1.7],
+    [61, 1.3],
+    [60, 1.0],
+  ];
 
 
   function isUnevaluatedScore(raw) {
@@ -3610,21 +3612,22 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     if (/^C\+$/i.test(s)) return 2.3;
     if (/^C$/i.test(s)) return 2.0;
     if (/^C-$/i.test(s)) return 1.7;
-    if (/^D$/i.test(s)) return 1.3;
+    if (/^D\+$/i.test(s)) return 1.3;
+    if (/^D$/i.test(s)) return 1.0;
     if (/^F$/i.test(s)) return 0;
     if (/优秀/.test(s)) return 4.0;
-    if (/良好/.test(s)) return 3.0;
-    if (/中等/.test(s)) return 2.0;
-    if (/及格/.test(s) && !/不及格/.test(s)) return 1.0;
+    if (/良好/.test(s)) return 3.3;
+    if (/中等/.test(s)) return 2.7;
     if (/不及格|不合格|不通过/.test(s)) return 0;
-    if (/合格/.test(s)) return 1.0;
+    if (/及格|合格/.test(s)) return 1.7;
     const n = parseFloat(s.replace(/[^\d.]/g, ''));
     if (Number.isNaN(n) || n < 0) return null;
     const score = Math.round(n);
     if (score < 60) return 0;
-    if (score > 100) return 4.0;
-    if (SCU_SCORE_GPA_TABLE[score] != null) return SCU_SCORE_GPA_TABLE[score];
-    return SCU_SCORE_GPA_TABLE[Math.max(60, Math.min(100, Math.floor(n)))] || 0;
+    for (let i = 0; i < SCU_GPA_THRESHOLDS.length; i += 1) {
+      if (score >= SCU_GPA_THRESHOLDS[i][0]) return SCU_GPA_THRESHOLDS[i][1];
+    }
+    return 0;
   }
 
   function scoreToNumber(raw) {

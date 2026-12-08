@@ -604,9 +604,10 @@ export function createCleanModeUI({ state, deps }) {
       <div class="uc-sim-toolbar">
         <div class="uc-sim-fills">
           <span class="uc-sub">一键填入：</span>
-          <button type="button" class="uc-btn" data-sim-fill="95">全 A (95)</button>
-          <button type="button" class="uc-btn" data-sim-fill="87">全 A- (87)</button>
-          <button type="button" class="uc-btn" data-sim-fill="83">全 B+ (83)</button>
+          <button type="button" class="uc-btn" data-sim-fill="90">全 A (90)</button>
+          <button type="button" class="uc-btn" data-sim-fill="85">全 A- (85)</button>
+          <button type="button" class="uc-btn" data-sim-fill="80">全 B+ (80)</button>
+          <button type="button" class="uc-btn" data-sim-fill="76">全 B (76)</button>
           <button type="button" class="uc-btn" data-sim-fill="">清空分数</button>
         </div>
         <button type="button" class="uc-btn primary" id="uc-sim-add">+ 添加课程</button>

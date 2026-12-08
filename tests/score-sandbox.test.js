@@ -19,13 +19,14 @@ function scoreToGpa(raw) {
   if (n == null) return null;
   if (n >= 90) return 4.0;
   if (n >= 85) return 3.7;
-  if (n >= 82) return 3.3;
-  if (n >= 78) return 3.0;
-  if (n >= 75) return 2.7;
-  if (n >= 72) return 2.3;
-  if (n >= 68) return 2.0;
-  if (n >= 64) return 1.7;
-  if (n >= 60) return 1.3;
+  if (n >= 80) return 3.3;
+  if (n >= 76) return 3.0;
+  if (n >= 73) return 2.7;
+  if (n >= 70) return 2.3;
+  if (n >= 66) return 2.0;
+  if (n >= 63) return 1.7;
+  if (n >= 61) return 1.3;
+  if (n >= 60) return 1.0;
   return 0;
 }
 

@@ -6,29 +6,28 @@ function round2(value) {
   return Math.round((Number(value) || 0) * 100) / 100;
 }
 
-// 川大 2017-2018 秋季学期起等级制绩点分段（A 4.0 ~ F 0）。
-// D+（60-63, 1.3）与 D（60-62, 1.0）在官方表存在边界重叠，D+ 优先命中。
+// 川大 2017-2018 秋季学期起现行等级制绩点分段（A 4.0 ~ F 0，严格对齐官方成绩单对照表）。
 export const SCORE_BANDS = [
   { key: 'a',  level: 'A',  range: '90-100', gpa: 4.0, min: 90, max: 100 },
   { key: 'am', level: 'A-', range: '85-89',  gpa: 3.7, min: 85, max: 89.999 },
-  { key: 'bp', level: 'B+', range: '82-84',  gpa: 3.3, min: 82, max: 84.999 },
-  { key: 'b',  level: 'B',  range: '78-81',  gpa: 3.0, min: 78, max: 81.999 },
-  { key: 'bm', level: 'B-', range: '75-77',  gpa: 2.7, min: 75, max: 77.999 },
-  { key: 'cp', level: 'C+', range: '72-74',  gpa: 2.3, min: 72, max: 74.999 },
-  { key: 'c',  level: 'C',  range: '68-71',  gpa: 2.0, min: 68, max: 71.999 },
-  { key: 'cm', level: 'C-', range: '64-67',  gpa: 1.7, min: 64, max: 67.999 },
-  { key: 'dp', level: 'D+', range: '60-63',  gpa: 1.3, min: 60, max: 63.999 },
-  { key: 'd',  level: 'D',  range: '60-62',  gpa: 1.0, min: 60, max: 62.999 },
+  { key: 'bp', level: 'B+', range: '80-84',  gpa: 3.3, min: 80, max: 84.999 },
+  { key: 'b',  level: 'B',  range: '76-79',  gpa: 3.0, min: 76, max: 79.999 },
+  { key: 'bm', level: 'B-', range: '73-75',  gpa: 2.7, min: 73, max: 75.999 },
+  { key: 'cp', level: 'C+', range: '70-72',  gpa: 2.3, min: 70, max: 72.999 },
+  { key: 'c',  level: 'C',  range: '66-69',  gpa: 2.0, min: 66, max: 69.999 },
+  { key: 'cm', level: 'C-', range: '63-65',  gpa: 1.7, min: 63, max: 65.999 },
+  { key: 'dp', level: 'D+', range: '61-62',  gpa: 1.3, min: 61, max: 62.999 },
+  { key: 'd',  level: 'D',  range: '60',     gpa: 1.0, min: 60, max: 60.999 },
   { key: 'f',  level: 'F',  range: '<60',    gpa: 0,   min: 0,  max: 59.999 },
 ];
 
-// 等级成绩 → 百分制换算（等级制课程无百分制分数，按川大对照表取段内代表值）
+// 等级成绩 → 百分制换算（等级制课程无百分制分数，按川大现行对照表取段内代表值）
 const LEVEL_SCORES = {
   '优秀': 95, 'A+': 98, 'A': 95, 'A-': 87,
-  '良好': 85, 'B+': 83, 'B': 79, 'B-': 76,
-  '中等': 73, 'C+': 73, 'C': 69, 'C-': 65,
-  '及格': 62, 'D+': 62, 'D': 60,
-  '不及格': 50, 'F': 50,
+  '良好': 82, 'B+': 82, 'B': 78, 'B-': 74,
+  '中等': 73, 'C+': 71, 'C': 68, 'C-': 64,
+  '合格': 65, '及格': 65, 'D+': 62, 'D': 60,
+  '不合格': 50, '不及格': 50, 'F': 50,
 };
 
 const SHARE_GROUPS = [

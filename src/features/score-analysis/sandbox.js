@@ -4,17 +4,18 @@
 
 export const SCORE_SNAPSHOT_KEY = 'urppp_score_snapshot_v1';
 
+// 严格对齐川大 2017-2018 秋季学期起官方成绩单 11 段标准（填入值为各段起评门槛分）
 export const SANDBOX_LEVEL_PRESETS = Object.freeze([
-  { level: 'A',  score: 95, gpa: 4.0, label: 'A (90-100 / 4.0)' },
-  { level: 'A-', score: 87, gpa: 3.7, label: 'A- (85-89 / 3.7)' },
-  { level: 'B+', score: 83, gpa: 3.3, label: 'B+ (82-84 / 3.3)' },
-  { level: 'B',  score: 79, gpa: 3.0, label: 'B (78-81 / 3.0)' },
-  { level: 'B-', score: 76, gpa: 2.7, label: 'B- (75-77 / 2.7)' },
-  { level: 'C+', score: 73, gpa: 2.3, label: 'C+ (72-74 / 2.3)' },
-  { level: 'C',  score: 69, gpa: 2.0, label: 'C (68-71 / 2.0)' },
-  { level: 'C-', score: 65, gpa: 1.7, label: 'C- (64-67 / 1.7)' },
-  { level: 'D+', score: 62, gpa: 1.3, label: 'D+ (60-63 / 1.3)' },
-  { level: 'D',  score: 60, gpa: 1.0, label: 'D (60-62 / 1.0)' },
+  { level: 'A',  score: 90, gpa: 4.0, label: 'A (90-100 / 4.0)' },
+  { level: 'A-', score: 85, gpa: 3.7, label: 'A- (85-89 / 3.7)' },
+  { level: 'B+', score: 80, gpa: 3.3, label: 'B+ (80-84 / 3.3)' },
+  { level: 'B',  score: 76, gpa: 3.0, label: 'B (76-79 / 3.0)' },
+  { level: 'B-', score: 73, gpa: 2.7, label: 'B- (73-75 / 2.7)' },
+  { level: 'C+', score: 70, gpa: 2.3, label: 'C+ (70-72 / 2.3)' },
+  { level: 'C',  score: 66, gpa: 2.0, label: 'C (66-69 / 2.0)' },
+  { level: 'C-', score: 63, gpa: 1.7, label: 'C- (63-65 / 1.7)' },
+  { level: 'D+', score: 61, gpa: 1.3, label: 'D+ (61-62 / 1.3)' },
+  { level: 'D',  score: 60, gpa: 1.0, label: 'D (60 / 1.0)' },
   { level: 'F',  score: 50, gpa: 0.0, label: 'F (<60 / 0.0)' },
 ]);
 
@@ -22,7 +23,7 @@ const LEVEL_TO_SCORE = Object.freeze(
   SANDBOX_LEVEL_PRESETS.reduce((map, item) => {
     map[item.level] = item.score;
     return map;
-  }, { '优秀': 95, 'A+': 98, '良好': 85, '中等': 73, '及格': 62, '不及格': 50 }),
+  }, { '优秀': 90, 'A+': 95, '良好': 80, '中等': 73, '合格': 63, '及格': 63, '不合格': 50, '不及格': 50 }),
 );
 
 function round2(value) {

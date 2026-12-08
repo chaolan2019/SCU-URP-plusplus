@@ -50,10 +50,8 @@ export function createCleanModeRenderer({ state, deps }) {
   function newScoresBannerHtml() {
     const diff = state.newScores;
     if (!diff || !Array.isArray(diff.all) || !diff.all.length) return '';
-    const preview = diff.all.slice(0, 3).map((item) => {
-      const tag = item.kind === 'changed' ? `${item.prevScore}→${item.score}` : item.score;
-      return `${deps.escapeHtml(item.name)} <b data-urppp-private="grade">${deps.escapeHtml(tag)}</b>`;
-    }).join(' · ');
+    // 只展示出分科目名，不直接暴露具体分数
+    const preview = diff.all.slice(0, 3).map((item) => deps.escapeHtml(item.name)).join(' · ');
     const more = diff.all.length > 3 ? ` 等 ${diff.all.length} 门` : '';
     return `<div class="uc-new-scores-bar" role="status">
       <div class="uc-new-scores-txt"><span class="uc-new-badge">新出分</span><span>${preview}${more}</span></div>
