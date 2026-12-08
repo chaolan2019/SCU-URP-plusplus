@@ -42,6 +42,7 @@ import { createPluginManager } from '../features/plugin-manager/index.js';
 import { createDataApi } from '../features/plugin-manager/data-api.js';
 import { createActionApi } from '../features/plugin-manager/action-api.js';
 import { createJsonSettingsController } from '../features/settings/json-settings.js';
+import { createConfigBackupController } from '../features/settings/config-backup.js';
 import {
   normalizeCustomIdentity,
   normalizePrivacySettings,
@@ -3405,6 +3406,29 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     try { bindPrivacySettingsUI(panel); } catch (e) { console.warn('[URP++] privacy settings', e); }
     try { backgroundController.bind(panel); } catch (e) { console.warn('[URP++] background settings', e); }
     try { bindScheduleJsonSettingsUI(panel); } catch (e) { console.warn('[URP++] JSON settings', e); }
+    try {
+      const backupController = createConfigBackupController({
+        gmGet,
+        gmSet,
+        gmList: typeof GM_listValues === 'function' ? GM_listValues : () => [],
+        appVersion: URPPP_VERSION,
+        downloadBlob,
+        showToast: showFeatureToast,
+        onAfterImport: (res) => {
+          try { applySkinAttr(); } catch (_) {}
+          try { syncActiveStoreThemeStyle(); } catch (_) {}
+          try { applyTheme(getCurrent()); } catch (_) {}
+          if (res && res.appliedBackground) {
+            try { applyBackground(document, gmGet); } catch (_) {}
+          }
+          if (res && res.appliedPrivacy) {
+            try { applyPersonalDisplay(document); } catch (_) {}
+          }
+          try { syncSettingsPanelUI(); } catch (_) {}
+        },
+      });
+      backupController.bind(panel);
+    } catch (e) { console.warn('[URP++] config backup settings', e); }
     try { ensureAboutLogo(panel); } catch (_) {}
     const aboutLogo = panel.querySelector('#urppp-about-logo');
     if (aboutLogo && !aboutLogo.__urpppFallback) {

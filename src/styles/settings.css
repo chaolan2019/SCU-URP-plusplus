@@ -1247,3 +1247,10 @@ html.urppp-theme-dark #urppp-settings-panel .urppp-bg-preset.active{
 .urppp-crop-actions{display:flex;gap:8px}
 .urppp-crop-cancel,.urppp-crop-ok{height:32px;padding:0 14px;border-radius:10px;border:1px solid var(--border,#e5e5ea);background:var(--input-bg,#f5f5f7);color:var(--text,#16181d);font-size:13px;cursor:pointer}
 .urppp-crop-ok{background:var(--primary,#4a7bfa);border-color:var(--primary,#4a7bfa);color:#fff;font-weight:600}
+
+/* 配置备份与恢复 */
+#urppp-settings-panel .urppp-backup-opts{display:flex;flex-wrap:wrap;gap:10px 14px;margin-bottom:10px}
+#urppp-settings-panel .urppp-backup-chk{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12px;color:var(--text-secondary);cursor:pointer;user-select:none}
+#urppp-settings-panel .urppp-backup-chk input{margin:0;accent-color:var(--primary)}
+#urppp-settings-panel .urppp-backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#urppp-settings-panel #urppp-backup-status.is-error{color:var(--danger,#ef4444)}
