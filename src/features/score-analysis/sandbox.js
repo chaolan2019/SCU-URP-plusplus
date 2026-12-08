@@ -49,7 +49,7 @@ export function scoreItemKey(course) {
 function isEffectiveScoredCourse(course) {
   if (!course || course.unevaluated) return false;
   const raw = String(course.score ?? '').trim();
-  if (!raw || raw === '—' || raw === '-' || /未评教/.test(raw)) return false;
+  if (!raw || raw === '—' || raw === '-' || /未评教|未评估/.test(raw)) return false;
   return true;
 }
 
