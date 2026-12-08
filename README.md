@@ -51,6 +51,10 @@
 
 ![清爽模式 · 类Apple](./docs/Clean-Mode.jpg)
 
+### 清爽模式 · 液态玻璃（晶透 + 预设动态背景）
+
+![清爽模式 · 液态玻璃（晶透 + 预设动态背景）](./docs/Clean-Mode-Liquid-Glass.jpg)
+
 ### 主站美化 · 移动端
 
 ![主站美化 · 移动端](./docs/Main-Page-Mobile.jpg)
@@ -253,17 +257,18 @@ URP++/
 ├── LICENSE                    # GNU GPL 3.0 开源协议
 ├── CHANGELOG.md               # 主脚本更新日志
 └── docs/
-    ├── scu-urppp-logo.png       # 标题 Logo
-    ├── icon.png                 # 油猴脚本图标
-    ├── Main-Page.jpg            # 效果：主站美化 · 桌面端
-    ├── Main-Page-Mobile.jpg     # 效果：主站美化 · 移动端
-    ├── Clean-Mode.jpg           # 效果：清爽 · 类Apple
-    ├── Clean-Mode-Mobile.jpg    # 效果：清爽 · 移动端
-    ├── Clean-Mode-Flat.jpg      # 效果：清爽 · 极简扁平
-    ├── Clean-Mode-Organic.jpg   # 效果：清爽 · 自然有机
-    ├── Clean-Mode-Magazine.jpg  # 效果：清爽 · 编辑杂志
-    ├── Side-Bar-Mobile.jpg      # 效果：移动端侧边栏
-    └── SCREENSHOTS.md           # 效果展示全集
+    ├── scu-urppp-logo.png           # 标题 Logo
+    ├── icon.png                     # 油猴脚本图标
+    ├── Main-Page.jpg                # 效果：主站美化 · 桌面端
+    ├── Main-Page-Mobile.jpg         # 效果：主站美化 · 移动端
+    ├── Clean-Mode.jpg               # 效果：清爽 · 类Apple
+    ├── Clean-Mode-Mobile.jpg        # 效果：清爽 · 移动端
+    ├── Clean-Mode-Flat.jpg          # 效果：清爽 · 极简扁平
+    ├── Clean-Mode-Organic.jpg       # 效果：清爽 · 自然有机
+    ├── Clean-Mode-Magazine.jpg      # 效果：清爽 · 编辑杂志
+    ├── Clean-Mode-Liquid-Glass.jpg  # 效果：清爽 · 液态玻璃（晶透 + 预设动态背景）
+    ├── Side-Bar-Mobile.jpg          # 效果：移动端侧边栏
+    └── SCREENSHOTS.md               # 效果展示全集
 ```
 
 ---
