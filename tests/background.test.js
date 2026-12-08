@@ -246,11 +246,13 @@ test('preset defs pruning and single-canvas motion math stay accurate', () => {
   assert.ok(Math.abs(sPeak1.deg - 4.8) < 1e-6);
   assert.ok(Math.abs(sPeak2.deg - (-2.6)) < 1e-6);
 
-  // 低分辨率画布尺寸上限：桌面 <= 640，移动 <= 384
-  const desk = computeCanvasDimensions(1710, 984, false);
-  assert.equal(desk.width, 640);
-  assert.ok(desk.height >= 355 && desk.height <= 385);
-  const mob = computeCanvasDimensions(390, 844, true);
-  assert.equal(mob.height, 384);
-  assert.ok(mob.width >= 165 && mob.width <= 195);
+  // 画布分辨率上限：锐利模式桌面 <= 1920、移动 <= 960，开启背景模糊自动减半
+  const desk = computeCanvasDimensions(1710, 984, false, 2, false);
+  assert.equal(desk.width, 1920);
+  assert.ok(desk.height >= 1095 && desk.height <= 1115);
+  const deskBlur = computeCanvasDimensions(1710, 984, false, 2, true);
+  assert.equal(deskBlur.width, 960);
+  const mob = computeCanvasDimensions(390, 844, true, 3, false);
+  assert.equal(mob.height, 960);
+  assert.ok(mob.width >= 435 && mob.width <= 455);
 });

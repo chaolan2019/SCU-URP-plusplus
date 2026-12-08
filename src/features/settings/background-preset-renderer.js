@@ -9,8 +9,10 @@
 
 import { hexToRgb } from '../../core/color.js';
 
-const DESKTOP_MAX_LONG_EDGE = 640;
-const MOBILE_MAX_LONG_EDGE = 384;
+const DESKTOP_MAX_LONG_EDGE = 1920;
+const MOBILE_MAX_LONG_EDGE = 960;
+const BLUR_DESKTOP_MAX_LONG_EDGE = 960;
+const BLUR_MOBILE_MAX_LONG_EDGE = 540;
 const MIN_CANVAS_EDGE = 160;
 const RESIZE_DEBOUNCE_MS = 220;
 const BLUR_REBAKE_DEBOUNCE_MS = 90;
@@ -87,12 +89,15 @@ export function evaluateLayerTransform(animName, elapsedMs, durMs) {
   return { dx: 0, dy: 0, deg };
 }
 
-/** 计算低分辨率背景画布尺寸：桌面长边上限 640px，移动长边上限 384px */
-export function computeCanvasDimensions(vw, vh, isMobile) {
+/** 计算背景画布尺寸：锐利模式下桌面最高 1920px、移动最高 960px（按 DPR 上探至 1.5x），开启模糊时自动减半降载 */
+export function computeCanvasDimensions(vw, vh, isMobile, dpr = 1, blurred = false) {
   const safeW = Math.max(MIN_CANVAS_EDGE, Number(vw) || 1280);
   const safeH = Math.max(MIN_CANVAS_EDGE, Number(vh) || 720);
-  const maxLong = isMobile ? MOBILE_MAX_LONG_EDGE : DESKTOP_MAX_LONG_EDGE;
-  const scale = Math.min(1, maxLong / Math.max(safeW, safeH));
+  const maxLong = blurred
+    ? (isMobile ? BLUR_MOBILE_MAX_LONG_EDGE : BLUR_DESKTOP_MAX_LONG_EDGE)
+    : (isMobile ? MOBILE_MAX_LONG_EDGE : DESKTOP_MAX_LONG_EDGE);
+  const targetDpr = Math.min(Math.max(1, Number(dpr) || 1), 1.5);
+  const scale = Math.min(targetDpr, maxLong / Math.max(safeW, safeH));
   return {
     width: Math.max(MIN_CANVAS_EDGE, Math.round(safeW * scale)),
     height: Math.max(MIN_CANVAS_EDGE, Math.round(safeH * scale)),
@@ -451,12 +456,13 @@ function rebuildBakedBuffers(rt) {
   const view = doc.defaultView || (typeof window !== 'undefined' ? window : null);
   const vw = (view && view.innerWidth) || 1280;
   const vh = (view && view.innerHeight) || 720;
+  const dpr = (view && view.devicePixelRatio) || 1;
   rt.lastViewportW = vw;
   rt.lastViewportH = vh;
   rt.isMobile = detectMobileEnv(doc);
 
-  const dims = computeCanvasDimensions(vw, vh, rt.isMobile);
   const blurPx = (rt.bg && rt.bg.blurEnabled && rt.bg.blur > 0) ? rt.bg.blur : 0;
+  const dims = computeCanvasDimensions(vw, vh, rt.isMobile, dpr, blurPx > 0);
   rt.blurPx = blurPx;
   const myToken = ++rt.bakeToken;
 

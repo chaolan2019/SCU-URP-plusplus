@@ -29,26 +29,26 @@ export function pruneSvgDefs(defs, body) {
   return kept.join('');
 }
 
-function wrapSvg(defs, body, width = 960, height = 576) {
+function wrapSvg(defs, body, width = 1200, height = 720) {
   const trimmedDefs = pruneSvgDefs(defs, body);
   const defsBlock = trimmedDefs ? `<defs>${trimmedDefs}</defs>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">${defsBlock}${body}</svg>`;
 }
 
 function buildLayeredPreset({ id, name, defs, base, layers }) {
-  const fullSvg = wrapSvg(defs, base + layers.map((l) => l.body).join(''), 960, 576);
+  const fullSvg = wrapSvg(defs, base + layers.map((l) => l.body).join(''), 1200, 720);
   const staticUrl = toSvgDataUrl(fullSvg);
   const builtLayers = [
     {
       role: 'base',
-      dataUrl: toSvgDataUrl(wrapSvg(defs, base, 960, 576)),
+      dataUrl: toSvgDataUrl(wrapSvg(defs, base, 1200, 720)),
       anim: '',
       dur: '',
       origin: '50% 50%',
     },
     ...layers.map((layer) => ({
       role: 'motion',
-      dataUrl: toSvgDataUrl(wrapSvg(defs, layer.body, 960, 576)),
+      dataUrl: toSvgDataUrl(wrapSvg(defs, layer.body, 1200, 720)),
       anim: layer.anim,
       dur: layer.dur,
       origin: layer.origin || '50% 50%',
