@@ -135,7 +135,7 @@ export function buildSettingsPanelHtml(options) {
     '      <div class="urppp-size-sliders" id="urppp-clean-size-sliders">',
     '        <div class="urppp-size-row">',
     '          <label class="urppp-size-label" for="urppp-clean-ui-scale">界面尺寸</label>',
-    '          <input type="range" id="urppp-clean-ui-scale" min="70" max="125" step="1" value="100" aria-label="清爽模式界面尺寸" />',
+    '          <input type="range" id="urppp-clean-ui-scale" min="65" max="125" step="1" value="100" aria-label="清爽模式界面尺寸" />',
     '          <span class="urppp-size-val" id="urppp-clean-ui-scale-val">自动</span>',
     '        </div>',
     '        <div class="urppp-size-row">',

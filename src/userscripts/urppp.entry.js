@@ -3479,7 +3479,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
           if (res && res.appliedPrivacy) {
             try { applyPersonalDisplay(document); } catch (_) {}
           }
-          try { cleanSizeController.syncLayout({ measure: true, refine: true }); } catch (_) {}
+          try { cleanSizeController.syncLayout({ force: true }); } catch (_) {}
           try { syncSettingsPanelUI(); } catch (_) {}
         },
       });
@@ -4464,7 +4464,6 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       weekBitActive,
       calVacation,
       setCalendarPhase,
-      onAfterRender: () => { try { cleanSizeController.syncLayout({ measure: true, refine: true }); } catch (_) { /* ignore */ } },
     },
   });
 

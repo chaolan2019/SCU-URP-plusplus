@@ -1,20 +1,37 @@
 /**
  * @file 清爽模式自适应与自定义布局尺寸计算
+ *
+ * 设计约定：
+ * 1. 自适应以「不开启直接显示成绩分析」的标准清爽界面为唯一基准，纯按当前视口宽高 (vw, vh) 计算。
+ * 2. 桌面端同时约束宽度与高度，界面尺寸缩放同步调整内容宽度 (--uc-shell-w) 与垂直密度 (--uc-row-h / --uc-scale)。
+ * 3. 自适应结果一旦按当前视口尺寸确定即锁定，不随异步数据加载、切换成绩分析选项卡、开启直接显示成绩分析或切换 Tab 抖动；
+ *    仅在视口尺寸真正改变或用户主动调整尺寸设置时重新计算。
  */
 
 export const CLEAN_SIZE_KEY = 'urppp_clean_size_v1';
 
 export const CLEAN_SIZE_LIMITS = Object.freeze({
-  uiScale: Object.freeze({ min: 70, max: 125, fallback: 100 }),
+  uiScale: Object.freeze({ min: 65, max: 125, fallback: 100 }),
   topBar: Object.freeze({ min: 42, max: 76, desktopDefault: 56, mobileDefault: 50 }),
   tabBar: Object.freeze({ min: 50, max: 82, default: 60 }),
-  rowH: Object.freeze({
-    desktopMin: 26,
-    desktopMax: 56,
-    desktopBase: 52,
-    mobileMin: 26,
-    mobileMax: 46,
-    mobileBase: 38,
+  desktopBase: Object.freeze({
+    width: 1480,
+    fixedH: 124,
+    scaledH: 774,
+    rowH: 52,
+    autoMinScale: 0.65,
+    autoMaxScale: 1.12,
+  }),
+  mobileBase: Object.freeze({
+    refWidth: 375,
+    tabletWidth: 580,
+    homeFixedH: 122,
+    homeScaledH: 622,
+    schedFixedH: 56,
+    schedScaledH: 500,
+    rowH: 38,
+    autoMinScale: 0.68,
+    autoMaxScale: 1.10,
   }),
 });
 
@@ -64,41 +81,39 @@ export function computeCleanLayoutMetrics({
   vh = 820,
   isMobile,
   settings,
-  measured,
 } = {}) {
-  const viewportW = Math.max(280, Number(vw) || 1440);
-  const viewportH = Math.max(320, Number(vh) || 820);
+  const viewportW = Math.max(280, Math.round(Number(vw) || 1440));
+  const viewportH = Math.max(320, Math.round(Number(vh) || 820));
   const mobile = typeof isMobile === 'boolean' ? isMobile : viewportW <= 900;
   const cfg = normalizeCleanSizeSettings(settings);
-  const m = measured && typeof measured === 'object' ? measured : null;
+  const dBase = CLEAN_SIZE_LIMITS.desktopBase;
+  const mBase = CLEAN_SIZE_LIMITS.mobileBase;
 
   let topH;
   let tabH;
   let rowH;
   let scale;
   let uiScale;
+  let shellW;
 
   if (!mobile) {
     if (cfg.autoFit) {
-      topH = viewportH < 700 ? 46 : (viewportH < 820 ? 50 : (viewportH < 940 ? 54 : 58));
+      topH = viewportH < 680 ? 44 : (viewportH < 780 ? 48 : (viewportH < 880 ? 52 : (viewportH < 980 ? 56 : 60)));
       const availH = Math.max(320, viewportH - topH);
-      const leftOverhead = m && Number.isFinite(m.leftOverhead) && m.leftOverhead > 80
-        ? m.leftOverhead
-        : (viewportH < 740 ? 196 : 216);
-      const rawRowH = Math.floor((availH - leftOverhead - 2) / 12);
-      rowH = clampInt(rawRowH, CLEAN_SIZE_LIMITS.rowH.desktopMin, CLEAN_SIZE_LIMITS.rowH.desktopMax);
-      let nextScale = clamp(rowH / CLEAN_SIZE_LIMITS.rowH.desktopBase, 0.72, 1.12);
-      if (m && Number.isFinite(m.rightHeight) && m.rightHeight > availH - 2 && Number.isFinite(m.currentScale) && m.currentScale > 0) {
-        const rightFitScale = clamp(m.currentScale * ((availH - 6) / m.rightHeight), 0.72, nextScale);
-        nextScale = Math.min(nextScale, rightFitScale);
-      }
-      scale = nextScale;
-      uiScale = clampInt(Math.round(scale * 100), 72, 112);
+      const availW = Math.max(320, viewportW - 24);
+      const scaleH = (availH - dBase.fixedH) / dBase.scaledH;
+      const scaleW = availW / dBase.width;
+      const rawScale = clamp(Math.min(scaleH, scaleW), dBase.autoMinScale, dBase.autoMaxScale);
+      uiScale = clampInt(Math.floor(rawScale * 100), Math.round(dBase.autoMinScale * 100), Math.round(dBase.autoMaxScale * 100));
+      scale = uiScale / 100;
+      rowH = clampInt(Math.floor(dBase.rowH * scale), 26, 60);
+      shellW = clampInt(Math.round(dBase.width * scale), 760, Math.min(Math.round(dBase.width * dBase.autoMaxScale), availW));
       tabH = CLEAN_SIZE_LIMITS.tabBar.default;
     } else {
       uiScale = cfg.uiScale;
       scale = uiScale / 100;
-      rowH = clampInt(Math.round(CLEAN_SIZE_LIMITS.rowH.desktopBase * scale), 26, 68);
+      rowH = clampInt(Math.round(dBase.rowH * scale), 26, 68);
+      shellW = clampInt(Math.round(dBase.width * scale), 760, Math.round(dBase.width * (CLEAN_SIZE_LIMITS.uiScale.max / 100)));
       topH = cfg.topBar > 0
         ? clampInt(cfg.topBar, CLEAN_SIZE_LIMITS.topBar.min, CLEAN_SIZE_LIMITS.topBar.max)
         : clampInt(Math.round(CLEAN_SIZE_LIMITS.topBar.desktopDefault * clamp(scale, 0.85, 1.15)), CLEAN_SIZE_LIMITS.topBar.min, CLEAN_SIZE_LIMITS.topBar.max);
@@ -107,94 +122,59 @@ export function computeCleanLayoutMetrics({
         : CLEAN_SIZE_LIMITS.tabBar.default;
     }
   } else {
+    const isTablet = viewportW > 540;
     if (cfg.autoFit) {
       topH = viewportH < 640 ? 44 : (viewportH < 760 ? 48 : 52);
       tabH = viewportH < 640 ? 54 : (viewportH < 760 ? 58 : 62);
       const availH = Math.max(300, viewportH - topH - tabH);
-      const homeOverhead = m && Number.isFinite(m.mobileHomeOverhead) && m.mobileHomeOverhead > 90
-        ? m.mobileHomeOverhead
-        : 206;
-      const schedOverhead = m && Number.isFinite(m.mobileSchedOverhead) && m.mobileSchedOverhead > 40
-        ? m.mobileSchedOverhead
-        : 86;
-      const fitAllRowH = Math.floor((availH - homeOverhead - 2) / 12);
-      const fitSchedRowH = Math.floor((availH - schedOverhead - 2) / 12);
-      if (fitAllRowH >= 28) {
-        rowH = clampInt(fitAllRowH, 28, CLEAN_SIZE_LIMITS.rowH.mobileMax);
+      const widthCap = viewportW < mBase.refWidth ? (viewportW / mBase.refWidth) : mBase.autoMaxScale;
+      const fitHomeScale = (availH - mBase.homeFixedH) / mBase.homeScaledH;
+      const fitSchedScale = (availH - mBase.schedFixedH) / mBase.schedScaledH;
+      let rawScale;
+      if (fitHomeScale >= mBase.autoMinScale) {
+        rawScale = clamp(Math.min(fitHomeScale, widthCap), mBase.autoMinScale, mBase.autoMaxScale);
       } else {
-        rowH = clampInt(fitSchedRowH, CLEAN_SIZE_LIMITS.rowH.mobileMin, 42);
+        rawScale = clamp(Math.min(fitSchedScale, widthCap), mBase.autoMinScale, 0.92);
       }
-      scale = clamp(rowH / CLEAN_SIZE_LIMITS.rowH.mobileBase, 0.74, 1.12);
-      uiScale = clampInt(Math.round(scale * 100), 74, 112);
+      uiScale = clampInt(Math.floor(rawScale * 100), Math.round(mBase.autoMinScale * 100), Math.round(mBase.autoMaxScale * 100));
+      scale = uiScale / 100;
+      rowH = clampInt(Math.floor(mBase.rowH * scale), 26, 46);
+      shellW = isTablet ? clampInt(Math.round(mBase.tabletWidth * scale), 420, Math.max(420, viewportW - 24)) : 0;
     } else {
       uiScale = cfg.uiScale;
       scale = uiScale / 100;
-      rowH = clampInt(Math.round(CLEAN_SIZE_LIMITS.rowH.mobileBase * scale), 24, 54);
+      rowH = clampInt(Math.round(mBase.rowH * scale), 24, 52);
       topH = cfg.topBar > 0
         ? clampInt(cfg.topBar, CLEAN_SIZE_LIMITS.topBar.min, CLEAN_SIZE_LIMITS.topBar.max)
         : CLEAN_SIZE_LIMITS.topBar.mobileDefault;
       tabH = cfg.tabBar > 0
         ? clampInt(cfg.tabBar, CLEAN_SIZE_LIMITS.tabBar.min, CLEAN_SIZE_LIMITS.tabBar.max)
         : CLEAN_SIZE_LIMITS.tabBar.default;
+      shellW = isTablet
+        ? clampInt(Math.round(mBase.tabletWidth * scale), 380, Math.round(mBase.tabletWidth * (CLEAN_SIZE_LIMITS.uiScale.max / 100)))
+        : (uiScale < 100 ? clampInt(Math.round(viewportW * clamp(scale, 0.78, 1)), 296, viewportW) : 0);
     }
   }
 
+  const baseTopH = mobile ? CLEAN_SIZE_LIMITS.topBar.mobileDefault : CLEAN_SIZE_LIMITS.topBar.desktopDefault;
+  const topScale = Number(clamp(topH / baseTopH, 0.78, 1.30).toFixed(3));
   const tabIco = clampInt(Math.round(tabH * 0.36), 18, 26);
   const tabFs = clampInt(Math.round(tabH * 0.185), 10, 13);
 
   return {
+    vw: viewportW,
+    vh: viewportH,
     isMobile: mobile,
     autoFit: cfg.autoFit,
     uiScale,
     scale: Number(scale.toFixed(3)),
+    shellW,
     rowH,
     topH,
+    topScale,
     tabH,
     tabIco,
     tabFs,
-  };
-}
-
-export function measureCleanLayoutOverhead(rootEl, isMobile) {
-  if (!rootEl || typeof rootEl.querySelector !== 'function') return null;
-  const shell = rootEl.querySelector('.uc-shell');
-  if (!shell) return null;
-  let shellPadY = 0;
-  try {
-    if (typeof getComputedStyle === 'function') {
-      const cs = getComputedStyle(shell);
-      shellPadY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-    }
-  } catch (_) { /* ignore */ }
-
-  const dayCol = rootEl.querySelector('.uc-day-col');
-  const dayH = dayCol ? Number(dayCol.offsetHeight) || 0 : 0;
-  if (!dayH) return null;
-
-  if (!isMobile) {
-    const leftCol = rootEl.querySelector('.uc-desktop > .uc-col:first-child');
-    const rightCol = rootEl.querySelector('.uc-desktop > .uc-col:last-child');
-    const leftH = leftCol ? Number(leftCol.offsetHeight) || 0 : 0;
-    if (!leftH) return null;
-    const rightH = rightCol ? (Number(rightCol.offsetHeight) || 0) + shellPadY : 0;
-    const rawScale = rootEl.style && typeof rootEl.style.getPropertyValue === 'function'
-      ? parseFloat(rootEl.style.getPropertyValue('--uc-scale'))
-      : NaN;
-    return {
-      leftOverhead: Math.max(0, leftH - dayH) + shellPadY,
-      rightHeight: rightH,
-      currentScale: Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1,
-    };
-  }
-
-  const mobileWrap = rootEl.querySelector('.uc-mobile');
-  const mobileH = mobileWrap ? Number(mobileWrap.offsetHeight) || 0 : 0;
-  if (!mobileH) return null;
-  const schedCard = dayCol && typeof dayCol.closest === 'function' ? dayCol.closest('.uc-card') : null;
-  const schedCardH = schedCard ? Number(schedCard.offsetHeight) || 0 : 0;
-  return {
-    mobileHomeOverhead: Math.max(0, mobileH - dayH) + shellPadY,
-    mobileSchedOverhead: schedCardH > dayH ? (schedCardH - dayH) + shellPadY : 86,
   };
 }
 
@@ -202,11 +182,13 @@ export function applyCleanLayoutVars(rootEl, metrics, doc) {
   if (!metrics) return;
   if (rootEl && rootEl.style && typeof rootEl.style.setProperty === 'function') {
     rootEl.style.setProperty('--uc-top-h', `${metrics.topH}px`);
+    rootEl.style.setProperty('--uc-top-scale', String(metrics.topScale || 1));
     rootEl.style.setProperty('--uc-tabbar-h', `${metrics.tabH}px`);
     rootEl.style.setProperty('--uc-tab-ico', `${metrics.tabIco}px`);
     rootEl.style.setProperty('--uc-tab-fs', `${metrics.tabFs}px`);
     rootEl.style.setProperty('--uc-row-h', `${metrics.rowH}px`);
     rootEl.style.setProperty('--uc-scale', String(metrics.scale));
+    rootEl.style.setProperty('--uc-shell-w', metrics.shellW > 0 ? `${metrics.shellW}px` : '100%');
     if (rootEl.dataset) rootEl.dataset.ucSized = '1';
     if (typeof rootEl.querySelector === 'function') {
       const weekEl = rootEl.querySelector('.uc-week');
@@ -231,6 +213,17 @@ function setSliderFill(input) {
   input.style.setProperty('--urppp-range-pct', `${pct.toFixed(1)}%`);
 }
 
+function isEditableFocused(doc) {
+  try {
+    const active = doc && doc.activeElement;
+    if (!active || !active.tagName) return false;
+    const tag = String(active.tagName).toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!active.isContentEditable;
+  } catch (_) {
+    return false;
+  }
+}
+
 export function createCleanSizeController({
   doc = typeof document !== 'undefined' ? document : null,
   win = typeof window !== 'undefined' ? window : null,
@@ -240,9 +233,8 @@ export function createCleanSizeController({
   onSidebarSync,
 } = {}) {
   let lastMetrics = null;
-  let refineRaf = 0;
+  let lockedKey = '';
   let resizeRaf = 0;
-  let cachedMeasure = null;
 
   function readSettings() {
     try { return normalizeCleanSizeSettings(typeof read === 'function' ? read() : null); } catch (_) { return { ...DEFAULT_CLEAN_SIZE_SETTINGS }; }
@@ -255,22 +247,13 @@ export function createCleanSizeController({
   }
 
   function getViewport() {
-    const vw = Math.max(280, (win && win.innerWidth) || (doc && doc.documentElement && doc.documentElement.clientWidth) || 1440);
-    const vh = Math.max(320, (win && win.innerHeight) || (doc && doc.documentElement && doc.documentElement.clientHeight) || 820);
+    const vw = Math.max(280, Math.round((win && win.innerWidth) || (doc && doc.documentElement && doc.documentElement.clientWidth) || 1440));
+    const vh = Math.max(320, Math.round((win && win.innerHeight) || (doc && doc.documentElement && doc.documentElement.clientHeight) || 820));
     return { vw, vh, isMobile: vw <= 900 };
   }
 
-  function resolveMeasured(root, vp, allowMeasure) {
-    if (!allowMeasure || !root) return null;
-    const fresh = measureCleanLayoutOverhead(root, vp.isMobile);
-    if (fresh) {
-      cachedMeasure = { key: `${vp.vw}x${vp.vh}:${vp.isMobile ? 1 : 0}`, data: fresh };
-      return fresh;
-    }
-    if (cachedMeasure && cachedMeasure.key === `${vp.vw}x${vp.vh}:${vp.isMobile ? 1 : 0}`) {
-      return cachedMeasure.data;
-    }
-    return null;
+  function settingsKey(vp, settings) {
+    return `${vp.vw}x${vp.vh}:${vp.isMobile ? 1 : 0}:${settings.autoFit ? 'A' : `M${settings.uiScale}_${settings.topBar}_${settings.tabBar}`}`;
   }
 
   function syncPanel(panelOverride) {
@@ -278,11 +261,10 @@ export function createCleanSizeController({
     if (!panel || typeof panel.querySelector !== 'function') return;
     const settings = readSettings();
     const vp = getViewport();
-    const root = typeof getRoot === 'function' ? getRoot() : null;
-    const isRootOpen = !!(root && root.classList && root.classList.contains('open'));
-    const metrics = lastMetrics && lastMetrics.isMobile === vp.isMobile && lastMetrics.autoFit === settings.autoFit
+    const key = settingsKey(vp, settings);
+    const metrics = (lastMetrics && lockedKey === key)
       ? lastMetrics
-      : computeCleanLayoutMetrics({ vw: vp.vw, vh: vp.vh, isMobile: vp.isMobile, settings, measured: resolveMeasured(root, vp, isRootOpen) });
+      : computeCleanLayoutMetrics({ vw: vp.vw, vh: vp.vh, isMobile: vp.isMobile, settings });
 
     const autoBtn = panel.querySelector('#urppp-clean-size-auto');
     if (autoBtn) {
@@ -326,20 +308,29 @@ export function createCleanSizeController({
     if (tabVal) tabVal.textContent = `${prefix}${metrics.tabH}px`;
   }
 
-  function syncLayout({ measure = false, refine = false } = {}) {
+  function syncLayout({ force = false } = {}) {
     const settings = readSettings();
     const vp = getViewport();
     const root = typeof getRoot === 'function' ? getRoot() : null;
-    const isRootOpen = !!(root && root.classList && root.classList.contains('open'));
-    const measured = resolveMeasured(root, vp, measure && isRootOpen);
+    const nextKey = settingsKey(vp, settings);
+
+    // 同一视口与配置下自适应尺寸已锁定，不再重复改写
+    if (!force && lastMetrics && lockedKey === nextKey) {
+      if (root && (!root.dataset || root.dataset.ucSized !== '1')) {
+        applyCleanLayoutVars(root, lastMetrics, doc);
+      }
+      return lastMetrics;
+    }
+
     const metrics = computeCleanLayoutMetrics({
       vw: vp.vw,
       vh: vp.vh,
       isMobile: vp.isMobile,
       settings,
-      measured,
     });
     lastMetrics = metrics;
+    lockedKey = nextKey;
+
     if (root) {
       applyCleanLayoutVars(root, metrics, doc);
       if (typeof onSidebarSync === 'function') {
@@ -347,58 +338,6 @@ export function createCleanSizeController({
       }
     }
     syncPanel();
-
-    if (refine && settings.autoFit && isRootOpen && typeof requestAnimationFrame === 'function') {
-      if (refineRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(refineRaf);
-      refineRaf = requestAnimationFrame(() => {
-        refineRaf = 0;
-        const r = typeof getRoot === 'function' ? getRoot() : null;
-        if (!r || !r.classList || !r.classList.contains('open')) return;
-        const curSettings = readSettings();
-        if (!curSettings.autoFit) return;
-        const curVp = getViewport();
-        const fresh = measureCleanLayoutOverhead(r, curVp.isMobile);
-        if (!fresh) return;
-        cachedMeasure = { key: `${curVp.vw}x${curVp.vh}:${curVp.isMobile ? 1 : 0}`, data: fresh };
-        const refined = computeCleanLayoutMetrics({
-          vw: curVp.vw,
-          vh: curVp.vh,
-          isMobile: curVp.isMobile,
-          settings: curSettings,
-          measured: fresh,
-        });
-        let finalMetrics = refined;
-        if (!lastMetrics || Math.abs(finalMetrics.rowH - lastMetrics.rowH) >= 1 || Math.abs(finalMetrics.uiScale - lastMetrics.uiScale) >= 1) {
-          applyCleanLayoutVars(r, finalMetrics, doc);
-        }
-        // 精确收敛校验：若 --uc-scale 回升引起几像素溢出，按实测溢出一次性回退 rowH 至单屏严格容纳
-        const shellEl = typeof r.querySelector === 'function' ? r.querySelector('.uc-shell') : null;
-        if (shellEl && shellEl.clientHeight > 0 && shellEl.scrollHeight > shellEl.clientHeight + 1) {
-          const overflow = shellEl.scrollHeight - shellEl.clientHeight;
-          if (!curVp.isMobile || overflow <= 48) {
-            const minRow = curVp.isMobile ? CLEAN_SIZE_LIMITS.rowH.mobileMin : CLEAN_SIZE_LIMITS.rowH.desktopMin;
-            const baseRow = curVp.isMobile ? CLEAN_SIZE_LIMITS.rowH.mobileBase : CLEAN_SIZE_LIMITS.rowH.desktopBase;
-            const minScale = curVp.isMobile ? 0.74 : 0.72;
-            const adjRow = clampInt(finalMetrics.rowH - Math.max(1, Math.ceil(overflow / 12)), minRow, finalMetrics.rowH);
-            if (adjRow < finalMetrics.rowH) {
-              const adjScale = Number(clamp(adjRow / baseRow, minScale, 1.12).toFixed(3));
-              finalMetrics = {
-                ...finalMetrics,
-                rowH: adjRow,
-                scale: adjScale,
-                uiScale: clampInt(Math.round(adjScale * 100), Math.round(minScale * 100), 112),
-              };
-              applyCleanLayoutVars(r, finalMetrics, doc);
-            }
-          }
-        }
-        lastMetrics = finalMetrics;
-        if (typeof onSidebarSync === 'function') {
-          try { onSidebarSync(); } catch (_) { /* ignore */ }
-        }
-        syncPanel();
-      });
-    }
     return metrics;
   }
 
@@ -409,12 +348,18 @@ export function createCleanSizeController({
       if (resizeRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(resizeRaf);
       const run = () => {
         resizeRaf = 0;
-        cachedMeasure = null;
+        const vp = getViewport();
+        // 移动端软键盘弹起只压低 vh 而 vw 未变时，不打断已锁定的自适应尺寸
+        if (vp.isMobile && lastMetrics && lastMetrics.isMobile && lastMetrics.vw === vp.vw && vp.vh < lastMetrics.vh) {
+          const root = typeof getRoot === 'function' ? getRoot() : null;
+          const modalOpen = !!(root && typeof root.querySelector === 'function' && root.querySelector('.uc-modal.open'));
+          if (modalOpen || isEditableFocused(doc)) return;
+        }
         const root = typeof getRoot === 'function' ? getRoot() : null;
         const panel = doc && doc.getElementById ? doc.getElementById('urppp-settings-panel') : null;
         const rootOpen = !!(root && root.classList && root.classList.contains('open'));
         const panelOpen = !!(panel && panel.classList && panel.classList.contains('open'));
-        if (rootOpen) syncLayout({ measure: true, refine: true });
+        if (rootOpen) syncLayout();
         else if (panelOpen) syncPanel(panel);
       };
       if (typeof requestAnimationFrame === 'function') resizeRaf = requestAnimationFrame(run);
@@ -436,7 +381,7 @@ export function createCleanSizeController({
         ? { autoFit: false, uiScale: baseMetrics.uiScale, topBar: baseMetrics.topH, tabBar: baseMetrics.tabH }
         : { ...prev, autoFit: false };
       writeSettings(Object.assign(base, patch));
-      syncLayout({ measure: false, refine: false });
+      syncLayout({ force: true });
     };
 
     const autoBtn = panel.querySelector('#urppp-clean-size-auto');
@@ -447,9 +392,8 @@ export function createCleanSizeController({
         if (prev.autoFit) {
           commitManualPatch({});
         } else {
-          cachedMeasure = null;
           writeSettings(Object.assign({}, prev, { autoFit: true }));
-          syncLayout({ measure: false, refine: true });
+          syncLayout({ force: true });
         }
       });
     }
@@ -478,4 +422,3 @@ export function createCleanSizeController({
     syncPanel,
   };
 }
-

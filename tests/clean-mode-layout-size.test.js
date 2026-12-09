@@ -5,6 +5,7 @@ import {
   DEFAULT_CLEAN_SIZE_SETTINGS,
   applyCleanLayoutVars,
   computeCleanLayoutMetrics,
+  createCleanSizeController,
   normalizeCleanSizeSettings,
 } from '../src/features/clean-mode/layout-size.js';
 import { CORE_CONFIG_KEYS } from '../src/features/settings/config-backup.js';
@@ -27,6 +28,9 @@ test('normalizeCleanSizeSettings returns safe defaults and clamps out-of-range i
     tabBar: 82,
   });
 
+  const low = normalizeCleanSizeSettings({ autoFit: false, uiScale: 40 });
+  assert.equal(low.uiScale, 65);
+
   const parsed = normalizeCleanSizeSettings(JSON.stringify({
     autoFit: false,
     uiScale: 84,
@@ -41,83 +45,75 @@ test('normalizeCleanSizeSettings returns safe defaults and clamps out-of-range i
   });
 });
 
-test('desktop auto-fit keeps entire clean-mode height within viewport across screen heights', () => {
-  const cases = [
-    { vw: 1280, vh: 640, leftOverhead: 192 },
-    { vw: 1440, vh: 780, leftOverhead: 210 },
-    { vw: 1920, vh: 940, leftOverhead: 224 },
-  ];
-  for (const c of cases) {
-    const m = computeCleanLayoutMetrics({
-      vw: c.vw,
-      vh: c.vh,
-      settings: { autoFit: true },
-      measured: { leftOverhead: c.leftOverhead },
-    });
-    assert.equal(m.isMobile, false);
-    assert.equal(m.autoFit, true);
-    const totalH = m.topH + c.leftOverhead + m.rowH * 12;
-    assert.ok(totalH <= c.vh, `expected desktop totalH (${totalH}) <= vh (${c.vh}) at ${c.vw}x${c.vh}`);
-    assert.ok(m.rowH >= 26 && m.rowH <= 56);
-  }
+test('desktop auto-fit constrains both width and height proportionally from viewport alone', () => {
+  const shortWide = computeCleanLayoutMetrics({ vw: 1440, vh: 780, settings: { autoFit: true } });
+  const fullHd = computeCleanLayoutMetrics({ vw: 1920, vh: 1080, settings: { autoFit: true } });
+  const narrowTall = computeCleanLayoutMetrics({ vw: 1024, vh: 960, settings: { autoFit: true } });
+
+  // 宽屏矮视口：高度压缩的同时宽度按同一比例收窄，不再拉成扁长条
+  assert.equal(shortWide.isMobile, false);
+  assert.ok(shortWide.scale < 0.9 && shortWide.scale >= 0.78);
+  assert.ok(shortWide.shellW < 1300 && shortWide.shellW >= 1100, `expected proportional shellW, got ${shortWide.shellW}`);
+  assert.ok(shortWide.shellW <= shortWide.vw - 24);
+
+  // 1080p 宽屏：放大到舒展比例且宽窄协调
+  assert.ok(fullHd.scale > shortWide.scale);
+  assert.ok(fullHd.shellW > shortWide.shellW);
+
+  // 窄屏高视口：由宽度主导约束，同时缩小高度与字号避免双列拥挤
+  assert.ok(narrowTall.scale <= 0.72, `expected narrow desktop width cap, got ${narrowTall.scale}`);
+  assert.ok(narrowTall.shellW <= narrowTall.vw - 24);
 });
 
-test('mobile auto-fit fits schedule cleanly and prevents tabbar icon/text crowding', () => {
+test('mobile auto-fit fits schedule cleanly, prevents tabbar crowding, and caps tablet width', () => {
   const cases = [
-    { vw: 320, vh: 568, homeOverhead: 196, schedOverhead: 84 },
-    { vw: 375, vh: 667, homeOverhead: 204, schedOverhead: 86 },
-    { vw: 390, vh: 844, homeOverhead: 210, schedOverhead: 88 },
+    { vw: 320, vh: 568 },
+    { vw: 375, vh: 667 },
+    { vw: 390, vh: 844 },
+    { vw: 768, vh: 1024 },
   ];
   for (const c of cases) {
-    const m = computeCleanLayoutMetrics({
-      vw: c.vw,
-      vh: c.vh,
-      settings: { autoFit: true },
-      measured: { mobileHomeOverhead: c.homeOverhead, mobileSchedOverhead: c.schedOverhead },
-    });
+    const m = computeCleanLayoutMetrics({ vw: c.vw, vh: c.vh, settings: { autoFit: true } });
     assert.equal(m.isMobile, true);
-    const availH = c.vh - m.topH - m.tabH;
-    const schedH = c.schedOverhead + m.rowH * 12;
-    assert.ok(schedH <= availH, `expected mobile schedule (${schedH}) <= availH (${availH}) at ${c.vw}x${c.vh}`);
-    // 图标 + 文字 + 上下留白必须严格小于底栏内部可用高度（tabH - 8）
     const innerTabH = m.tabH - 8;
     assert.ok(m.tabIco + Math.ceil(m.tabFs * 1.2) + 4 <= innerTabH, `tabbar crowded at tabH=${m.tabH}`);
+    assert.ok(m.rowH >= 26 && m.rowH <= 46);
   }
 
-  // 较长手机屏（390x844）应能在一屏内同时容纳个人信息卡与完整 12 节课表
-  const tall = computeCleanLayoutMetrics({
-    vw: 390,
-    vh: 844,
-    settings: { autoFit: true },
-    measured: { mobileHomeOverhead: 210, mobileSchedOverhead: 88 },
-  });
-  assert.ok(tall.topH + tall.tabH + 210 + tall.rowH * 12 <= 844);
+  const phone = computeCleanLayoutMetrics({ vw: 390, vh: 844, settings: { autoFit: true } });
+  const tablet = computeCleanLayoutMetrics({ vw: 768, vh: 1024, settings: { autoFit: true } });
+  assert.equal(phone.shellW, 0);
+  assert.ok(tablet.shellW > 0 && tablet.shellW < 768);
 });
 
-test('manual custom sizing respects user uiScale, topBar, and tabBar', () => {
-  const desktop = computeCleanLayoutMetrics({
-    vw: 1440,
-    vh: 820,
-    settings: { autoFit: false, uiScale: 90, topBar: 46, tabBar: 64 },
+test('manual custom sizing adjusts both width and height together', () => {
+  const smallDesktop = computeCleanLayoutMetrics({
+    vw: 1920,
+    vh: 1080,
+    settings: { autoFit: false, uiScale: 80, topBar: 46, tabBar: 64 },
   });
-  assert.equal(desktop.autoFit, false);
-  assert.equal(desktop.uiScale, 90);
-  assert.equal(desktop.topH, 46);
-  assert.equal(desktop.rowH, Math.round(52 * 0.9));
+  const largeDesktop = computeCleanLayoutMetrics({
+    vw: 1920,
+    vh: 1080,
+    settings: { autoFit: false, uiScale: 115, topBar: 68, tabBar: 64 },
+  });
+  assert.equal(smallDesktop.autoFit, false);
+  assert.equal(smallDesktop.topH, 46);
+  assert.ok(largeDesktop.shellW > smallDesktop.shellW);
+  assert.ok(largeDesktop.rowH > smallDesktop.rowH);
+  assert.ok(largeDesktop.topScale > smallDesktop.topScale);
 
-  const mobile = computeCleanLayoutMetrics({
+  const narrowManualPhone = computeCleanLayoutMetrics({
     vw: 390,
     vh: 844,
-    settings: { autoFit: false, uiScale: 105, topBar: 44, tabBar: 72 },
+    settings: { autoFit: false, uiScale: 80, topBar: 44, tabBar: 72 },
   });
-  assert.equal(mobile.isMobile, true);
-  assert.equal(mobile.topH, 44);
-  assert.equal(mobile.tabH, 72);
-  assert.equal(mobile.uiScale, 105);
-  assert.ok(mobile.tabIco >= 24 && mobile.tabFs >= 12);
+  assert.equal(narrowManualPhone.topH, 44);
+  assert.equal(narrowManualPhone.tabH, 72);
+  assert.ok(narrowManualPhone.shellW > 0 && narrowManualPhone.shellW < 390);
 });
 
-test('applyCleanLayoutVars writes CSS vars to root and documentElement', () => {
+test('applyCleanLayoutVars writes width, height, and bar CSS vars', () => {
   const rootProps = new Map();
   const docProps = new Map();
   let weekRow = '';
@@ -136,9 +132,50 @@ test('applyCleanLayoutVars writes CSS vars to root and documentElement', () => {
   assert.equal(rootProps.get('--uc-tabbar-h'), '62px');
   assert.equal(rootProps.get('--uc-row-h'), `${m.rowH}px`);
   assert.equal(rootProps.get('--uc-scale'), String(m.scale));
+  assert.equal(rootProps.get('--uc-shell-w'), `${m.shellW}px`);
+  assert.ok(Number(rootProps.get('--uc-top-scale')) > 0);
   assert.equal(rootEl.dataset.ucSized, '1');
   assert.equal(weekRow, String(m.rowH));
   assert.equal(docProps.get('--uc-top-h'), '50px');
+});
+
+test('auto-fit locks once per viewport and ignores repeated syncs until viewport or settings change', () => {
+  let setCount = 0;
+  let stored = { autoFit: true };
+  const win = { innerWidth: 1440, innerHeight: 780, addEventListener: () => {} };
+  const rootEl = {
+    dataset: {},
+    classList: { contains: () => true },
+    style: { setProperty: () => { setCount += 1; } },
+    querySelector: () => null,
+  };
+  const doc = {
+    documentElement: { style: { setProperty: () => {} } },
+    getElementById: () => null,
+  };
+  const ctrl = createCleanSizeController({
+    doc,
+    win,
+    read: () => stored,
+    write: (v) => { stored = v; },
+    getRoot: () => rootEl,
+  });
+
+  const first = ctrl.syncLayout();
+  const afterFirst = setCount;
+  assert.ok(afterFirst > 0);
+
+  // 同一视口下重复同步（如页面数据加载、切成绩分析等）不再重新计算或改写样式
+  const second = ctrl.syncLayout();
+  assert.equal(setCount, afterFirst);
+  assert.deepEqual(second, first);
+
+  // 视口尺寸真正改变后才会重算
+  win.innerWidth = 1280;
+  win.innerHeight = 720;
+  const third = ctrl.syncLayout();
+  assert.ok(setCount > afterFirst);
+  assert.notEqual(third.shellW, first.shellW);
 });
 
 test('clean layout size key is backed up and panel template exposes size controls in system pane', () => {

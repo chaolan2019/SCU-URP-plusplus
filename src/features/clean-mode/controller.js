@@ -204,7 +204,7 @@ export function createCleanModeController({ state, deps }) {
         const onLayoutChange = () => {
           if (!state.open) return;
           if (typeof deps.syncCleanLayoutSize === 'function') {
-            try { deps.syncCleanLayoutSize({ measure: true, refine: true }); } catch (_) { /* ignore */ }
+            try { deps.syncCleanLayoutSize({ force: true }); } catch (_) { /* ignore */ }
           }
           syncCleanSidebarZ();
           deps.render();
@@ -263,7 +263,7 @@ export function createCleanModeController({ state, deps }) {
       el.classList.add('open');
     }
     try { if (typeof deps.ensureCleanSizeResizeBound === 'function') deps.ensureCleanSizeResizeBound(); } catch (_) { /* ignore */ }
-    try { if (typeof deps.syncCleanLayoutSize === 'function') deps.syncCleanLayoutSize({ measure: false, refine: false }); } catch (_) { /* ignore */ }
+    try { if (typeof deps.syncCleanLayoutSize === 'function') deps.syncCleanLayoutSize(); } catch (_) { /* ignore */ }
     try { if (typeof deps.syncCleanBackgroundVideo === 'function') deps.syncCleanBackgroundVideo('open'); } catch (_) { /* ignore */ }
     // 清爽模式接管前停止站点抽屉可能仍在运行的帧循环，下一次开合仍走同一个 animateDrawer。
     try { deps.stopDrawerAnimation(document.getElementById('sidebar')); } catch (_) { /* ignore */ }

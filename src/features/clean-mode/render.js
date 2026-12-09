@@ -489,9 +489,6 @@ export function createCleanModeRenderer({ state, deps }) {
     }
     deps.bindUI(body);
     deps.applyPersonalDisplay(body);
-    if (typeof deps.onAfterRender === 'function') {
-      try { deps.onAfterRender(); } catch (_) { /* ignore */ }
-    }
     // 只有最终数据已经写入清爽 DOM 后才报告 render ready，避免 loading 占位首帧抢先解除遮罩。
     reportBootProgress();
   }
