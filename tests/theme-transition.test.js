@@ -6,6 +6,7 @@ import {
   evalCubicBezier,
   resolveTransitionOrigin,
   runThemeRefreshTransition,
+  shouldUseSvgRefraction,
 } from '../src/features/settings/theme-transition.js';
 import { buildSettingsPanelHtml } from '../src/features/settings/panel-template.js';
 import { CORE_CONFIG_KEYS } from '../src/features/settings/config-backup.js';
@@ -47,9 +48,22 @@ test('computeRefractionFrame strictly enforces no-fold optical displacement cap 
 
   assert.ok(early.scale <= early.sigmaPx * 0.82 + 0.01);
   assert.ok(mid.scale > 10 && mid.scale <= mid.sigmaPx * 0.82 + 0.01);
+  // 中段连续变化不锁死平台常量，避免部分 GPU 合成器跳过滤镜重绘
+  const mid2 = computeRefractionFrame(520, 0.52, 300, 200);
+  assert.notEqual(mid.scale, mid2.scale);
+  // 超大贴图尺寸自动渐隐保护，避免击穿 GPU 纹理上限
+  const huge = computeRefractionFrame(2400, 0.5, 300, 200);
+  assert.equal(huge.scale, 0);
   assert.equal(end.scale, 0);
   assert.ok(Math.abs((mid.x + mid.size / 2) - 300) < 0.01);
   assert.ok(Math.abs((mid.y + mid.size / 2) - 200) < 0.01);
+});
+
+test('shouldUseSvgRefraction disables heavy fullscreen SVG filter on Android/mobile and enables on desktop', () => {
+  assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36' } }, null), false);
+  assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/134.0.0.0', hardwareConcurrency: 8 } }, null), true);
+  assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0)', hardwareConcurrency: 2 } }, null), false);
+  assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' } }, { documentElement: { classList: { contains: (c) => c === 'urppp-mobile' } } }), false);
 });
 
 test('runThemeRefreshTransition applies synchronously when disabled or reduced motion is enabled', () => {
@@ -204,6 +218,109 @@ test('runThemeRefreshTransition drives View Transitions + SVG refraction filter 
   await Promise.resolve();
   await Promise.resolve();
   assert.equal(classes.has('urppp-skin-vt'), false);
+  assert.equal(classes.has('urppp-skin-vt-refract'), false);
   assert.equal(appendedRoot.length, 0);
   assert.equal(appendedBody.length, 0);
+});
+
+test('runThemeRefreshTransition on Android skips fullscreen SVG filter and runs pure GPU transition cleanly', async () => {
+  const classes = new Set();
+  const appendedRoot = [];
+  const appendedBody = [];
+  let resolveReady;
+  let resolveFinished;
+  let animateKeyframes = null;
+
+  const mockCtx = {
+    setTransform: () => {},
+    clearRect: () => {},
+    save: () => {},
+    restore: () => {},
+    beginPath: () => {},
+    arc: () => {},
+    stroke: () => {},
+    fillRect: () => {},
+    createLinearGradient: () => ({ addColorStop: () => {} }),
+    createRadialGradient: () => ({ addColorStop: () => {} }),
+  };
+
+  const doc = {
+    head: { appendChild: () => {} },
+    body: {
+      classList: { contains: () => false },
+      appendChild: (el) => appendedBody.push(el),
+    },
+    documentElement: {
+      clientWidth: 390,
+      clientHeight: 844,
+      style: { setProperty: () => {}, removeProperty: () => {} },
+      classList: {
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+        contains: (c) => classes.has(c),
+      },
+      appendChild: (el) => {
+        el.parentNode = { removeChild: (node) => { const idx = appendedRoot.indexOf(node); if (idx >= 0) appendedRoot.splice(idx, 1); } };
+        appendedRoot.push(el);
+      },
+      animate: (kf) => {
+        animateKeyframes = kf;
+        return { currentTime: 220, cancel: () => {} };
+      },
+    },
+    getElementById: () => null,
+    createElement: (tag) => ({
+      tagName: tag.toUpperCase(),
+      id: '',
+      width: 0,
+      height: 0,
+      style: {},
+      setAttribute: () => {},
+      getContext: () => mockCtx,
+    }),
+    startViewTransition: (cb) => {
+      cb();
+      return {
+        ready: new Promise((r) => { resolveReady = r; }),
+        finished: new Promise((r) => { resolveFinished = r; }),
+        skipTransition: () => {},
+      };
+    },
+  };
+
+  const win = {
+    innerWidth: 390,
+    innerHeight: 844,
+    devicePixelRatio: 3,
+    navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36' },
+    matchMedia: () => ({ matches: false }),
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+  };
+
+  const ok = runThemeRefreshTransition({
+    skinId: 'editorial',
+    event: { clientX: 195, clientY: 420 },
+    apply: () => true,
+    doc,
+    win,
+  });
+  assert.equal(ok, true);
+  assert.equal(classes.has('urppp-skin-vt'), true);
+  assert.equal(classes.has('urppp-skin-vt-refract'), false, 'Android 不得挂载全屏 SVG 滤镜');
+  assert.equal(appendedBody.length, 0, 'Android 不得插入折射 SVG');
+  assert.equal(appendedRoot.length, 1);
+  assert.equal(appendedRoot[0].width, 390, '移动端 Canvas 锁定 dpr=1 避免 3x 填充开销');
+
+  resolveReady();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.ok(Array.isArray(animateKeyframes) && animateKeyframes.length === 3);
+  assert.equal(animateKeyframes[0].transform, 'scale(1.032)');
+
+  resolveFinished();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(classes.has('urppp-skin-vt'), false);
+  assert.equal(appendedRoot.length, 0);
 });
