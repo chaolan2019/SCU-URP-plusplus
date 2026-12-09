@@ -869,7 +869,7 @@ export function createApplySkinAttr({ getSkin, getSkinShapeOverrides, isAppleEdg
             border-left:1px solid var(--editorial-line)!important;border-radius:0!important;
             box-shadow:none!important;transform:none!important;
           }
-          html[data-urppp-skin="editorial"] #urppp-clean-root .uc-svc:nth-child(7n+1){border-left:0!important;}
+          html[data-urppp-skin="editorial"] #urppp-clean-root .uc-svc:nth-child(5n+1){border-left:0!important;}
           html[data-urppp-skin="editorial"] #urppp-clean-root .uc-svc:hover{
             background:var(--editorial-hover)!important;color:var(--text)!important;
             border-color:var(--editorial-line)!important;box-shadow:none!important;transform:none!important;

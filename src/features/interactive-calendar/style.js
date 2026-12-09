@@ -82,7 +82,8 @@ export const CALENDAR_STYLE_CSS = /* @urppp-css */ `
 #urppp-cal-modal .cal-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #urppp-cal-modal .cal-term-pills{display:flex;gap:6px}
 #urppp-cal-modal .cal-term{font-size:12px;padding:5px 13px;border-radius:999px;border:1px solid var(--border,#e5e5ea);background:transparent;color:var(--text-secondary,#5b5f69);cursor:pointer;font-weight:600;flex:none}
-#urppp-cal-modal .cal-term.ac{background:var(--primary,#2563eb);color:#fff;border-color:transparent}
+#urppp-cal-modal .cal-term.ac{background:var(--primary,#2563eb);color:var(--primary-foreground,#fff);border-color:transparent}
+#urppp-cal-modal .cal-close:focus-visible,#urppp-cal-modal .cal-term:focus-visible,#urppp-clean-root .uc-cal-summary:focus-visible,#urppp-clean-root .uc-cal-summary-compact:focus-visible{outline:2px solid var(--primary,#2563eb);outline-offset:2px}
 /* 横置小组件 */
 #urppp-cal-modal .cal-widget{display:flex;align-items:center;gap:22px;background:color-mix(in srgb,var(--primary,#2563eb) 5%,#fff);
   border:1px solid var(--border,#e5e5ea);border-radius:16px;padding:18px 22px;flex-wrap:wrap}
@@ -167,8 +168,29 @@ html.urppp-theme-dark[data-urppp-skin="neu"] #urppp-clean-root .uc-cal-summary-c
 html.urppp-theme-dark[data-urppp-skin="neu"] #urppp-cal-modal .cal-term,
 html.urppp-theme-dark[data-urppp-skin="neu"] #urppp-cal-modal .cal-close{box-shadow:4px 4px 10px var(--neu-shadow-dark),-4px -4px 12px var(--neu-shadow-light)!important}
 html.urppp-theme-dark[data-urppp-skin="neu"] #urppp-cal-modal .cal-dialog{box-shadow:var(--neu-float-shadow,0 22px 48px rgba(0,0,0,.56),0 4px 14px rgba(0,0,0,.34))!important}
-@media (max-width:560px){
-  #urppp-cal-modal .cal-widget{gap:12px}
-  #urppp-cal-modal .cal-dialog{padding:16px;width:calc(100vw - 48px)!important;max-width:calc(100vw - 48px)!important;border-radius:14px}
-    }
+@keyframes calSheetIn{from{opacity:0;transform:translate3d(0,68px,0) scale(.97)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes calSheetOut{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,48px,0) scale(.98)}}
+@media (max-width:700px){
+  #urppp-cal-modal .cal-dialog{
+    left:0!important;right:0!important;top:auto!important;bottom:0!important;
+    width:100%!important;max-width:100%!important;
+    max-height:min(86dvh,calc(100dvh - 52px));
+    border-radius:20px 20px 0 0;
+    padding:14px 14px calc(14px + env(safe-area-inset-bottom));
+    transform:translate3d(0,68px,0) scale(.97);
+  }
+  #urppp-cal-modal.open .cal-dialog{transform:translate3d(0,0,0) scale(1);animation:calSheetIn .42s var(--urppp-spring-fluid,cubic-bezier(.22,1.16,.36,1)) forwards}
+  #urppp-cal-modal.closing .cal-dialog{animation:calSheetOut .18s var(--urppp-ease-exit,cubic-bezier(.32,.72,0,1)) forwards}
+  #urppp-cal-modal .cal-modal-wrap{gap:10px}
+  #urppp-cal-modal .cal-widget{padding:12px 14px;gap:8px 12px;border-radius:14px}
+  #urppp-cal-modal .cal-w-left{flex:1 1 auto;min-width:0}
+  #urppp-cal-modal .cal-w-ev{font-size:15px}
+  #urppp-cal-modal .cal-w-num{font-size:32px}
+  #urppp-cal-modal .cal-w-unit{font-size:12px}
+  #urppp-cal-modal .cal-w-right{flex:1 1 100%;min-width:0;gap:4px}
+  #urppp-cal-modal .cal-timeline{padding:0 2px}
+}
+@media (max-width:700px) and (prefers-reduced-motion:reduce){
+  #urppp-cal-modal .cal-dialog{transform:none!important}
+}
 `;

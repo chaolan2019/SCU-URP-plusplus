@@ -87,6 +87,13 @@
 #urppp-settings-panel button:not(:disabled):active {
   transform: scale(0.945);
 }
+#urppp-settings-panel button:focus-visible,
+#urppp-settings-panel input:focus-visible,
+#urppp-settings-panel textarea:focus-visible,
+#urppp-settings-panel a:focus-visible {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: 2px !important;
+}
 @media (max-width: 640px) {
   #urppp-settings-panel {
     top: max(10px, env(safe-area-inset-top, 0px)) !important;
@@ -229,7 +236,7 @@ html.urppp-theme-dark:not(.urppp-theme-follow) #urppp-settings-panel .urppp-set-
 html.urppp-theme-scu-red:not(.urppp-theme-follow) #urppp-settings-panel .urppp-set-mode[data-theme="scu-red"] {
   background: var(--primary) !important;
   border-color: var(--primary) !important;
-  color: #fff !important;
+  color: var(--primary-foreground, #fff) !important;
 }
 #urppp-settings-panel .urppp-set-follow-row {
   display: grid !important;
@@ -256,7 +263,7 @@ html.urppp-theme-scu-red:not(.urppp-theme-follow) #urppp-settings-panel .urppp-s
 #urppp-settings-panel .urppp-set-follow.ac {
   background: var(--primary) !important;
   border-color: var(--primary) !important;
-  color: #fff !important;
+  color: var(--primary-foreground, #fff) !important;
 }
 #urppp-settings-panel .urppp-set-follow:disabled { cursor: not-allowed !important; }
 #urppp-settings-panel .urppp-dyn-disabled,
@@ -469,7 +476,7 @@ html.urppp-theme-scu-red:not(.urppp-theme-follow) #urppp-settings-panel .urppp-s
   border-radius: var(--radius-sm) !important;
   border: 1px solid var(--primary) !important;
   background: var(--primary) !important;
-  color: #fff !important;
+  color: var(--primary-foreground, #fff) !important;
   font-size: 12px !important;
   cursor: pointer !important;
   transition: background .15s ease, border-color .15s ease, color .15s ease !important;
@@ -923,10 +930,10 @@ html[data-urppp-skin="editorial"] #urppp-settings-panel #urppp-set-json-mapping{
 /* editorial：选中态按钮倒置(--text底+--surface字)，避免 --primary 浅色导致白底白字 */
 html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-mode.ac,
 html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-mode.ac:not(:disabled),
-html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-follow.ac,
-html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-follow.ac:not(:disabled),
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-follow.ac:not(.urppp-set-switch),
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-follow.ac:not(.urppp-set-switch):not(:disabled),
 html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-tab.ac,
-html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-btn.primary{
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-btn:not(.ghost){
   background:var(--text)!important;border-color:var(--text)!important;color:var(--surface)!important;
 }
 html[data-urppp-skin="neu"] #urppp-settings-panel .urppp-privacy-groups,html[data-urppp-skin="neu"] #urppp-settings-panel .urppp-identity-editor{border:0;border-radius:16px;background:var(--neu-base);box-shadow:var(--neu-inset-soft)}
@@ -1243,10 +1250,103 @@ html.urppp-theme-dark #urppp-settings-panel .urppp-bg-preset.active{
 .urppp-crop-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--border,#e5e5ea);flex-wrap:wrap}
 .urppp-crop-aspects{display:flex;gap:6px;flex-wrap:wrap}
 .urppp-crop-aspects button{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--border,#e5e5ea);background:var(--input-bg,#f5f5f7);color:var(--text,#16181d);font-size:12px;cursor:pointer}
-.urppp-crop-aspects button.ac{background:var(--primary,#4a7bfa);border-color:var(--primary,#4a7bfa);color:#fff}
+.urppp-crop-aspects button.ac{background:var(--primary,#4a7bfa);border-color:var(--primary,#4a7bfa);color:var(--primary-foreground,#fff)}
 .urppp-crop-actions{display:flex;gap:8px}
 .urppp-crop-cancel,.urppp-crop-ok{height:32px;padding:0 14px;border-radius:10px;border:1px solid var(--border,#e5e5ea);background:var(--input-bg,#f5f5f7);color:var(--text,#16181d);font-size:13px;cursor:pointer}
-.urppp-crop-ok{background:var(--primary,#4a7bfa);border-color:var(--primary,#4a7bfa);color:#fff;font-weight:600}
+.urppp-crop-ok{background:var(--primary,#4a7bfa);border-color:var(--primary,#4a7bfa);color:var(--primary-foreground,#fff);font-weight:600}
+
+/* 设置面板紧凑分组开关行 */
+#urppp-settings-panel .urppp-set-group{
+  border:1px solid var(--border)!important;
+  border-radius:var(--radius-sm,12px)!important;
+  background:var(--input-bg,rgba(0,0,0,.025))!important;
+  overflow:hidden!important;
+}
+#urppp-settings-panel .urppp-set-row{
+  border-bottom:1px solid color-mix(in srgb,var(--border) 80%,transparent)!important;
+  padding:2px 0!important;
+}
+#urppp-settings-panel .urppp-set-row:last-child{border-bottom:0!important}
+#urppp-settings-panel .urppp-set-row-desc{
+  display:block!important;
+  padding:0 12px 9px!important;
+  margin-top:-2px!important;
+  font-size:11.5px!important;
+  line-height:1.45!important;
+  color:var(--text-muted)!important;
+}
+#urppp-settings-panel .urppp-set-follow.urppp-set-switch{
+  position:relative!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:38px!important;
+  margin-top:0!important;
+  padding:8px 54px 8px 12px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:var(--text)!important;
+  font-size:12.5px!important;
+  font-weight:600!important;
+  text-align:left!important;
+  white-space:normal!important;
+  box-shadow:none!important;
+}
+#urppp-settings-panel .urppp-set-follow.urppp-set-switch:active{transform:none!important;background:color-mix(in srgb,var(--primary) 6%,transparent)!important}
+#urppp-settings-panel .urppp-set-follow.urppp-set-switch-solo{
+  margin-top:10px!important;
+  border:1px solid var(--border)!important;
+  border-radius:var(--radius-sm,10px)!important;
+  background:var(--input-bg)!important;
+}
+#urppp-settings-panel .urppp-set-follow.urppp-set-switch::before{
+  content:''!important;
+  position:absolute!important;
+  right:12px!important;
+  top:50%!important;
+  transform:translateY(-50%)!important;
+  width:34px!important;
+  height:20px!important;
+  border-radius:999px!important;
+  background:color-mix(in srgb,var(--text-muted,#8e8e93) 34%,transparent)!important;
+  transition:background .2s ease!important;
+}
+#urppp-settings-panel .urppp-set-follow.urppp-set-switch::after{
+  content:''!important;
+  position:absolute!important;
+  right:28px!important;
+  top:50%!important;
+  transform:translateY(-50%)!important;
+  width:16px!important;
+  height:16px!important;
+  border-radius:50%!important;
+  background:var(--surface,#fff)!important;
+  box-shadow:0 1px 3px rgba(0,0,0,.22)!important;
+  transition:transform .24s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1)),background .2s ease!important;
+}
+#urppp-settings-panel .urppp-set-follow.urppp-set-switch.ac::before{
+  background:var(--primary)!important;
+}
+#urppp-settings-panel .urppp-set-follow.urppp-set-switch.ac::after{
+  transform:translate3d(14px,-50%,0)!important;
+  background:var(--primary-foreground,#fff)!important;
+}
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-group{border-radius:0!important;border-inline:0!important;background:transparent!important}
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-follow.urppp-set-switch.ac::before{background:var(--text)!important}
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-follow.urppp-set-switch.ac::after{background:var(--surface)!important}
+html[data-urppp-skin="flat"] #urppp-settings-panel .urppp-set-group,
+html[data-urppp-skin="flat"] #urppp-settings-panel .urppp-set-follow.urppp-set-switch-solo{border-radius:0!important}
+html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-group,
+html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-follow.urppp-set-switch-solo{border-radius:0!important;border:2px solid var(--text)!important}
+html[data-urppp-skin="neu"] #urppp-settings-panel .urppp-set-group{border:0!important;background:var(--neu-base)!important;box-shadow:var(--neu-inset-soft)!important}
+@media (prefers-reduced-motion:reduce){
+  #urppp-settings-panel .urppp-set-follow.urppp-set-switch::before,
+  #urppp-settings-panel .urppp-set-follow.urppp-set-switch::after{transition:none!important}
+}
 
 /* 配置备份与恢复 */
 #urppp-settings-panel #urppp-backup-file{display:none!important}

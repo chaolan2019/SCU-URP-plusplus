@@ -316,3 +316,92 @@ body.urppp-dark .urppp-plan-header .right_top_oper .btn:hover {
   font-size: 12.5px !important;
   color: var(--success, #16a34a) !important;
 }
+#urppp-plan-credit-board .urppp-pb-btn:focus-visible,
+#urppp-plan-credit-board .urppp-pb-card:focus-visible {
+  outline: 2px solid var(--primary, #0071e3) !important;
+  outline-offset: 2px !important;
+}
+/* 暗色模式对比度提亮 */
+html.urppp-theme-dark #urppp-plan-credit-board .urppp-pb-badge.ok,
+body.urppp-dark #urppp-plan-credit-board .urppp-pb-badge.ok {
+  color: #86efac !important;
+  background: rgba(34,197,94,.22) !important;
+}
+html.urppp-theme-dark #urppp-plan-credit-board .urppp-pb-badge.gap,
+body.urppp-dark #urppp-plan-credit-board .urppp-pb-badge.gap {
+  color: #fca5a5 !important;
+  background: rgba(239,68,68,.22) !important;
+}
+html.urppp-theme-dark #urppp-plan-credit-board .urppp-pb-badge.warn,
+html.urppp-theme-dark #urppp-plan-credit-board .urppp-pb-tag.warn,
+body.urppp-dark #urppp-plan-credit-board .urppp-pb-badge.warn,
+body.urppp-dark #urppp-plan-credit-board .urppp-pb-tag.warn {
+  color: #fcd34d !important;
+  background: rgba(245,158,11,.22) !important;
+}
+/* 多皮肤适配（flat / brutal / editorial / organic / neu / liquid-glass） */
+html[data-urppp-skin="flat"] #urppp-plan-credit-board.urppp-plan-board {
+  border-radius: 0 !important;
+  border: 2px solid var(--text, #111) !important;
+  box-shadow: none !important;
+}
+html[data-urppp-skin="flat"] #urppp-plan-credit-board .urppp-pb-card,
+html[data-urppp-skin="flat"] #urppp-plan-credit-board .urppp-pb-btn {
+  border-radius: 0 !important;
+  border: 1.5px solid var(--text, #111) !important;
+}
+html[data-urppp-skin="brutal"] #urppp-plan-credit-board.urppp-plan-board {
+  border-radius: 0 !important;
+  border: 3px solid var(--text, #000) !important;
+  box-shadow: 5px 5px 0 var(--text, #000) !important;
+}
+html[data-urppp-skin="brutal"] #urppp-plan-credit-board .urppp-pb-card,
+html[data-urppp-skin="brutal"] #urppp-plan-credit-board .urppp-pb-btn {
+  border-radius: 0 !important;
+  border: 2px solid var(--text, #000) !important;
+  box-shadow: 2px 2px 0 var(--text, #000) !important;
+}
+html[data-urppp-skin="editorial"] #urppp-plan-credit-board.urppp-plan-board {
+  border-radius: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding-inline: 2px !important;
+}
+html[data-urppp-skin="editorial"] #urppp-plan-credit-board .urppp-pb-card,
+html[data-urppp-skin="editorial"] #urppp-plan-credit-board .urppp-pb-btn {
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+html[data-urppp-skin="editorial"] #urppp-plan-credit-board .urppp-pb-btn.ac {
+  background: var(--text) !important;
+  border-color: var(--text) !important;
+  color: var(--surface) !important;
+}
+html[data-urppp-skin="organic"] #urppp-plan-credit-board.urppp-plan-board {
+  border-radius: 18px !important;
+}
+html[data-urppp-skin="organic"] #urppp-plan-credit-board .urppp-pb-card {
+  border-radius: 14px !important;
+}
+html[data-urppp-skin="neu"] #urppp-plan-credit-board.urppp-plan-board {
+  border: 0 !important;
+  background: var(--neu-base, var(--surface)) !important;
+  box-shadow: var(--neu-raised-sm, var(--shadow)) !important;
+}
+html[data-urppp-skin="neu"] #urppp-plan-credit-board .urppp-pb-card {
+  border: 0 !important;
+  background: var(--neu-base, var(--surface)) !important;
+  box-shadow: var(--neu-inset-soft, inset 2px 2px 5px rgba(0,0,0,.1)) !important;
+}
+html[data-urppp-skin="liquid-glass"] #urppp-plan-credit-board.urppp-plan-board {
+  background: var(--lg-glass, var(--surface)) !important;
+  border-color: var(--lg-edge, var(--border)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 14px)) saturate(var(--lg-sat, 1.5)) !important;
+  backdrop-filter: blur(var(--lg-blur, 14px)) saturate(var(--lg-sat, 1.5)) !important;
+}
+html[data-urppp-skin="liquid-glass"] #urppp-plan-credit-board .urppp-pb-card {
+  background: var(--lg-within, var(--input-bg)) !important;
+  border-color: var(--lg-edge, var(--border)) !important;
+}

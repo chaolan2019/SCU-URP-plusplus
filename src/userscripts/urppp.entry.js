@@ -4428,6 +4428,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       ensureRoot: () => ensureRoot(),
       escapeHtml,
       firstContentChar,
+      getCurrentWeekNumber,
       getViewWeekNumber,
       ico,
       serviceIcon: (text) => menuIconSvg({ text, size: 26, strokeWidth: 1.7 }),

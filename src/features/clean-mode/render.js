@@ -222,6 +222,21 @@ export function createCleanModeRenderer({ state, deps }) {
       </button>`).join('')}</div>`;
   }
 
+  function isViewingCurrentWeek(weekNo) {
+    const sys = typeof deps.getCurrentWeekNumber === 'function' ? deps.getCurrentWeekNumber() : (state._termWeek || 0);
+    return !state.weekLocked || (sys > 0 && weekNo === sys);
+  }
+
+  function skeletonHtml(kind) {
+    if (kind === 'scores') {
+      return '<div class="uc-skel-grid" aria-label="成绩加载中"><div class="uc-skel-box"><i class="uc-skel" style="width:42%;height:16px"></i><div class="uc-skel-metrics"><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i></div></div><div class="uc-skel-box"><i class="uc-skel" style="width:48%;height:16px"></i><div class="uc-skel-metrics"><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i></div></div></div>';
+    }
+    if (kind === 'room') {
+      return '<div class="uc-skel-room" aria-label="教学楼加载中"><i class="uc-skel" style="width:28%;height:16px"></i><div class="uc-skel-chips"><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i></div></div>';
+    }
+    return '<div class="uc-skel-sched" aria-label="课表加载中"><div class="uc-skel-row"><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i></div><div class="uc-skel-row"><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i></div><div class="uc-skel-row"><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i><i class="uc-skel"></i></div></div>';
+  }
+
   function renderDesktop() {
     const p = deps.personalizedProfile(state.profile || {});
     const courses = (state.schedule && state.schedule.courses) || [];
@@ -232,16 +247,19 @@ export function createCleanModeRenderer({ state, deps }) {
       state._schemeInited = true;
     }
     const scheme = schemes[state.activeSchemeIdx] || schemes[0] || { summary: deps.summarizeCourses([]), title: '方案成绩' };
+    const schemeLabel = (scheme.title || '方案成绩').split(/通过|获得|不通过/)[0].trim() || '方案成绩';
     const avatar = p.avatar ? `<img src="${deps.escapeHtml(p.avatar)}" alt="">` : `<span>${deps.escapeHtml((p.name || '同')[0])}</span>`;
     const scoreBody = state.loading.scores
-      ? '<div class="uc-loading">成绩加载中</div>'
+      ? skeletonHtml('scores')
       : (state.scores && state.scores.error
         ? `<div class="uc-empty">${deps.escapeHtml(state.scores.error)}</div>`
         : `<div class="uc-score-grid">
             <div class="uc-score-pane" data-score="passing"><h5>全部及格成绩</h5>${metricHtml(pass.summary, 'passing')}</div>
-            <div class="uc-score-pane" data-score="scheme"><h5>${deps.escapeHtml((scheme.title || '方案成绩').split(/通过|获得|不通过/)[0].trim() || '方案成绩')}</h5>${metricHtml(scheme.summary, 'scheme')}</div>
+            <div class="uc-score-pane" data-score="scheme"><h5>${deps.escapeHtml(schemeLabel)}</h5>${metricHtml(scheme.summary, 'scheme')}</div>
           </div>`);
     const scoreSection = scoreSectionHtml(scoreBody);
+    const viewWeek = deps.getViewWeekNumber();
+    const onCurWeek = isViewingCurrentWeek(viewWeek);
 
     return `<div class="uc-desktop">
       <div class="uc-col">
@@ -258,13 +276,13 @@ export function createCleanModeRenderer({ state, deps }) {
             <span class="uc-hd-title">课表<span data-schedule-export-host="clean"></span></span>
             <div class="uc-week-nav">
               <button type="button" class="uc-btn" data-week-delta="-1" title="上一周">‹</button>
-              <span class="uc-week-label">第${deps.getViewWeekNumber()}周</span>
+              <span class="uc-week-label">第${viewWeek}周</span>
               <button type="button" class="uc-btn" data-week-delta="1" title="下一周">›</button>
-              <button type="button" class="uc-btn" data-week-reset="1" title="回到当前周">本周</button>
+              <button type="button" class="uc-btn uc-week-reset${onCurWeek ? ' is-cur' : ''}" data-week-reset="1" title="回到当前周">本周</button>
               <span class="uc-week-cur">${courses.length ? (courses.length + ' 课次') : ((state.schedule && state.schedule.error) || '')}</span>
             </div>
           </div>
-          <div class="uc-bd"><div class="uc-schedule-wrap">${state.loading.schedule ? '<div class="uc-loading">课表加载中</div>' : (courses.length ? renderScheduleBoard(courses) : `<div class="uc-empty">${deps.escapeHtml((state.schedule && state.schedule.error) || '暂无课表数据')}</div>`)}${vacationMark()}</div></div>
+          <div class="uc-bd"><div class="uc-schedule-wrap">${state.loading.schedule ? skeletonHtml('schedule') : (courses.length ? renderScheduleBoard(courses) : `<div class="uc-empty">${deps.escapeHtml((state.schedule && state.schedule.error) || '暂无课表数据')}</div>`)}${vacationMark()}</div></div>
         </div>
       </div>
       <div class="uc-col">
@@ -283,13 +301,23 @@ export function createCleanModeRenderer({ state, deps }) {
     const p = deps.personalizedProfile(state.profile || {});
     const courses = (state.schedule && state.schedule.courses) || [];
     const pass = (state.scores && state.scores.passing && state.scores.passing[0]) || { summary: deps.summarizeCourses([]) };
-    const scheme = ((state.scores && state.scores.schemes) || [])[state.activeSchemeIdx] || { summary: deps.summarizeCourses([]) };
+    const schemes = (state.scores && state.scores.schemes) || [];
+    if (state.scores && state.scores.majorIdx != null && state._schemeInited !== true) {
+      state.activeSchemeIdx = state.scores.majorIdx || 0;
+      state._schemeInited = true;
+    }
+    const scheme = schemes[state.activeSchemeIdx] || schemes[0] || { summary: deps.summarizeCourses([]), title: '方案成绩' };
+    const schemeLabel = (scheme.title || '方案成绩').split(/通过|获得|不通过/)[0].trim() || '方案成绩';
     const avatar = p.avatar ? `<img src="${deps.escapeHtml(p.avatar)}" alt="">` : `<span>${deps.escapeHtml((p.name || '同')[0])}</span>`;
     if (state.mobileTab === 'scores') {
-      const scoreBody = `<div class="uc-score-grid uc-score-grid-mobile">
-        <div class="uc-score-pane" data-score="passing" style="margin-bottom:12px"><h5>全部及格成绩</h5>${metricHtml(pass.summary, 'passing')}</div>
-        <div class="uc-score-pane" data-score="scheme"><h5>方案成绩</h5>${metricHtml(scheme.summary, 'scheme')}</div>
-      </div>`;
+      const scoreBody = state.loading.scores
+        ? skeletonHtml('scores')
+        : (state.scores && state.scores.error
+          ? `<div class="uc-empty">${deps.escapeHtml(state.scores.error)}</div>`
+          : `<div class="uc-score-grid uc-score-grid-mobile">
+              <div class="uc-score-pane" data-score="passing" style="margin-bottom:12px"><h5>全部及格成绩</h5>${metricHtml(pass.summary, 'passing')}</div>
+              <div class="uc-score-pane" data-score="scheme"><h5>${deps.escapeHtml(schemeLabel)}</h5>${metricHtml(scheme.summary, 'scheme')}</div>
+            </div>`);
       return `<div class="uc-mobile"><div class="uc-card">${scoreSectionHtml(scoreBody)}</div></div>`;
     }
     if (state.mobileTab === 'room') {
@@ -298,6 +326,8 @@ export function createCleanModeRenderer({ state, deps }) {
     if (state.mobileTab === 'more') {
       return `<div class="uc-mobile"><div class="uc-card"><div class="uc-bd">${servicesHtml()}</div></div></div>`;
     }
+    const viewWeek = deps.getViewWeekNumber();
+    const onCurWeek = isViewingCurrentWeek(viewWeek);
     return `<div class="uc-mobile">
       <div class="uc-card uc-profile-card" style="margin-bottom:12px"><div class="uc-bd"><div class="uc-profile">
         <div class="uc-avatar" data-urppp-private="avatar">${avatar}</div>
@@ -307,17 +337,17 @@ export function createCleanModeRenderer({ state, deps }) {
       </div>${(() => { try { return calendarSummaryCompactHtml(); } catch (_) { return ''; } })()}</div></div>
       <div class="uc-card"><div class="uc-hd"><span class="uc-hd-title">课表<span data-schedule-export-host="clean"></span></span>
         <div class="uc-week-nav">
-          <button type="button" class="uc-btn" data-week-delta="-1">‹</button>
-          <span class="uc-week-label">第${deps.getViewWeekNumber()}周</span>
-          <button type="button" class="uc-btn" data-week-delta="1">›</button>
-          <button type="button" class="uc-btn" data-week-reset="1">本周</button>
+          <button type="button" class="uc-btn" data-week-delta="-1" title="上一周">‹</button>
+          <span class="uc-week-label">第${viewWeek}周</span>
+          <button type="button" class="uc-btn" data-week-delta="1" title="下一周">›</button>
+          <button type="button" class="uc-btn uc-week-reset${onCurWeek ? ' is-cur' : ''}" data-week-reset="1" title="回到当前周">本周</button>
         </div>
-      </div><div class="uc-bd"><div class="uc-schedule-wrap">${state.loading.schedule ? '<div class="uc-loading">课表加载中</div>' : (courses.length ? renderScheduleBoard(courses) : `<div class="uc-empty">${deps.escapeHtml((state.schedule && state.schedule.error) || '暂无课表数据')}</div>`)}${vacationMark()}</div></div></div>
+      </div><div class="uc-bd"><div class="uc-schedule-wrap">${state.loading.schedule ? skeletonHtml('schedule') : (courses.length ? renderScheduleBoard(courses) : `<div class="uc-empty">${deps.escapeHtml((state.schedule && state.schedule.error) || '暂无课表数据')}</div>`)}${vacationMark()}</div></div></div>
     </div>`;
   }
 
   function roomPickerHtml() {
-    if (state.loading.room) return '<div class="uc-loading">教学楼加载中</div>';
+    if (state.loading.room) return skeletonHtml('room');
     const groups = state.catalog || [];
     if (!groups.length) {
       return `<div class="uc-empty">${deps.escapeHtml(state.roomError || '未读到教学楼列表')}<div style="margin-top:10px"><button type="button" class="uc-btn" data-room-reload="1">重新加载</button></div></div>`;
@@ -479,6 +509,14 @@ export function createCleanModeRenderer({ state, deps }) {
     wrap.innerHTML = renderScheduleBoard(courses, weekNo);
     const label = el.querySelector('.uc-week-label');
     if (label) label.textContent = `第${weekNo}周`;
+    const onCurWeek = isViewingCurrentWeek(weekNo);
+    const resetBtns = typeof el.querySelectorAll === 'function' ? el.querySelectorAll('.uc-week-reset') : [];
+    resetBtns.forEach((btn) => {
+      if (btn && btn.classList) {
+        if (onCurWeek) btn.classList.add('is-cur');
+        else btn.classList.remove('is-cur');
+      }
+    });
     const cur = el.querySelector('.uc-week-cur');
     if (cur) cur.textContent = courses.length ? `${courses.length} 课次` : ((state.schedule && state.schedule.error) || '');
     deps.bindUI(wrap);
