@@ -207,6 +207,7 @@ export function syncThemeSettingsControls(panel, state) {
   if (appleEdgeButton) {
     const appleSkin = skinId === 'apple';
     appleEdgeButton.style.display = appleSkin ? '' : 'none';
+    appleEdgeButton.hidden = !appleSkin;
     if (appleEdgeTip) appleEdgeTip.style.display = appleSkin ? '' : 'none';
     if (appleSkin) {
       appleEdgeButton.classList.toggle('ac', appleEdge);

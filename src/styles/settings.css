@@ -1255,37 +1255,28 @@ html.urppp-theme-dark #urppp-settings-panel .urppp-bg-preset.active{
 .urppp-crop-cancel,.urppp-crop-ok{height:32px;padding:0 14px;border-radius:10px;border:1px solid var(--border,#e5e5ea);background:var(--input-bg,#f5f5f7);color:var(--text,#16181d);font-size:13px;cursor:pointer}
 .urppp-crop-ok{background:var(--primary,#4a7bfa);border-color:var(--primary,#4a7bfa);color:var(--primary-foreground,#fff);font-weight:600}
 
-/* 设置面板紧凑分组开关行 */
+/* 设置面板紧凑分组开关行（按 7 套主题分别定制开关语言，脱离 .urppp-set-follow 避免被主题整行染色） */
 #urppp-settings-panel .urppp-set-group{
   border:1px solid var(--border)!important;
   border-radius:var(--radius-sm,12px)!important;
   background:var(--input-bg,rgba(0,0,0,.025))!important;
-  overflow:hidden!important;
+  overflow:visible!important;
 }
 #urppp-settings-panel .urppp-set-row{
   border-bottom:1px solid color-mix(in srgb,var(--border) 80%,transparent)!important;
-  padding:2px 0!important;
 }
 #urppp-settings-panel .urppp-set-row:last-child{border-bottom:0!important}
-#urppp-settings-panel .urppp-set-row-desc{
-  display:block!important;
-  padding:0 12px 9px!important;
-  margin-top:-2px!important;
-  font-size:11.5px!important;
-  line-height:1.45!important;
-  color:var(--text-muted)!important;
-}
-#urppp-settings-panel .urppp-set-follow.urppp-set-switch{
+#urppp-settings-panel .urppp-set-switch{
   position:relative!important;
-  display:flex!important;
+  display:flex;
   align-items:center!important;
   justify-content:space-between!important;
   gap:10px!important;
   width:100%!important;
   height:auto!important;
-  min-height:38px!important;
-  margin-top:0!important;
-  padding:8px 54px 8px 12px!important;
+  min-height:40px!important;
+  margin:0!important;
+  padding:8px 60px 8px 12px!important;
   border:0!important;
   border-radius:0!important;
   background:transparent!important;
@@ -1295,57 +1286,207 @@ html.urppp-theme-dark #urppp-settings-panel .urppp-bg-preset.active{
   text-align:left!important;
   white-space:normal!important;
   box-shadow:none!important;
+  cursor:pointer!important;
+  overflow:visible!important;
+  transform:none!important;
+  transition:background .16s ease,color .16s ease!important;
 }
-#urppp-settings-panel .urppp-set-follow.urppp-set-switch:active{transform:none!important;background:color-mix(in srgb,var(--primary) 6%,transparent)!important}
-#urppp-settings-panel .urppp-set-follow.urppp-set-switch-solo{
+#urppp-settings-panel .urppp-set-switch[hidden],
+html:not([data-urppp-skin="apple"]) #urppp-settings-panel #urppp-set-apple-edge{display:none!important}
+#urppp-settings-panel .urppp-set-switch:active{transform:none!important}
+#urppp-settings-panel .urppp-set-switch-solo{
   margin-top:10px!important;
   border:1px solid var(--border)!important;
   border-radius:var(--radius-sm,10px)!important;
   background:var(--input-bg)!important;
 }
-#urppp-settings-panel .urppp-set-follow.urppp-set-switch::before{
+/* 1) 默认 / 类Apple / 自然有机：标准胶囊滑块 */
+#urppp-settings-panel .urppp-set-switch::before{
   content:''!important;
   position:absolute!important;
   right:12px!important;
   top:50%!important;
   transform:translateY(-50%)!important;
-  width:34px!important;
-  height:20px!important;
+  width:38px!important;
+  height:22px!important;
   border-radius:999px!important;
   background:color-mix(in srgb,var(--text-muted,#8e8e93) 34%,transparent)!important;
-  transition:background .2s ease!important;
+  transition:background .22s ease,border-color .22s ease,box-shadow .22s ease!important;
 }
-#urppp-settings-panel .urppp-set-follow.urppp-set-switch::after{
+#urppp-settings-panel .urppp-set-switch::after{
   content:''!important;
   position:absolute!important;
-  right:28px!important;
+  right:30px!important;
   top:50%!important;
-  transform:translateY(-50%)!important;
-  width:16px!important;
-  height:16px!important;
+  transform:translate3d(0,-50%,0)!important;
+  width:18px!important;
+  height:18px!important;
   border-radius:50%!important;
   background:var(--surface,#fff)!important;
   box-shadow:0 1px 3px rgba(0,0,0,.22)!important;
-  transition:transform .24s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1)),background .2s ease!important;
+  transition:transform .26s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1)),background .2s ease,box-shadow .2s ease!important;
 }
-#urppp-settings-panel .urppp-set-follow.urppp-set-switch.ac::before{
+#urppp-settings-panel .urppp-set-switch.ac::before{
   background:var(--primary)!important;
 }
-#urppp-settings-panel .urppp-set-follow.urppp-set-switch.ac::after{
-  transform:translate3d(14px,-50%,0)!important;
+#urppp-settings-panel .urppp-set-switch.ac::after{
+  transform:translate3d(16px,-50%,0)!important;
   background:var(--primary-foreground,#fff)!important;
 }
-html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-group{border-radius:0!important;border-inline:0!important;background:transparent!important}
-html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-follow.urppp-set-switch.ac::before{background:var(--text)!important}
-html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-follow.urppp-set-switch.ac::after{background:var(--surface)!important}
+/* 2) 自然有机：柔和圆润大地胶囊 */
+html[data-urppp-skin="organic"] #urppp-settings-panel .urppp-set-group,
+html[data-urppp-skin="organic"] #urppp-settings-panel .urppp-set-switch-solo{border-radius:16px!important}
+html[data-urppp-skin="organic"] #urppp-settings-panel .urppp-set-switch::before{width:40px!important;height:22px!important}
+html[data-urppp-skin="organic"] #urppp-settings-panel .urppp-set-switch::after{right:32px!important}
+html[data-urppp-skin="organic"] #urppp-settings-panel .urppp-set-switch.ac::after{transform:translate3d(18px,-50%,0)!important}
+/* 3) 编辑杂志：直角极简报纸标尺开关（零圆角、细线框、方块游标） */
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-group{
+  border-radius:0!important;border-inline:0!important;background:transparent!important;
+}
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-switch-solo{
+  border-radius:0!important;border-inline:0!important;background:transparent!important;
+}
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-row{
+  border-bottom-color:var(--editorial-line,var(--border))!important;
+}
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-switch:hover{
+  background:var(--editorial-hover-soft,rgba(0,0,0,.03))!important;
+}
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-switch::before{
+  width:34px!important;height:18px!important;border-radius:0!important;
+  background:transparent!important;
+  border:1px solid var(--text)!important;
+  box-sizing:border-box!important;
+}
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-switch::after{
+  right:31px!important;width:12px!important;height:12px!important;border-radius:0!important;
+  background:var(--text)!important;box-shadow:none!important;
+}
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-switch.ac::before{
+  background:var(--text)!important;border-color:var(--text)!important;
+}
+html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-switch.ac::after{
+  transform:translate3d(16px,-50%,0)!important;
+  background:var(--surface)!important;
+}
+/* 4) 极简扁平：粗直边无阴影方块开关 */
 html[data-urppp-skin="flat"] #urppp-settings-panel .urppp-set-group,
-html[data-urppp-skin="flat"] #urppp-settings-panel .urppp-set-follow.urppp-set-switch-solo{border-radius:0!important}
+html[data-urppp-skin="flat"] #urppp-settings-panel .urppp-set-switch-solo{
+  border-radius:0!important;border:2px solid var(--text)!important;background:var(--surface)!important;
+}
+html[data-urppp-skin="flat"] #urppp-settings-panel .urppp-set-row{border-bottom:1px solid var(--text)!important}
+html[data-urppp-skin="flat"] #urppp-settings-panel .urppp-set-switch::before{
+  width:36px!important;height:20px!important;border-radius:0!important;
+  background:var(--surface)!important;border:2px solid var(--text)!important;box-sizing:border-box!important;
+}
+html[data-urppp-skin="flat"] #urppp-settings-panel .urppp-set-switch::after{
+  right:32px!important;width:12px!important;height:12px!important;border-radius:0!important;
+  background:var(--text)!important;box-shadow:none!important;
+}
+html[data-urppp-skin="flat"] #urppp-settings-panel .urppp-set-switch.ac::before{background:var(--text)!important}
+html[data-urppp-skin="flat"] #urppp-settings-panel .urppp-set-switch.ac::after{transform:translate3d(16px,-50%,0)!important;background:var(--surface)!important}
+/* 5) 新野兽派：粗黑框 + 硬偏移阴影 + 霓虹亮色轨道 */
 html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-group,
-html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-follow.urppp-set-switch-solo{border-radius:0!important;border:2px solid var(--text)!important}
-html[data-urppp-skin="neu"] #urppp-settings-panel .urppp-set-group{border:0!important;background:var(--neu-base)!important;box-shadow:var(--neu-inset-soft)!important}
+html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-switch-solo{
+  border-radius:0!important;border:2.5px solid var(--text)!important;background:var(--surface)!important;
+  box-shadow:3px 3px 0 var(--text)!important;
+}
+html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-row{border-bottom:2px solid var(--text)!important}
+html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-row #urppp-set-clean-default{margin-bottom:0!important}
+html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-switch::before{
+  width:38px!important;height:22px!important;border-radius:0!important;
+  background:var(--surface)!important;border:2.5px solid var(--text)!important;
+  box-shadow:2px 2px 0 var(--text)!important;box-sizing:border-box!important;
+}
+html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-switch::after{
+  right:33px!important;width:12px!important;height:12px!important;border-radius:0!important;
+  background:var(--text)!important;box-shadow:none!important;
+}
+html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-switch.ac::before{
+  background:var(--brutal-accent,#ff006e)!important;
+}
+html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-switch.ac::after{
+  transform:translate3d(16px,-50%,0)!important;background:#000!important;
+}
+/* 6) 新拟物：内凹浅槽 + 凸起圆钮 */
+html[data-urppp-skin="neu"] #urppp-settings-panel .urppp-set-group,
+html[data-urppp-skin="neu"] #urppp-settings-panel .urppp-set-switch-solo{
+  border:0!important;border-radius:16px!important;background:var(--neu-base)!important;box-shadow:var(--neu-inset-soft)!important;
+}
+html[data-urppp-skin="neu"] #urppp-settings-panel .urppp-set-row{border-bottom-color:var(--neu-edge-soft,rgba(0,0,0,.06))!important}
+html[data-urppp-skin="neu"] #urppp-settings-panel .urppp-set-switch::before{
+  width:42px!important;height:22px!important;
+  background:var(--neu-base)!important;
+  box-shadow:var(--neu-inset-soft,inset 2px 2px 5px rgba(0,0,0,.16),inset -2px -2px 5px rgba(255,255,255,.7))!important;
+}
+html[data-urppp-skin="neu"] #urppp-settings-panel .urppp-set-switch::after{
+  right:34px!important;width:16px!important;height:16px!important;
+  background:var(--neu-base)!important;
+  box-shadow:var(--neu-raised-xs,2px 2px 5px rgba(0,0,0,.18),-2px -2px 5px rgba(255,255,255,.75))!important;
+}
+html[data-urppp-skin="neu"] #urppp-settings-panel .urppp-set-switch.ac::before{
+  background:var(--primary)!important;
+  box-shadow:inset 2px 2px 5px rgba(0,0,0,.22)!important;
+}
+html[data-urppp-skin="neu"] #urppp-settings-panel .urppp-set-switch.ac::after{
+  transform:translate3d(18px,-50%,0)!important;
+  background:#fff!important;
+  box-shadow:0 2px 5px rgba(0,0,0,.22)!important;
+}
+/* 7) 液态玻璃：iOS 26 细长玻璃胶囊轨道 + 扁长晶透液滴拇指（按压越轨放大并呈透明折射玻璃态） */
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-group,
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch-solo{
+  background:var(--lg-within,rgba(255,255,255,.12))!important;
+  border:1px solid var(--lg-edge,rgba(255,255,255,.28))!important;
+  border-radius:14px!important;
+  box-shadow:inset 0 1px 0 var(--lg-rim,rgba(255,255,255,.45))!important;
+}
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-row{
+  border-bottom-color:var(--lg-edge,rgba(120,120,128,.18))!important;
+}
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch{
+  padding-right:68px!important;
+}
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch::before{
+  width:46px!important;height:22px!important;border-radius:999px!important;
+  background:rgba(120,120,128,.24)!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.14),0 .5px 0 rgba(255,255,255,.45)!important;
+}
+html.urppp-theme-dark[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch::before{
+  background:rgba(255,255,255,.18)!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.30),0 .5px 0 rgba(255,255,255,.14)!important;
+}
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch::after{
+  right:32px!important;width:24px!important;height:18px!important;border-radius:999px!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(242,244,248,.90))!important;
+  border:1px solid rgba(255,255,255,.88)!important;
+  box-sizing:border-box!important;
+  box-shadow:0 2px 6px rgba(0,0,0,.20),inset 0 1px 1.5px rgba(255,255,255,.96)!important;
+  transition:transform .30s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1)),background .18s ease,box-shadow .18s ease!important;
+}
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch.ac::before{
+  background:var(--primary)!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.16),0 .5px 0 rgba(255,255,255,.35)!important;
+}
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch.ac::after{
+  transform:translate3d(18px,-50%,0)!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(242,244,248,.92))!important;
+}
+/* 按压瞬间：玻璃扁胶囊越过轨道边界放大并转为透明折射透镜 */
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch:active::after{
+  transform:translate3d(0,-50%,0) scale(1.26,1.24)!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.46),rgba(255,255,255,.16))!important;
+  border-color:rgba(255,255,255,.82)!important;
+  -webkit-backdrop-filter:blur(2px) saturate(1.6)!important;
+  backdrop-filter:blur(2px) saturate(1.6)!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.24),inset 0 1.5px 2px rgba(255,255,255,.96),inset 0 -1px 1.5px rgba(255,255,255,.45)!important;
+}
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch.ac:active::after{
+  transform:translate3d(18px,-50%,0) scale(1.26,1.24)!important;
+}
 @media (prefers-reduced-motion:reduce){
-  #urppp-settings-panel .urppp-set-follow.urppp-set-switch::before,
-  #urppp-settings-panel .urppp-set-follow.urppp-set-switch::after{transition:none!important}
+  #urppp-settings-panel .urppp-set-switch::before,
+  #urppp-settings-panel .urppp-set-switch::after{transition:none!important}
 }
 
 /* 配置备份与恢复 */

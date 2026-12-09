@@ -425,7 +425,7 @@ html body #navbar #urppp-nav-clean,#urppp-nav-cal,html body #urppp-nav-theme #ur
   #urppp-clean-root .uc-tabbar{display:flex;position:relative;height:68px;box-sizing:border-box;background:var(--surface);border-top:1px solid var(--border);z-index:12005;padding:4px 6px calc(4px + env(safe-area-inset-bottom));flex-shrink:0;animation:ucTabbarIn .44s var(--urppp-spring-fluid,cubic-bezier(.22,1.16,.36,1)) both}
   #urppp-clean-root .uc-tabbar button{position:relative;flex:1;border:0;border-radius:14px;background:transparent;color:var(--text-secondary);font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:color .2s ease,background-color .24s ease,transform .24s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1))}
   #urppp-clean-root .uc-tabbar button:active{transform:scale(.88);transition-duration:90ms}
-  #urppp-clean-root .uc-tabbar button svg{width:26px!important;height:26px!important;display:block;flex:0 0 auto;transition:transform .32s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1))}
+  #urppp-clean-root .uc-tabbar button svg{width:23px!important;height:23px!important;display:block;flex:0 0 auto;transition:transform .32s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1))}
   #urppp-clean-root .uc-tabbar button.ac{color:var(--primary);font-weight:700;background:color-mix(in srgb,var(--primary) 10%,transparent)}
   #urppp-clean-root .uc-tabbar button.ac svg{animation:ucTabIconPop .40s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1))}
   /* 皮肤协调：flat/brutal 下标签栏按钮去掉独立矩形边框与硬阴影，避免与容器矩形嵌套冲突（用 [type] 属性选择器提高优先级，覆盖 entry 皮肤规则） */
