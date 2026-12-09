@@ -76,6 +76,7 @@ export function attachTravelingTabs(container, {
   let lastKey = '';
   let initialized = false;
   let forceInstantNext = false;
+  let mo = null;
 
   const getItems = () => Array.from(container.querySelectorAll(itemSelector))
     .filter((el) => el.parentElement === container && el !== pill);
@@ -113,13 +114,19 @@ export function attachTravelingTabs(container, {
 
     const { left, top, width, height } = rect;
     const key = `${Math.round(left)}:${Math.round(top)}:${Math.round(width)}:${Math.round(height)}`;
+    if (initialized && lastKey === key) {
+      forceInstantNext = false;
+      return;
+    }
 
-    const useInstant = instant || !initialized || forceInstantNext || prefersReducedMotion(win);
+    const reduced = prefersReducedMotion(win);
+    const useInstant = instant || !initialized || forceInstantNext || reduced;
+    const toggleInstantClass = useInstant && !reduced;
     forceInstantNext = false;
 
-    if (useInstant) {
+    if (toggleInstantClass) {
       pill.classList.add('is-instant');
-    } else if (lastKey && lastKey !== key) {
+    } else if (!useInstant && lastKey && lastKey !== key) {
       pill.classList.remove('is-instant');
       container.dataset.urpppMoving = '1';
       clearTimeout(settleTimer);
@@ -136,10 +143,11 @@ export function attachTravelingTabs(container, {
       pill.style.setProperty('--urppp-pill-h', `${height.toFixed(1)}px`);
     }
 
-    if (useInstant) {
+    if (toggleInstantClass) {
       void pill.offsetWidth;
       pill.classList.remove('is-instant');
     }
+    if (mo && typeof mo.takeRecords === 'function') mo.takeRecords();
 
     lastKey = key;
     initialized = true;
@@ -167,7 +175,11 @@ export function attachTravelingTabs(container, {
   });
 
   if (typeof MutationObserver === 'function') {
-    const mo = new MutationObserver(() => sync(false));
+    mo = new MutationObserver((records) => {
+      // 仅响应选项卡项自身的属性变动，严禁被 pill 自身 class 写操作自触发形成微任务死循环
+      const relevant = !Array.isArray(records) || records.some((r) => r && r.target && r.target !== pill && r.target !== container);
+      if (relevant) sync(false);
+    });
     mo.observe(container, { attributes: true, subtree: true, attributeFilter: ['class', 'aria-selected'] });
     container.__urpppTravelMo = mo;
 

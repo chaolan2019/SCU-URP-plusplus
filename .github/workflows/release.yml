@@ -67,6 +67,7 @@ jobs:
 
       - name: Browser tests
         continue-on-error: true
+        timeout-minutes: 8
         run: npm run test:browser
 
       - name: Build check

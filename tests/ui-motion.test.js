@@ -170,6 +170,66 @@ test('attachTravelingTabs writes local offset CSS vars without duplicate text ov
   assert.equal(vars.get('--urppp-pill-w'), '92.0px');
 });
 
+test('attachTravelingTabs never toggles pill class or loops under prefers-reduced-motion', () => {
+  let pillClassWrites = 0;
+  let setPropWrites = 0;
+  const makeNode = (tag, props = {}) => {
+    const cls = new Set(props.classes || []);
+    const node = {
+      tagName: tag.toUpperCase(),
+      className: '',
+      dataset: {},
+      children: [],
+      parentElement: null,
+      offsetParent: null,
+      offsetLeft: props.left || 0,
+      offsetTop: props.top || 0,
+      offsetWidth: props.width || 0,
+      offsetHeight: props.height || 0,
+      style: {
+        setProperty: () => { setPropWrites += 1; },
+      },
+      classList: {
+        add: (...names) => {
+          if (tag === 'span') pillClassWrites += 1;
+          names.forEach((n) => cls.add(n));
+        },
+        remove: (...names) => {
+          if (tag === 'span') pillClassWrites += 1;
+          names.forEach((n) => cls.delete(n));
+        },
+        contains: (n) => cls.has(n),
+      },
+      setAttribute: () => {},
+      addEventListener: () => {},
+      insertBefore(child) {
+        child.parentElement = node;
+        node.children.unshift(child);
+        return child;
+      },
+      querySelectorAll: () => node.children.filter((c) => c.tagName === 'BUTTON'),
+      remove: () => {},
+    };
+    return node;
+  };
+  const host = makeNode('div');
+  const b1 = makeNode('button', { classes: ['ac'], left: 0, top: 0, width: 80, height: 34 });
+  b1.parentElement = host; b1.offsetParent = host;
+  host.children.push(b1);
+
+  const api = attachTravelingTabs(host, {
+    itemSelector: 'button',
+    activeClass: 'ac',
+    variant: 'underline',
+    doc: { createElement: (t) => makeNode(t) },
+    win: { matchMedia: () => ({ matches: true }) },
+  });
+  assert.equal(pillClassWrites, 0, 'reduced-motion 下不得反复读写 pill.classList 诱发 MutationObserver 死循环');
+  const writesAfterInit = setPropWrites;
+  api.sync(false);
+  assert.equal(setPropWrites, writesAfterInit, '位置未变时重复 sync 应短路零写入');
+});
+
 test('ui-motion.css keeps only built-in skins and forbids store-skin rules or curved inset underline', () => {
   const css = readFileSync(new URL('../src/styles/ui-motion.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /inset\s+0\s+-2px\s+0/, '圆角滑块不得用 inset 阴影画底边弧线');
