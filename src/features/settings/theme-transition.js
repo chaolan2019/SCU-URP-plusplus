@@ -1,15 +1,15 @@
 /**
  * @file 主题切换全屏真实光学水波折射转场（Liquid Refraction Wipe）
  *
- * 跨平台双级物理管线（Mac / Windows / Android 均清晰且丝滑）：
- * 1. 全端通用 GPU 合成层：原生 View Transitions 驱动新主题圆形揭示 + 点击点径向微透镜涌动（scale 1.03->1），
- *    配合单次径向渐变的透明水浪明暗偶极子（浅色靠冷灰折射阴影托出亮脊，暗色靠冰白高光配深影）及两道衰减余波涟漪。
- *    零彩色发光、零粒子，浅/暗色主题均一眼清晰。
- * 2. 桌面端增强真实像素折射：在非移动端/非低核设备上叠加精简版零模糊 SVG feDisplacementMap
- *    （256x256 预烘焙并预解码的高斯导数法线贴图，去除了极慢的全屏 feGaussianBlur，限制最大贴图尺寸防爆纹理，
- *    且每帧连续变化 scale 强制 D3D11/Ganesh 合成器刷新；若检测到单帧卡顿自动熔断切换纯 GPU 模式）。
- * 3. 移动端（Android/iOS/触控设备）直接跳过会打破 TBDR 分块缓存的全屏 SVG 滤镜，Canvas 锁定 dpr=1，
- *    将单帧渲染压至 1ms 内，保证满帧不卡顿。
+ * 跨平台双级物理管线（Mac / Windows / Android 均清晰、带圆形遮罩且丝滑）：
+ * 1. 宿主上下文穿透：在油猴（Tampermonkey）@grant 沙箱下优先使用 unsafeWindow.document 调用
+ *    原生 startViewTransition，避免沙箱 Proxy 隐藏或拦截 API 导致静默退化到无遮罩路径。
+ * 2. 纯原生 CSS @keyframes 百分比圆形遮罩揭示：用百分比坐标与参考半径（免疫 Chromium 高 DPI
+ *    设备下 view-transition 伪元素 px 坐标缩放 bug，且摆脱 WAAPI pseudoElement 沙箱差异），
+ *    从点击点向外揭示新主题并叠加轻微径向透镜涌动（scale 1.03->1）。
+ * 3. 波前明暗偶极子光学层（Canvas）：迎光亮脊 + 外沿冷灰折射暗谷 + 两道衰减余波涟漪，
+ *    零彩色发光、零粒子，浅/暗色均清晰；移动端跳过全屏 SVG 滤镜并锁定 dpr=1，桌面端叠加零模糊
+ *    256x256 实时 feDisplacementMap 真实像素折射（带帧耗时自动熔断保护）。
  */
 
 const VT_STYLE_ID = 'urppp-skin-vt-style';
@@ -18,6 +18,7 @@ const FX_FILTER_ID = 'urppp-theme-refract-filter';
 const FX_CANVAS_ID = 'urppp-theme-fx-canvas';
 const VT_ROOT_CLASS = 'urppp-skin-vt';
 const VT_REFRACT_CLASS = 'urppp-skin-vt-refract';
+const VT_REVEAL_ANIM = 'urppp-vt-reveal-new';
 
 const DESKTOP_DURATION_MS = 780;
 const MOBILE_DURATION_MS = 680;
@@ -36,10 +37,14 @@ const MAX_FEIMAGE_SIZE_PX = 3400;
 const SLOW_FRAME_MS = 38;
 
 const VT_STYLE_TEXT = [
-  `html.${VT_ROOT_CLASS}::view-transition-old(root),`,
-  `html.${VT_ROOT_CLASS}::view-transition-new(root){animation:none!important;mix-blend-mode:normal!important;}`,
-  `html.${VT_ROOT_CLASS}::view-transition-old(root){z-index:1!important;}`,
-  `html.${VT_ROOT_CLASS}::view-transition-new(root){z-index:2!important;transform-origin:var(--urppp-vt-ox,50%) var(--urppp-vt-oy,50%)!important;}`,
+  `@keyframes urppp-vt-hold-old{0%{opacity:1;}100%{opacity:1;}}`,
+  `@keyframes ${VT_REVEAL_ANIM}{`,
+  `  0%{clip-path:circle(0% at var(--urppp-vt-oxp,50%) var(--urppp-vt-oyp,50%));transform:scale(var(--urppp-vt-s0,1.014));}`,
+  `  100%{clip-path:circle(var(--urppp-vt-rmaxp,120%) at var(--urppp-vt-oxp,50%) var(--urppp-vt-oyp,50%));transform:scale(1);}`,
+  `}`,
+  `html.${VT_ROOT_CLASS}::view-transition-group(root){animation-duration:var(--urppp-vt-dur,${DESKTOP_DURATION_MS}ms)!important;}`,
+  `html.${VT_ROOT_CLASS}::view-transition-old(root){animation:urppp-vt-hold-old var(--urppp-vt-dur,${DESKTOP_DURATION_MS}ms) linear forwards!important;mix-blend-mode:normal!important;z-index:1!important;}`,
+  `html.${VT_ROOT_CLASS}::view-transition-new(root){animation:${VT_REVEAL_ANIM} var(--urppp-vt-dur,${DESKTOP_DURATION_MS}ms) ${CSS_EASING} forwards!important;mix-blend-mode:normal!important;z-index:2!important;transform-origin:var(--urppp-vt-oxp,50%) var(--urppp-vt-oyp,50%)!important;}`,
   `html.${VT_ROOT_CLASS}.${VT_REFRACT_CLASS}::view-transition-image-pair(root){filter:url(#${FX_FILTER_ID})!important;}`,
   `html.${VT_ROOT_CLASS}::view-transition-group(urppp-theme-fx){z-index:2147483647!important;animation:none!important;pointer-events:none!important;}`,
   `html.${VT_ROOT_CLASS}::view-transition-old(urppp-theme-fx),`,
@@ -60,6 +65,28 @@ function clamp(v, min, max) {
 function smoothstep(u) {
   const x = clamp(u, 0, 1);
   return x * x * (3 - 2 * x);
+}
+
+/**
+ * 解析真实页面宿主 document/window：
+ * 油猴 @grant 沙箱下的 document Proxy 在部分 Edge/Chrome MV3 环境中可能未透出 startViewTransition，
+ * 当调用方未传入自定义 mock 时自动穿透到 unsafeWindow.document。
+ */
+export function resolveHostContext(doc, win) {
+  const isDefaultDoc = typeof document !== 'undefined' && doc === document;
+  const isDefaultWin = typeof window !== 'undefined' && win === window;
+  let hostDoc = doc;
+  let hostWin = win;
+  let usedUnsafeDoc = false;
+  try {
+    const rawWin = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : null;
+    if (isDefaultWin && rawWin) hostWin = rawWin;
+    if (isDefaultDoc && rawWin && rawWin.document && typeof rawWin.document.startViewTransition === 'function') {
+      hostDoc = rawWin.document;
+      usedUnsafeDoc = (hostDoc !== doc);
+    }
+  } catch (_) { /* ignore */ }
+  return { hostDoc, hostWin, usedUnsafeDoc };
 }
 
 /** 精确求值 CSS cubic-bezier(x1, y1, x2, y2) 在归一化时间 t∈[0,1] 处的进度 */
@@ -118,6 +145,23 @@ export function computeMaxRadius(x, y, vw, vh) {
 }
 
 /**
+ * 将圆形遮罩的像素圆心与半径转换为 CSS Shapes 标准百分比（半径基准 = sqrt(w^2 + h^2) / sqrt(2)），
+ * 彻底免疫 Chromium 高 DPI 屏上 view-transition 伪元素 px 长度误除 devicePixelRatio 的问题。
+ */
+export function computeClipPercents(x, y, maxR, vw, vh) {
+  const safeW = Math.max(1, Number(vw) || 1280);
+  const safeH = Math.max(1, Number(vh) || 720);
+  const refLen = Math.max(1, Math.hypot(safeW, safeH) / Math.SQRT2);
+  const maxPct = (Math.max(1, Number(maxR) || refLen) / refLen) * 100;
+  return {
+    oxPct: `${((clamp(x, 0, safeW) / safeW) * 100).toFixed(3)}%`,
+    oyPct: `${((clamp(y, 0, safeH) / safeH) * 100).toFixed(3)}%`,
+    rMidPct: `${(maxPct * 0.5).toFixed(3)}%`,
+    rMaxPct: `${maxPct.toFixed(3)}%`,
+  };
+}
+
+/**
  * 判断当前设备是否适合叠加桌面级 SVG feDisplacementMap 实时折射：
  * 移动端（Android/iOS/触控小屏）与低核心设备改走纯 GPU 合成器水波，避免 TBDR 全屏滤镜卡顿。
  */
@@ -154,14 +198,12 @@ export function computeRefractionFrame(r, t, ox, oy) {
   const boxSize = boxHalf * 2;
   const sigmaPx = boxHalf * WAVE_SIGMA;
 
-  // 平滑起波 + 中段微倾斜（避免连续帧 scale 锁死常量导致部分合成器不标脏） + 尾段自然平复
   const rampIn = smoothstep(u / 0.14);
   const midSlope = u <= 0.58
     ? 1 - 0.14 * clamp((u - 0.14) / 0.44, 0, 1)
     : 0.86 * Math.pow(clamp(1 - (u - 0.58) / 0.42, 0, 1), 1.6);
   const envelope = rampIn * midSlope;
 
-  // 超过安全贴图上限前平滑渐隐，避免大屏后期 feImage 尺寸击穿 GPU 纹理限制
   const sizeGuard = boxSize > MAX_FEIMAGE_SIZE_PX
     ? clamp(1 - (boxSize - MAX_FEIMAGE_SIZE_PX) / 900, 0, 1)
     : 1;
@@ -202,7 +244,6 @@ function getDisplacementMapHref(doc, win) {
       let nx = 0;
       let ny = 0;
       if (dist > 0.001 && dist < 0.96) {
-        // 边缘羽化窗口（0.88 -> 0.96 归零），确保贴图四边严格等于中性灰 128，绝不露边
         const edgeFade = dist > 0.88 ? clamp((0.96 - dist) / 0.08, 0, 1) : 1;
         const t1 = (dist - WAVE_R0) / WAVE_SIGMA;
         const slope1 = t1 * Math.exp(-0.5 * t1 * t1) * 1.64872;
@@ -225,7 +266,6 @@ function getDisplacementMapHref(doc, win) {
   } catch (_) {
     cachedDisplacementHref = '';
   }
-  // 预解码 PNG 进浏览器图片缓存，避免 Windows/Chromium 首次挂载 feImage 时因异步解码丢失前几帧
   if (cachedDisplacementHref && !decodedImagePromise) {
     try {
       const ImgCtor = (win && win.Image) || (typeof Image === 'function' ? Image : null);
@@ -246,11 +286,12 @@ export function warmThemeTransition(
   doc = typeof document !== 'undefined' ? document : null,
   win = typeof window !== 'undefined' ? window : null
 ) {
-  if (cachedDisplacementHref || !doc || prefersReducedMotion(win) || !supportsViewTransition(doc)) return false;
-  if (!shouldUseSvgRefraction(win, doc)) return false;
-  const run = () => { try { getDisplacementMapHref(doc, win); } catch (_) { /* ignore */ } };
-  if (win && typeof win.requestIdleCallback === 'function') {
-    win.requestIdleCallback(run, { timeout: 600 });
+  const { hostDoc, hostWin } = resolveHostContext(doc, win);
+  if (cachedDisplacementHref || !hostDoc || prefersReducedMotion(hostWin) || !supportsViewTransition(hostDoc)) return false;
+  if (!shouldUseSvgRefraction(hostWin, hostDoc)) return false;
+  const run = () => { try { getDisplacementMapHref(hostDoc, hostWin); } catch (_) { /* ignore */ } };
+  if (hostWin && typeof hostWin.requestIdleCallback === 'function') {
+    hostWin.requestIdleCallback(run, { timeout: 600 });
   } else {
     const timer = setTimeout(run, 120);
     if (timer && typeof timer.unref === 'function') timer.unref();
@@ -267,7 +308,13 @@ export function prefersReducedMotion(win = typeof window !== 'undefined' ? windo
 }
 
 export function supportsViewTransition(doc = typeof document !== 'undefined' ? document : null) {
-  return !!(doc && typeof doc.startViewTransition === 'function');
+  if (doc && typeof doc.startViewTransition === 'function') return true;
+  try {
+    if (typeof document !== 'undefined' && doc === document && typeof unsafeWindow !== 'undefined' && unsafeWindow && unsafeWindow.document) {
+      return typeof unsafeWindow.document.startViewTransition === 'function';
+    }
+  } catch (_) { /* ignore */ }
+  return false;
 }
 
 function ensureVtStyle(doc) {
@@ -321,7 +368,6 @@ function mountRefractFilterSvg(doc, vw, vh, mapHref) {
 function createGlintCanvas(doc, win, isMobile) {
   const vw = Math.max(1, (win && win.innerWidth) || (doc.documentElement && doc.documentElement.clientWidth) || 1280);
   const vh = Math.max(1, (win && win.innerHeight) || (doc.documentElement && doc.documentElement.clientHeight) || 720);
-  // 移动端锁定 dpr=1（减少 80%+ 填充开销，柔和光学水波无需 3x 超采样）；桌面端上限 1.5
   const dpr = isMobile ? 1 : Math.min(1.5, Math.max(1, (win && win.devicePixelRatio) || 1));
   const old = doc.getElementById(FX_CANVAS_ID);
   if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -347,6 +393,42 @@ function isDarkTheme(doc) {
   }
 }
 
+function setRootVars(root, entries) {
+  if (!root || !root.style || typeof root.style.setProperty !== 'function') return;
+  for (let i = 0; i < entries.length; i++) {
+    try { root.style.setProperty(entries[i][0], entries[i][1]); } catch (_) { /* ignore */ }
+  }
+}
+
+function clearRootVars(root, keys) {
+  if (!root || !root.style || typeof root.style.removeProperty !== 'function') return;
+  for (let i = 0; i < keys.length; i++) {
+    try { root.style.removeProperty(keys[i]); } catch (_) { /* ignore */ }
+  }
+}
+
+const ROOT_VT_VARS = [
+  '--urppp-vt-oxp',
+  '--urppp-vt-oyp',
+  '--urppp-vt-rmaxp',
+  '--urppp-vt-dur',
+  '--urppp-vt-s0',
+];
+
+function findRevealAnimation(doc) {
+  try {
+    if (!doc || typeof doc.getAnimations !== 'function') return null;
+    const list = doc.getAnimations();
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      if (!a) continue;
+      if (a.animationName === VT_REVEAL_ANIM) return a;
+      if (a.effect && a.effect.pseudoElement === '::view-transition-new(root)') return a;
+    }
+  } catch (_) { /* ignore */ }
+  return null;
+}
+
 /**
  * 透明物理光学水波偶极子渲染层：
  * 利用「迎光亮脊 + 紧贴外沿的折射阴影谷」明暗对偶，确保在纯白浅色底与纯黑暗色底上都清澈立体，
@@ -356,7 +438,6 @@ function renderWaterGlint(ctx, { vw, vh, ox, oy, frame, t, dark, boost = 1, fall
   ctx.clearRect(0, 0, vw, vh);
   const { r, sigmaPx, envelope } = frame;
 
-  // 降级模式（不支持 View Transitions 时）提供柔和中性水雾协助过渡
   if (fallbackWashAlpha > 0.005) {
     ctx.save();
     const fillRgb = dark ? '16,18,24' : '255,255,255';
@@ -495,31 +576,42 @@ export function runThemeRefreshTransition({
     activeAbort = null;
   }
 
-  if (enabled === false || !doc || !doc.documentElement || prefersReducedMotion(win)) {
+  const { hostDoc, hostWin, usedUnsafeDoc } = resolveHostContext(doc, win);
+  const targetDoc = hostDoc || doc;
+  const targetWin = hostWin || win;
+
+  if (enabled === false || !targetDoc || !targetDoc.documentElement || prefersReducedMotion(targetWin)) {
     return !!apply();
   }
 
-  const vw = Math.max(1, (win && win.innerWidth) || doc.documentElement.clientWidth || 1280);
-  const vh = Math.max(1, (win && win.innerHeight) || doc.documentElement.clientHeight || 720);
+  const vw = Math.max(1, (targetWin && targetWin.innerWidth) || targetDoc.documentElement.clientWidth || 1280);
+  const vh = Math.max(1, (targetWin && targetWin.innerHeight) || targetDoc.documentElement.clientHeight || 720);
   const origin = resolveTransitionOrigin({ event, element, vw, vh });
   const maxR = computeMaxRadius(origin.x, origin.y, vw, vh);
-  const useSvgRefract = shouldUseSvgRefraction(win, doc);
+  const clipPct = computeClipPercents(origin.x, origin.y, maxR, vw, vh);
+  const useSvgRefract = shouldUseSvgRefraction(targetWin, targetDoc);
   const durationMs = useSvgRefract ? DESKTOP_DURATION_MS : MOBILE_DURATION_MS;
 
-  // 路径 A：原生 View Transitions API（桌面端叠加零模糊 SVG 真实折射 + 全端 GPU 径向微涌动与光学水浪偶极子）
-  if (supportsViewTransition(doc)) {
-    const mapHref = useSvgRefract ? getDisplacementMapHref(doc, win) : '';
-    const { canvas, ctx } = createGlintCanvas(doc, win, !useSvgRefract);
+  const recordDiag = (info) => {
+    try {
+      if (targetWin) targetWin.__urpppLastTransition = Object.assign({ usedUnsafeDoc, vw, vh }, info);
+    } catch (_) { /* ignore */ }
+  };
+
+  // 路径 A：原生 View Transitions API（纯 CSS @keyframes 百分比圆形遮罩 + GPU 涌动 + 光学水波层）
+  if (typeof targetDoc.startViewTransition === 'function') {
+    const mapHref = useSvgRefract ? getDisplacementMapHref(targetDoc, targetWin) : '';
+    const { canvas, ctx } = createGlintCanvas(targetDoc, targetWin, !useSvgRefract);
     if (!ctx) return !!apply();
 
-    ensureVtStyle(doc);
+    ensureVtStyle(targetDoc);
     let svg = null;
     let feImg = null;
     let feDisp = null;
     let refractActive = false;
 
     if (useSvgRefract && mapHref) {
-      const mounted = mountRefractFilterSvg(doc, vw, vh, mapHref);
+      const mounted = mountRefractFilterSvg(targetDoc, vw, vh, mapHref);
       svg = mounted.svg;
       feImg = mounted.feImg;
       feDisp = mounted.feDisp;
@@ -529,28 +621,19 @@ export function runThemeRefreshTransition({
     let applied = false;
     let cleaned = false;
     let rafId = 0;
-    let anim = null;
     let vt = null;
+    const rootEl = targetDoc.documentElement;
 
     const cleanup = () => {
       if (cleaned) return;
       cleaned = true;
-      if (rafId && win && typeof win.cancelAnimationFrame === 'function') win.cancelAnimationFrame(rafId);
+      if (rafId && targetWin && typeof targetWin.cancelAnimationFrame === 'function') targetWin.cancelAnimationFrame(rafId);
       rafId = 0;
-      if (anim) {
-        try { anim.cancel(); } catch (_) { /* ignore */ }
-        anim = null;
-      }
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
       if (svg && svg.parentNode) svg.parentNode.removeChild(svg);
-      doc.documentElement.classList.remove(VT_ROOT_CLASS);
-      doc.documentElement.classList.remove(VT_REFRACT_CLASS);
-      try {
-        if (doc.documentElement.style && typeof doc.documentElement.style.removeProperty === 'function') {
-          doc.documentElement.style.removeProperty('--urppp-vt-ox');
-          doc.documentElement.style.removeProperty('--urppp-vt-oy');
-        }
-      } catch (_) { /* ignore */ }
+      rootEl.classList.remove(VT_ROOT_CLASS);
+      rootEl.classList.remove(VT_REFRACT_CLASS);
+      clearRootVars(rootEl, ROOT_VT_VARS);
       if (activeAbort === abort) activeAbort = null;
     };
 
@@ -562,68 +645,38 @@ export function runThemeRefreshTransition({
     };
     activeAbort = abort;
 
-    try {
-      if (doc.documentElement.style && typeof doc.documentElement.style.setProperty === 'function') {
-        doc.documentElement.style.setProperty('--urppp-vt-ox', `${origin.x}px`);
-        doc.documentElement.style.setProperty('--urppp-vt-oy', `${origin.y}px`);
-      }
-    } catch (_) { /* ignore */ }
-    doc.documentElement.classList.add(VT_ROOT_CLASS);
-    if (refractActive) doc.documentElement.classList.add(VT_REFRACT_CLASS);
+    setRootVars(rootEl, [
+      ['--urppp-vt-oxp', clipPct.oxPct],
+      ['--urppp-vt-oyp', clipPct.oyPct],
+      ['--urppp-vt-rmaxp', clipPct.rMaxPct],
+      ['--urppp-vt-dur', `${durationMs}ms`],
+      ['--urppp-vt-s0', refractActive ? '1.014' : '1.022'],
+    ]);
+    rootEl.classList.add(VT_ROOT_CLASS);
+    if (refractActive) rootEl.classList.add(VT_REFRACT_CLASS);
 
     try {
-      vt = doc.startViewTransition(() => {
+      vt = targetDoc.startViewTransition.call(targetDoc, () => {
         applied = !!apply();
         if (applied) {
-          doc.documentElement.appendChild(canvas);
+          rootEl.appendChild(canvas);
         }
       });
-    } catch (_) {
+    } catch (err) {
+      recordDiag({ path: 'vt-error', error: String(err && err.message || err) });
       cleanup();
       return applied || !!apply();
     }
+
+    recordDiag({ path: 'vt', refract: refractActive, durationMs, clipPct });
 
     vt.ready.then(() => {
       if (cleaned || !applied) {
         abort();
         return;
       }
-      const dark = isDarkTheme(doc);
-      // 纯 GPU 径向透镜微涌动：无 SVG 折射时略增强涌动感，确保全端肉眼有清晰水波张力
-      const swellStart = refractActive ? 'scale(1.016)' : 'scale(1.032)';
-      const swellMid = refractActive ? 'scale(1.005)' : 'scale(1.011)';
-
-      try {
-        anim = doc.documentElement.animate(
-          [
-            {
-              offset: 0,
-              clipPath: `circle(0px at ${origin.x}px ${origin.y}px)`,
-              transform: swellStart,
-            },
-            {
-              offset: 0.5,
-              clipPath: `circle(${(maxR * 0.5).toFixed(1)}px at ${origin.x}px ${origin.y}px)`,
-              transform: swellMid,
-            },
-            {
-              offset: 1,
-              clipPath: `circle(${maxR}px at ${origin.x}px ${origin.y}px)`,
-              transform: 'scale(1)',
-            },
-          ],
-          {
-            duration: durationMs,
-            easing: CSS_EASING,
-            fill: 'forwards',
-            pseudoElement: '::view-transition-new(root)',
-          }
-        );
-      } catch (_) {
-        abort();
-        return;
-      }
-
+      const dark = isDarkTheme(targetDoc);
+      const revealAnim = findRevealAnimation(targetDoc);
       const nowFn = () => ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now());
       const startTs = nowFn();
       let prevFrameTs = startTs;
@@ -635,19 +688,18 @@ export function runThemeRefreshTransition({
         const dt = ts - prevFrameTs;
         prevFrameTs = ts;
 
-        // 动态帧耗时熔断：若低配核显出现连续掉帧，自动卸掉 SVG 滤镜并由纯 GPU 水波丝滑接管
         if (refractActive && dt > SLOW_FRAME_MS && ts - startTs > 45) {
           slowFrames += 1;
           if (slowFrames >= 2) {
             refractActive = false;
-            doc.documentElement.classList.remove(VT_REFRACT_CLASS);
+            rootEl.classList.remove(VT_REFRACT_CLASS);
             if (feDisp) feDisp.setAttribute('scale', '0');
           }
         } else if (dt > 0 && dt <= SLOW_FRAME_MS) {
           slowFrames = 0;
         }
 
-        const animTime = anim && Number.isFinite(anim.currentTime) ? anim.currentTime : (ts - startTs);
+        const animTime = revealAnim && Number.isFinite(revealAnim.currentTime) ? revealAnim.currentTime : (ts - startTs);
         const t = clamp(animTime / durationMs, 0, 1);
         const progress = evalCubicBezier(EASE_P1X, EASE_P1Y, EASE_P2X, EASE_P2Y, t);
         const frame = computeRefractionFrame(maxR * progress, t, origin.x, origin.y);
@@ -676,11 +728,12 @@ export function runThemeRefreshTransition({
         });
 
         if (t < 1) {
-          rafId = win && typeof win.requestAnimationFrame === 'function' ? win.requestAnimationFrame(tick) : 0;
+          rafId = targetWin && typeof targetWin.requestAnimationFrame === 'function' ? targetWin.requestAnimationFrame(tick) : 0;
         }
       };
       tick(startTs);
-    }).catch(() => {
+    }).catch((err) => {
+      recordDiag({ path: 'vt-ready-reject', error: String(err && err.message || err) });
       cleanup();
     });
 
@@ -689,12 +742,13 @@ export function runThemeRefreshTransition({
   }
 
   // 路径 B：不支持 View Transitions 时降级为纯 GPU 透明水波扫屏切换
-  const { canvas, ctx } = createGlintCanvas(doc, win, !useSvgRefract);
-  if (!ctx || !win || typeof win.requestAnimationFrame !== 'function') {
+  recordDiag({ path: 'fallback', refract: false, durationMs });
+  const { canvas, ctx } = createGlintCanvas(targetDoc, targetWin, !useSvgRefract);
+  if (!ctx || !targetWin || typeof targetWin.requestAnimationFrame !== 'function') {
     return !!apply();
   }
   canvas.style.cssText = 'position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;pointer-events:none!important;z-index:2147483647!important;';
-  doc.documentElement.appendChild(canvas);
+  targetDoc.documentElement.appendChild(canvas);
 
   let cleaned = false;
   let switched = false;
@@ -702,7 +756,7 @@ export function runThemeRefreshTransition({
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;
-    if (rafId && typeof win.cancelAnimationFrame === 'function') win.cancelAnimationFrame(rafId);
+    if (rafId && typeof targetWin.cancelAnimationFrame === 'function') targetWin.cancelAnimationFrame(rafId);
     rafId = 0;
     if (!switched) {
       switched = true;
@@ -713,7 +767,7 @@ export function runThemeRefreshTransition({
   };
   activeAbort = cleanup;
 
-  let dark = isDarkTheme(doc);
+  let dark = isDarkTheme(targetDoc);
   const startTs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   const switchT = 0.38;
   const tick = (now) => {
@@ -726,14 +780,14 @@ export function runThemeRefreshTransition({
         cleanup();
         return;
       }
-      dark = isDarkTheme(doc);
+      dark = isDarkTheme(targetDoc);
     }
     const wash = t < switchT ? clamp(t / switchT, 0, 1) : clamp(1 - (t - switchT) / (1 - switchT), 0, 1);
     const frame = computeRefractionFrame(maxR * progress, t, origin.x, origin.y);
     renderWaterGlint(ctx, { vw, vh, ox: origin.x, oy: origin.y, frame, t, dark, boost: 1.18, fallbackWashAlpha: wash });
-    if (t < 1) rafId = win.requestAnimationFrame(tick);
+    if (t < 1) rafId = targetWin.requestAnimationFrame(tick);
     else cleanup();
   };
-  rafId = win.requestAnimationFrame(tick);
+  rafId = targetWin.requestAnimationFrame(tick);
   return true;
 }

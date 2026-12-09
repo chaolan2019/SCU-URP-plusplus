@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeClipPercents,
   computeMaxRadius,
   computeRefractionFrame,
   evalCubicBezier,
@@ -66,6 +67,15 @@ test('shouldUseSvgRefraction disables heavy fullscreen SVG filter on Android/mob
   assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' } }, { documentElement: { classList: { contains: (c) => c === 'urppp-mobile' } } }), false);
 });
 
+test('computeClipPercents converts pixel origin and radius into CSS Shapes percentages', () => {
+  const pct = computeClipPercents(300, 200, 1000, 1200, 800);
+  assert.equal(pct.oxPct, '25.000%');
+  assert.equal(pct.oyPct, '25.000%');
+  assert.ok(pct.rMidPct.endsWith('%') && pct.rMaxPct.endsWith('%'));
+  assert.ok(parseFloat(pct.rMaxPct) > 95 && parseFloat(pct.rMaxPct) < 105);
+  assert.ok(Math.abs(parseFloat(pct.rMidPct) * 2 - parseFloat(pct.rMaxPct)) < 0.01);
+});
+
 test('runThemeRefreshTransition applies synchronously when disabled or reduced motion is enabled', () => {
   let applied = 0;
   let vtCalled = false;
@@ -97,14 +107,14 @@ test('skin transition toggle is exposed in skin pane with default on and backed 
   assert.match(skinPane, /id="urppp-set-skin-transition"[^>]*aria-pressed="true"/);
 });
 
-test('runThemeRefreshTransition drives View Transitions + SVG refraction filter and cleans up cleanly', async () => {
+test('runThemeRefreshTransition drives View Transitions + CSS percentage mask + SVG refraction filter and cleans up cleanly', async () => {
   const classes = new Set();
+  const rootVars = new Map();
   const appendedHead = [];
   const appendedRoot = [];
   const appendedBody = [];
   let resolveReady;
   let resolveFinished;
-  let animateCalled = false;
   const feImgAttrs = new Map();
   const feDispAttrs = new Map();
 
@@ -136,6 +146,10 @@ test('runThemeRefreshTransition drives View Transitions + SVG refraction filter 
     documentElement: {
       clientWidth: 1200,
       clientHeight: 800,
+      style: {
+        setProperty: (k, v) => rootVars.set(k, v),
+        removeProperty: (k) => rootVars.delete(k),
+      },
       classList: {
         add: (c) => classes.add(c),
         remove: (c) => classes.delete(c),
@@ -145,11 +159,8 @@ test('runThemeRefreshTransition drives View Transitions + SVG refraction filter 
         el.parentNode = { removeChild: (node) => { const idx = appendedRoot.indexOf(node); if (idx >= 0) appendedRoot.splice(idx, 1); } };
         appendedRoot.push(el);
       },
-      animate: () => {
-        animateCalled = true;
-        return { currentTime: 240, cancel: () => {} };
-      },
     },
+    getAnimations: () => [{ animationName: 'urppp-vt-reveal-new', currentTime: 240 }],
     getElementById: (id) => (
       appendedHead.find((el) => el.id === id)
       || appendedRoot.find((el) => el.id === id)
@@ -204,13 +215,14 @@ test('runThemeRefreshTransition drives View Transitions + SVG refraction filter 
   assert.equal(ok, true);
   assert.equal(applyCount, 1);
   assert.equal(classes.has('urppp-skin-vt'), true);
+  assert.equal(rootVars.get('--urppp-vt-oxp'), '25.000%');
+  assert.equal(rootVars.get('--urppp-vt-s0'), '1.014');
   assert.equal(appendedRoot.length, 1);
   assert.equal(appendedBody.length, 1);
 
   resolveReady();
   await Promise.resolve();
   await Promise.resolve();
-  assert.equal(animateCalled, true);
   assert.ok(Number(feDispAttrs.get('scale')) > 0);
   assert.ok(Number(feImgAttrs.get('width')) > 100);
 
@@ -219,17 +231,18 @@ test('runThemeRefreshTransition drives View Transitions + SVG refraction filter 
   await Promise.resolve();
   assert.equal(classes.has('urppp-skin-vt'), false);
   assert.equal(classes.has('urppp-skin-vt-refract'), false);
+  assert.equal(rootVars.size, 0);
   assert.equal(appendedRoot.length, 0);
   assert.equal(appendedBody.length, 0);
 });
 
-test('runThemeRefreshTransition on Android skips fullscreen SVG filter and runs pure GPU transition cleanly', async () => {
+test('runThemeRefreshTransition on Android skips fullscreen SVG filter and runs pure CSS+GPU transition cleanly', async () => {
   const classes = new Set();
+  const rootVars = new Map();
   const appendedRoot = [];
   const appendedBody = [];
   let resolveReady;
   let resolveFinished;
-  let animateKeyframes = null;
 
   const mockCtx = {
     setTransform: () => {},
@@ -253,7 +266,10 @@ test('runThemeRefreshTransition on Android skips fullscreen SVG filter and runs 
     documentElement: {
       clientWidth: 390,
       clientHeight: 844,
-      style: { setProperty: () => {}, removeProperty: () => {} },
+      style: {
+        setProperty: (k, v) => rootVars.set(k, v),
+        removeProperty: (k) => rootVars.delete(k),
+      },
       classList: {
         add: (c) => classes.add(c),
         remove: (c) => classes.delete(c),
@@ -263,11 +279,8 @@ test('runThemeRefreshTransition on Android skips fullscreen SVG filter and runs 
         el.parentNode = { removeChild: (node) => { const idx = appendedRoot.indexOf(node); if (idx >= 0) appendedRoot.splice(idx, 1); } };
         appendedRoot.push(el);
       },
-      animate: (kf) => {
-        animateKeyframes = kf;
-        return { currentTime: 220, cancel: () => {} };
-      },
     },
+    getAnimations: () => [{ animationName: 'urppp-vt-reveal-new', currentTime: 220 }],
     getElementById: () => null,
     createElement: (tag) => ({
       tagName: tag.toUpperCase(),
@@ -300,7 +313,7 @@ test('runThemeRefreshTransition on Android skips fullscreen SVG filter and runs 
 
   const ok = runThemeRefreshTransition({
     skinId: 'editorial',
-    event: { clientX: 195, clientY: 420 },
+    event: { clientX: 195, clientY: 422 },
     apply: () => true,
     doc,
     win,
@@ -311,16 +324,18 @@ test('runThemeRefreshTransition on Android skips fullscreen SVG filter and runs 
   assert.equal(appendedBody.length, 0, 'Android 不得插入折射 SVG');
   assert.equal(appendedRoot.length, 1);
   assert.equal(appendedRoot[0].width, 390, '移动端 Canvas 锁定 dpr=1 避免 3x 填充开销');
+  assert.equal(rootVars.get('--urppp-vt-oxp'), '50.000%');
+  assert.equal(rootVars.get('--urppp-vt-oyp'), '50.000%');
+  assert.equal(rootVars.get('--urppp-vt-s0'), '1.022');
 
   resolveReady();
   await Promise.resolve();
   await Promise.resolve();
-  assert.ok(Array.isArray(animateKeyframes) && animateKeyframes.length === 3);
-  assert.equal(animateKeyframes[0].transform, 'scale(1.032)');
 
   resolveFinished();
   await Promise.resolve();
   await Promise.resolve();
   assert.equal(classes.has('urppp-skin-vt'), false);
+  assert.equal(rootVars.size, 0);
   assert.equal(appendedRoot.length, 0);
 });
