@@ -142,7 +142,7 @@ export function createCleanModeUI({ state, deps }) {
               ${detail.weeks ? `<div class="uc-sub">周次：${deps.escapeHtml(detail.weeks)}</div>` : ''}
               ${detail.courseNo ? `<div class="uc-sub">课程号：${deps.escapeHtml(detail.courseNo)}</div>` : ''}
             </div>
-          `, '', { stack: true });
+          `, '', { stack: true, mode: 'compact' });
         } catch (_) { /* ignore */ }
       });
     });
@@ -170,7 +170,7 @@ export function createCleanModeUI({ state, deps }) {
               ${metaRows.length ? `<div class="uc-cd-fields">${metaRows.map((row) => `<div class="uc-cd-field"><span>${deps.escapeHtml(row[0])}</span><b>${deps.escapeHtml(row[1])}</b></div>`).join('')}</div>` : ''}
             </div>
             ${others ? '<div class="uc-hd" style="border:0;padding:14px 0 6px">同时段其他课程</div>' + others : ''}
-          `, '');
+          `, '', { mode: 'compact' });
         } catch (_) { /* ignore */ }
       });
     });
@@ -351,9 +351,20 @@ export function createCleanModeUI({ state, deps }) {
         title: el.querySelector('#uc-modal-title').textContent,
         body: el.querySelector('#uc-modal-body').innerHTML,
         ft: el.querySelector('#uc-modal-ft').innerHTML,
+        mode: (modal.dataset && modal.dataset.mode) || '',
       });
     } else if (!options.stack) {
       modalStack.length = 0;
+    }
+    const mode = options.mode || '';
+    if (modal.dataset) {
+      if (mode) modal.dataset.mode = mode;
+      else delete modal.dataset.mode;
+    }
+    const hasFooter = !!(footer && String(footer).trim());
+    if (modal.classList) {
+      if (hasFooter) modal.classList.remove('uc-modal-no-ft');
+      else modal.classList.add('uc-modal-no-ft');
     }
     mask.classList.add('open');
     modal.classList.add('open');
@@ -361,9 +372,11 @@ export function createCleanModeUI({ state, deps }) {
       document.documentElement.classList.add('urppp-modal-open');
     }
     el.querySelector('#uc-modal-title').textContent = title;
-    el.querySelector('#uc-modal-body').innerHTML = body;
+    const bodyEl = el.querySelector('#uc-modal-body');
+    bodyEl.innerHTML = body;
+    if (bodyEl && typeof bodyEl.scrollTop === 'number') bodyEl.scrollTop = 0;
     el.querySelector('#uc-modal-ft').innerHTML = footer || '';
-    bindUI(el.querySelector('#uc-modal-body'));
+    bindUI(bodyEl);
     bindUI(el.querySelector('#uc-modal-ft'));
     deps.applyPersonalDisplay(el.querySelector('#uc-modal'));
   }
@@ -371,8 +384,17 @@ export function createCleanModeUI({ state, deps }) {
   function closeModal() {
     const el = deps.rootEl();
     if (!el) return;
+    const modal = el.querySelector('#uc-modal');
     if (modalStack.length) {
       const prev = modalStack.pop();
+      if (modal && modal.dataset) {
+        if (prev.mode) modal.dataset.mode = prev.mode;
+        else delete modal.dataset.mode;
+      }
+      if (modal && modal.classList) {
+        if (prev.ft && String(prev.ft).trim()) modal.classList.remove('uc-modal-no-ft');
+        else modal.classList.add('uc-modal-no-ft');
+      }
       el.querySelector('#uc-modal-title').textContent = prev.title;
       el.querySelector('#uc-modal-body').innerHTML = prev.body;
       el.querySelector('#uc-modal-ft').innerHTML = prev.ft || '';
@@ -381,7 +403,7 @@ export function createCleanModeUI({ state, deps }) {
       return;
     }
     el.querySelector('#uc-mask').classList.remove('open');
-    el.querySelector('#uc-modal').classList.remove('open');
+    if (modal) modal.classList.remove('open');
     if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
       document.documentElement.classList.remove('urppp-modal-open');
     }
@@ -444,7 +466,7 @@ export function createCleanModeUI({ state, deps }) {
         <table class="uc-table" id="uc-score-table"><thead><tr><th>课程</th><th>属性</th><th>学分</th><th>成绩</th><th>绩点</th></tr></thead>
         <tbody>${rows || '<tr><td colspan="5">暂无数据</td></tr>'}</tbody></table>
         <div class="uc-select-box" id="uc-select-box"></div>
-      </div>`, `<div id="uc-calc">已选 0 门</div><button type="button" class="uc-btn" id="uc-open-sim" data-action="gpa-sim">GPA 试算</button><button type="button" class="uc-btn" id="uc-credible" data-href="/student/integratedQuery/scoreQuery/credibleReportCard/index">可信证明</button><button type="button" class="uc-btn" id="uc-clear">清空</button>`);
+      </div>`, `<div id="uc-calc">已选 0 门</div><button type="button" class="uc-btn" id="uc-open-sim" data-action="gpa-sim">GPA 试算</button><button type="button" class="uc-btn" id="uc-credible" data-href="/student/integratedQuery/scoreQuery/credibleReportCard/index">可信证明</button><button type="button" class="uc-btn" id="uc-clear">清空</button>`, { mode: 'score' });
     const modalTitle = document.querySelector('#uc-modal-title');
     if (modalTitle) {
       if (kind === 'scheme') modalTitle.setAttribute('data-urppp-private', 'organization');
@@ -577,20 +599,23 @@ export function createCleanModeUI({ state, deps }) {
     const levelOptionsHtml = (selectedScore) => {
       const matched = SANDBOX_LEVEL_PRESETS.find((p) => String(p.score) === String(selectedScore) || p.level === String(selectedScore).toUpperCase());
       return '<option value="">等级</option>' + SANDBOX_LEVEL_PRESETS.map((p) => (
-        `<option value="${p.score}"${matched && matched.level === p.level ? ' selected' : ''}>${p.level} (${p.gpa.toFixed(1)})</option>`
+        `<option value="${p.score}"${matched && matched.level === p.level ? ' selected' : ''}>${p.level} ${p.gpa.toFixed(1)}</option>`
       )).join('');
     };
 
     const rowHtml = (row, idx) => {
       const g = row.score !== '' ? deps.scoreToGpa(row.score) : null;
-      return `<tr data-sim-idx="${idx}">
-        <td class="uc-sim-col-name"><input type="text" class="uc-sim-name" data-sim-field="name" value="${deps.escapeHtml(row.name || '')}" placeholder="课程名"></td>
-        <td class="uc-sim-col-credit"><input type="number" class="uc-sim-num" data-sim-field="credit" value="${row.credit}" min="0.5" max="20" step="0.5"></td>
-        <td class="uc-sim-col-req"><button type="button" class="uc-btn uc-sim-req${row.required ? ' primary' : ''}" data-sim-toggle-req="${idx}">${row.required ? '必修' : '选修'}</button></td>
-        <td class="uc-sim-col-score"><div class="uc-sim-score-wrap"><input type="text" class="uc-sim-score" data-sim-field="score" value="${deps.escapeHtml(String(row.score ?? ''))}" placeholder="0-100"><select class="uc-sim-level" data-sim-level="${idx}" aria-label="快捷选择等级">${levelOptionsHtml(row.score)}</select></div></td>
-        <td class="uc-sim-col-gpa"><span class="uc-sim-gpa" data-sim-gpa="${idx}">${g == null ? '—' : Number(g).toFixed(1)}</span></td>
-        <td class="uc-sim-col-del"><button type="button" class="uc-btn uc-sim-del" data-sim-del="${idx}" title="移除" aria-label="移除">×</button></td>
-      </tr>`;
+      return `<div class="uc-sim-row" data-sim-idx="${idx}">
+        <input type="text" class="uc-sim-name" data-sim-field="name" value="${deps.escapeHtml(row.name || '')}" placeholder="课程名" aria-label="课程名">
+        <div class="uc-sim-credit-box"><input type="number" inputmode="decimal" class="uc-sim-num" data-sim-field="credit" value="${row.credit}" min="0.5" max="20" step="0.5" aria-label="学分"><span>分</span></div>
+        <button type="button" class="uc-btn uc-sim-req${row.required ? ' primary' : ''}" data-sim-toggle-req="${idx}">${row.required ? '必修' : '选修'}</button>
+        <div class="uc-sim-score-wrap">
+          <input type="text" inputmode="decimal" class="uc-sim-score" data-sim-field="score" value="${deps.escapeHtml(String(row.score ?? ''))}" placeholder="分数" aria-label="预估分数">
+          <select class="uc-sim-level" data-sim-level="${idx}" aria-label="快捷选择等级">${levelOptionsHtml(row.score)}</select>
+        </div>
+        <span class="uc-sim-gpa${g != null ? ' is-set' : ''}" data-sim-gpa="${idx}">${g == null ? '—' : Number(g).toFixed(1)}</span>
+        <button type="button" class="uc-btn uc-sim-del" data-sim-del="${idx}" title="移除" aria-label="移除">×</button>
+      </div>`;
     };
 
     const formatDelta = (delta, digits = 3) => {
@@ -600,38 +625,30 @@ export function createCleanModeUI({ state, deps }) {
       return `<span class="uc-sim-delta ${cls}">${sign}${delta.toFixed(digits)}</span>`;
     };
 
-    openModal('GPA 沙盒试算', `
+    openModal('GPA 试算', `
       <div class="uc-sim-summary" id="uc-sim-summary"></div>
-      <div class="uc-sim-toolbar">
-        <div class="uc-sim-fills">
-          <span class="uc-sub">一键填入：</span>
-          <button type="button" class="uc-btn" data-sim-fill="90">全 A (90)</button>
-          <button type="button" class="uc-btn" data-sim-fill="85">全 A- (85)</button>
-          <button type="button" class="uc-btn" data-sim-fill="80">全 B+ (80)</button>
-          <button type="button" class="uc-btn" data-sim-fill="76">全 B (76)</button>
-          <button type="button" class="uc-btn" data-sim-fill="">清空分数</button>
+      <div class="uc-sim-scroll">
+        <div class="uc-sim-toolbar">
+          <div class="uc-sim-fills">
+            <button type="button" class="uc-btn" data-sim-fill="90" title="全部填入 90 分 (A / 4.0)">全 A</button>
+            <button type="button" class="uc-btn" data-sim-fill="85" title="全部填入 85 分 (A- / 3.7)">全 A-</button>
+            <button type="button" class="uc-btn" data-sim-fill="80" title="全部填入 80 分 (B+ / 3.3)">全 B+</button>
+            <button type="button" class="uc-btn" data-sim-fill="76" title="全部填入 76 分 (B / 3.0)">全 B</button>
+            <button type="button" class="uc-btn" data-sim-fill="">清空</button>
+          </div>
+          <button type="button" class="uc-btn primary" id="uc-sim-add">+ 添加</button>
         </div>
-        <button type="button" class="uc-btn primary" id="uc-sim-add">+ 添加课程</button>
+        <div class="uc-sim-board">
+          <div class="uc-sim-head" aria-hidden="true">
+            <span>课程</span><span class="uc-sim-c">学分</span><span class="uc-sim-c">性质</span><span>预估成绩</span><span class="uc-sim-c">绩点</span><span></span>
+          </div>
+          <div class="uc-sim-list" id="uc-sim-list"></div>
+        </div>
       </div>
-      <div class="uc-sim-table-wrap">
-        <table class="uc-table uc-sim-table">
-          <colgroup>
-            <col class="uc-sim-w-name">
-            <col class="uc-sim-w-credit">
-            <col class="uc-sim-w-req">
-            <col class="uc-sim-w-score">
-            <col class="uc-sim-w-gpa">
-            <col class="uc-sim-w-del">
-          </colgroup>
-          <thead><tr><th>待出分 / 假设课程</th><th class="uc-sim-c">学分</th><th class="uc-sim-c">性质</th><th>预估成绩</th><th class="uc-sim-c">绩点</th><th class="uc-sim-c"></th></tr></thead>
-          <tbody id="uc-sim-tbody"></tbody>
-        </table>
-      </div>
-      <div class="uc-sub" style="margin-top:8px">已自动带入本学期课表中尚未出分的课程（留空表示暂不计入），按川大 11 段等级制与现有已出分成绩实时合并推演。</div>
-    `, '<div id="uc-sim-foot-note" class="uc-calc"></div><button type="button" class="uc-btn" id="uc-sim-reset">重置为本学期未出分课</button>');
+    `, '<div id="uc-sim-foot-note" class="uc-sim-foot-note"></div><button type="button" class="uc-btn" id="uc-sim-reset" title="重置为本学期未出分课">重置</button>', { mode: 'sandbox' });
 
     const summaryEl = document.getElementById('uc-sim-summary');
-    const tbody = document.getElementById('uc-sim-tbody');
+    const listEl = document.getElementById('uc-sim-list');
     const footNote = document.getElementById('uc-sim-foot-note');
 
     const updateSummary = () => {
@@ -645,37 +662,37 @@ export function createCleanModeUI({ state, deps }) {
       if (summaryEl) {
         summaryEl.innerHTML = `
           <div class="uc-sim-card">
-            <em>总平均绩点</em>
-            <div class="uc-sim-val"><span class="uc-sim-base">${res.base.avgGpa.toFixed(3)}</span><b>→ ${res.sim.avgGpa.toFixed(3)}</b>${formatDelta(res.deltaGpa, 3)}</div>
+            <em>总绩点</em>
+            <div class="uc-sim-val"><span class="uc-sim-base">${res.base.avgGpa.toFixed(3)} →</span><b>${res.sim.avgGpa.toFixed(3)}</b>${formatDelta(res.deltaGpa, 3)}</div>
           </div>
           <div class="uc-sim-card">
-            <em>必修平均绩点</em>
-            <div class="uc-sim-val"><span class="uc-sim-base">${res.base.requiredGpa.toFixed(3)}</span><b>→ ${res.sim.requiredGpa.toFixed(3)}</b>${formatDelta(res.deltaRequiredGpa, 3)}</div>
+            <em>必修绩点</em>
+            <div class="uc-sim-val"><span class="uc-sim-base">${res.base.requiredGpa.toFixed(3)} →</span><b>${res.sim.requiredGpa.toFixed(3)}</b>${formatDelta(res.deltaRequiredGpa, 3)}</div>
           </div>
           <div class="uc-sim-card">
-            <em>加权平均分</em>
-            <div class="uc-sim-val"><span class="uc-sim-base">${res.base.avgScore.toFixed(2)}</span><b>→ ${res.sim.avgScore.toFixed(2)}</b>${formatDelta(res.deltaAvgScore, 2)}</div>
+            <em>加权均分</em>
+            <div class="uc-sim-val"><span class="uc-sim-base">${res.base.avgScore.toFixed(2)} →</span><b>${res.sim.avgScore.toFixed(2)}</b>${formatDelta(res.deltaAvgScore, 2)}</div>
           </div>`;
       }
       if (footNote) {
-        footNote.innerHTML = `基线 <b>${passCourses.length}</b> 门（${res.base.totalCredit} 学分） · 已纳入试算 <b>${res.activeCount}</b> 门 → 总学分 <b>${res.sim.totalCredit}</b>`;
+        footNote.innerHTML = `基线 <b>${passCourses.length}</b> 门 · 试算 <b>${res.activeCount}</b> 门 · 总 <b>${res.sim.totalCredit}</b> 学分`;
       }
     };
 
     const renderRows = () => {
-      if (!tbody) return;
-      tbody.innerHTML = state.gpaSandboxRows.length
+      if (!listEl) return;
+      listEl.innerHTML = state.gpaSandboxRows.length
         ? state.gpaSandboxRows.map((row, idx) => rowHtml(row, idx)).join('')
-        : '<tr><td colspan="6" class="uc-empty">暂无试算课程，点击上方「+ 添加课程」开始推演</td></tr>';
+        : '<div class="uc-empty">暂无试算课程，点击「+ 添加」开始推演</div>';
       updateSummary();
     };
 
-    if (tbody) {
-      tbody.addEventListener('input', (event) => {
+    if (listEl) {
+      listEl.addEventListener('input', (event) => {
         const target = event.target;
-        const tr = target && target.closest && target.closest('tr[data-sim-idx]');
-        if (!tr) return;
-        const idx = parseInt(tr.getAttribute('data-sim-idx'), 10);
+        const rowEl = target && target.closest && target.closest('.uc-sim-row[data-sim-idx]');
+        if (!rowEl) return;
+        const idx = parseInt(rowEl.getAttribute('data-sim-idx'), 10);
         const row = state.gpaSandboxRows[idx];
         if (!row) return;
         const field = target.getAttribute('data-sim-field');
@@ -683,30 +700,41 @@ export function createCleanModeUI({ state, deps }) {
         else if (field === 'credit') row.credit = Math.max(0, Number(target.value) || 0);
         else if (field === 'score') {
           row.score = target.value.trim();
-          const gpaCell = tr.querySelector(`[data-sim-gpa="${idx}"]`);
+          const gpaCell = rowEl.querySelector(`[data-sim-gpa="${idx}"]`);
           const g = row.score !== '' ? deps.scoreToGpa(row.score) : null;
-          if (gpaCell) gpaCell.textContent = g == null ? '—' : Number(g).toFixed(1);
+          if (gpaCell) {
+            gpaCell.textContent = g == null ? '—' : Number(g).toFixed(1);
+            gpaCell.classList.toggle('is-set', g != null);
+          }
+          const sel = rowEl.querySelector(`[data-sim-level="${idx}"]`);
+          if (sel) {
+            const matched = SANDBOX_LEVEL_PRESETS.find((p) => String(p.score) === row.score || p.level === row.score.toUpperCase());
+            sel.value = matched ? String(matched.score) : '';
+          }
         }
         updateSummary();
       });
 
-      tbody.addEventListener('change', (event) => {
+      listEl.addEventListener('change', (event) => {
         const target = event.target;
         if (!target || !target.hasAttribute('data-sim-level')) return;
         const idx = parseInt(target.getAttribute('data-sim-level'), 10);
         const row = state.gpaSandboxRows[idx];
         if (!row) return;
         row.score = target.value;
-        const tr = target.closest('tr[data-sim-idx]');
-        const scoreInput = tr && tr.querySelector('[data-sim-field="score"]');
+        const rowEl = target.closest('.uc-sim-row[data-sim-idx]');
+        const scoreInput = rowEl && rowEl.querySelector('[data-sim-field="score"]');
         if (scoreInput) scoreInput.value = row.score;
-        const gpaCell = tr && tr.querySelector(`[data-sim-gpa="${idx}"]`);
+        const gpaCell = rowEl && rowEl.querySelector(`[data-sim-gpa="${idx}"]`);
         const g = row.score !== '' ? deps.scoreToGpa(row.score) : null;
-        if (gpaCell) gpaCell.textContent = g == null ? '—' : Number(g).toFixed(1);
+        if (gpaCell) {
+          gpaCell.textContent = g == null ? '—' : Number(g).toFixed(1);
+          gpaCell.classList.toggle('is-set', g != null);
+        }
         updateSummary();
       });
 
-      tbody.addEventListener('click', (event) => {
+      listEl.addEventListener('click', (event) => {
         const reqBtn = event.target && event.target.closest && event.target.closest('[data-sim-toggle-req]');
         if (reqBtn) {
           const idx = parseInt(reqBtn.getAttribute('data-sim-toggle-req'), 10);
@@ -766,19 +794,19 @@ export function createCleanModeUI({ state, deps }) {
   }
 
   async function openRoomModal() {
-    openModal('空闲教室', '<div class="uc-loading">加载教学楼</div>', '');
+    openModal('空闲教室', '<div class="uc-loading">加载教学楼</div>', '', { mode: 'compact' });
     try {
       await deps.ensureRoomCatalogLoaded(false);
       // 用户可能在加载期间关闭了弹窗：此时不再强行重开（否则会出现"关闭后又自己弹出来"）
       const el = deps.rootEl();
       const modal = el && el.querySelector('#uc-modal');
       if (!modal || !modal.classList.contains('open')) return;
-      openModal('空闲教室', deps.roomPickerHtml(), `<span class="uc-sub">选择楼栋查看教室×节次占用（对齐教室使用状况）</span>`);
+      openModal('空闲教室', deps.roomPickerHtml(), `<span class="uc-sub">选择楼栋查看教室×节次占用（对齐教室使用状况）</span>`, { mode: 'room' });
     } catch (error) {
       const el = deps.rootEl();
       const modal = el && el.querySelector('#uc-modal');
       if (!modal || !modal.classList.contains('open')) return;
-      openModal('空闲教室', `<div class="uc-empty">${deps.escapeHtml(error && error.message || error)}</div>`, '');
+      openModal('空闲教室', `<div class="uc-empty">${deps.escapeHtml(error && error.message || error)}</div>`, '', { mode: 'compact' });
     }
   }
 

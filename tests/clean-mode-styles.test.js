@@ -41,3 +41,11 @@ test('desktop clean-mode scroll shell uses block layout so bottom padding never 
   assert.match(cleanModeStyles, /#urppp-clean-root \.uc-shell\{display:block;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:20px 28px 40px/);
   assert.doesNotMatch(cleanModeStyles, /#urppp-clean-root \.uc-mask\{[^}]*backdrop-filter:blur\(/);
 });
+
+test('mobile modals hug content height and GPA sandbox avoids horizontal scroll table', async () => {
+  const cleanModeStyles = await readFile(cleanModeStylesUrl, 'utf8');
+  assert.match(cleanModeStyles, /#urppp-clean-root \.uc-modal-ft:empty\{display:none!important\}/);
+  assert.match(cleanModeStyles, /#urppp-clean-root \.uc-modal,\s*#urppp-clean-root \.uc-modal\[data-mode="compact"\],\s*#urppp-clean-root \.uc-modal\[data-mode="sandbox"\]\{inset:auto 0 0 0;left:0;top:auto;right:0;bottom:0;width:100%;height:auto/);
+  assert.doesNotMatch(cleanModeStyles, /\.uc-sim-table\{min-width:560px\}/);
+  assert.match(cleanModeStyles, /#urppp-clean-root \.uc-sim-summary\{flex:0 0 auto;display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+});
