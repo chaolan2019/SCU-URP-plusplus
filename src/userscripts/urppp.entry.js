@@ -211,6 +211,7 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   const AUTO_UPDATE_KEY = 'urppp_auto_update_check_v1';
   const PRELOAD_KEY = 'urppp_global_preload_v1';
   const SCORE_ALERT_KEY = 'urppp_score_alert_enabled_v1';
+  const SKIN_TRANSITION_KEY = 'urppp_skin_transition_v1';
   const SKIN_KEY = 'urppp_skin_v1';
   const SKIN_CATALOG = [
     { id: 'apple', name: '类Apple风格', desc: '系统灰底、链接蓝、大圆角与轻阴影，默认精修方向。', ready: true, dark: true, dynamic: true, installed: true, builtin: true, version: '1.0.0', author: 'Chao_Lan', repo: 'https://github.com/chaolan2019/SCU-URP-plusplus', caps: { scope: 'app', allowJS: false } },
@@ -1202,6 +1203,17 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   }
   function setAppleEdgeLine(on) {
     gmSet(APPLE_EDGE_KEY, !!on);
+    return !!on;
+  }
+  /** 主题切换水波动画：默认开 */
+  function isSkinTransitionEnabled() {
+    try {
+      const v = GM_getValue(SKIN_TRANSITION_KEY, true);
+      return v !== false && v !== 0 && v !== '0';
+    } catch (_) { return true; }
+  }
+  function setSkinTransitionEnabled(on) {
+    gmSet(SKIN_TRANSITION_KEY, !!on);
     return !!on;
   }
   function isAutoUpdateCheck() {
@@ -3212,6 +3224,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       autoUpdate: isAutoUpdateCheck(),
       globalPreload: isGlobalPreload(),
       scoreAlert: isScoreAlertEnabled(),
+      skinTransition: isSkinTransitionEnabled(),
       modeAvailability,
     });
     if (fixedPalettes) renderBrutalPaletteCards(panel);
@@ -3329,6 +3342,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       setGlobalPreload,
       getScoreAlert: isScoreAlertEnabled,
       setScoreAlert: setScoreAlertEnabled,
+      getSkinTransition: isSkinTransitionEnabled,
+      setSkinTransition: setSkinTransitionEnabled,
       checkUpdates: (...args) => checkForUpdates(...args),
     },
     accent: {
@@ -3538,6 +3553,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     themeCapabilitiesFromCss,
     applySkinAttr,
     setSkin,
+    isSkinTransitionEnabled,
     syncSettingsPanelUI,
     pluginManager,
   });

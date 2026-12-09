@@ -7,6 +7,8 @@ import {
   resolveTransitionOrigin,
   runThemeRefreshTransition,
 } from '../src/features/settings/theme-transition.js';
+import { buildSettingsPanelHtml } from '../src/features/settings/panel-template.js';
+import { CORE_CONFIG_KEYS } from '../src/features/settings/config-backup.js';
 
 test('evalCubicBezier is monotonic and accurate at endpoints', () => {
   assert.equal(evalCubicBezier(0.24, 0.68, 0.28, 1, 0), 0);
@@ -50,16 +52,35 @@ test('computeRefractionFrame strictly enforces no-fold optical displacement cap 
   assert.ok(Math.abs((mid.y + mid.size / 2) - 200) < 0.01);
 });
 
-test('runThemeRefreshTransition applies synchronously when reduced motion is enabled', () => {
+test('runThemeRefreshTransition applies synchronously when disabled or reduced motion is enabled', () => {
   let applied = 0;
-  const ok = runThemeRefreshTransition({
+  let vtCalled = false;
+  const okReduced = runThemeRefreshTransition({
     skinId: 'editorial',
     apply: () => { applied += 1; return true; },
-    doc: { documentElement: {} },
+    doc: { documentElement: {}, startViewTransition: () => { vtCalled = true; } },
     win: { matchMedia: () => ({ matches: true }) },
   });
-  assert.equal(ok, true);
-  assert.equal(applied, 1);
+  const okDisabled = runThemeRefreshTransition({
+    enabled: false,
+    skinId: 'editorial',
+    apply: () => { applied += 1; return true; },
+    doc: { documentElement: {}, startViewTransition: () => { vtCalled = true; } },
+    win: { matchMedia: () => ({ matches: false }) },
+  });
+  assert.equal(okReduced, true);
+  assert.equal(okDisabled, true);
+  assert.equal(applied, 2);
+  assert.equal(vtCalled, false);
+});
+
+test('skin transition toggle is exposed in skin pane with default on and backed up', () => {
+  assert.ok(CORE_CONFIG_KEYS.includes('urppp_skin_transition_v1'));
+  const html = buildSettingsPanelHtml({ logoData: '', repositoryUrl: 'https://example.com', version: '2.2.0' });
+  const skinStart = html.indexOf('data-pane="skin"');
+  const sysStart = html.indexOf('data-pane="system"');
+  const skinPane = html.slice(skinStart, sysStart);
+  assert.match(skinPane, /id="urppp-set-skin-transition"[^>]*aria-pressed="true"/);
 });
 
 test('runThemeRefreshTransition drives View Transitions + SVG refraction filter and cleans up cleanly', async () => {

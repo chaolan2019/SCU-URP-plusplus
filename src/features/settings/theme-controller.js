@@ -119,6 +119,14 @@ export function createThemeSettingsController(options) {
       });
     }
 
+    const skinTransitionButton = panel.querySelector('#urppp-set-skin-transition');
+    if (skinTransitionButton && typeof preferences.setSkinTransition === 'function') {
+      skinTransitionButton.addEventListener('click', () => {
+        preferences.setSkinTransition(!preferences.getSkinTransition());
+        syncPanel();
+      });
+    }
+
     const checkUpdateButton = panel.querySelector('#urppp-set-check-update');
     if (checkUpdateButton && !checkUpdateButton.__urpppBound) {
       checkUpdateButton.__urpppBound = true;

@@ -350,6 +350,7 @@ function renderWaterGlint(ctx, { vw, vh, ox, oy, frame, t, dark, fallbackWashAlp
  * @returns {boolean}
  */
 export function runThemeRefreshTransition({
+  enabled = true,
   event = null,
   element = null,
   apply,
@@ -363,7 +364,7 @@ export function runThemeRefreshTransition({
     activeAbort = null;
   }
 
-  if (!doc || !doc.documentElement || prefersReducedMotion(win)) {
+  if (enabled === false || !doc || !doc.documentElement || prefersReducedMotion(win)) {
     return !!apply();
   }
 

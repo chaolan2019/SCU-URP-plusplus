@@ -16,6 +16,7 @@ export const CORE_CONFIG_KEYS = Object.freeze([
   'urppp_theme_follow_system_v1',
   'urppp_follow_use_dynamic_v1',
   'urppp_apple_edge_line_v1',
+  'urppp_skin_transition_v1',
   'urppp_brutal_palette_v1',
   'urppp_brutal_active_palette_v1',
   SKIN_ORDER_KEY,

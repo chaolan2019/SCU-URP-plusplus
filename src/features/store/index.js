@@ -41,6 +41,7 @@ export function createStoreFeature({
   themeCapabilitiesFromCss,
   applySkinAttr,
   setSkin,
+  isSkinTransitionEnabled = () => true,
   syncSettingsPanelUI,
   pluginManager,
 }) {
@@ -284,6 +285,7 @@ export function createStoreFeature({
       const targetId = b.dataset.themeUse;
       if (!targetId || getSkin() === targetId) return;
       runThemeRefreshTransition({
+        enabled: typeof isSkinTransitionEnabled === 'function' ? isSkinTransitionEnabled() : true,
         skinId: targetId,
         event: e,
         element: b,
@@ -1282,6 +1284,7 @@ export function createStoreFeature({
         }
         if (skin.id === cur && skin.ready) return;
         runThemeRefreshTransition({
+          enabled: typeof isSkinTransitionEnabled === 'function' ? isSkinTransitionEnabled() : true,
           skinId: skin.id,
           event: e,
           element: btn,

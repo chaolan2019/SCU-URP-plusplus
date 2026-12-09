@@ -123,6 +123,7 @@ export function syncThemeSettingsControls(panel, state) {
     autoUpdate,
     globalPreload,
     scoreAlert,
+    skinTransition = true,
     modeAvailability,
   } = state;
   const colorInput = panel.querySelector('#urppp-set-color');
@@ -234,5 +235,12 @@ export function syncThemeSettingsControls(panel, state) {
     scoreAlertButton.classList.toggle('ac', on);
     scoreAlertButton.setAttribute('aria-pressed', on ? 'true' : 'false');
     scoreAlertButton.textContent = on ? '新出分变动提示：开' : '新出分变动提示：关';
+  }
+  const skinTransitionButton = panel.querySelector('#urppp-set-skin-transition');
+  if (skinTransitionButton) {
+    const on = skinTransition !== false;
+    skinTransitionButton.classList.toggle('ac', on);
+    skinTransitionButton.setAttribute('aria-pressed', on ? 'true' : 'false');
+    skinTransitionButton.textContent = on ? '主题切换水波动画：开' : '主题切换水波动画：关';
   }
 }
