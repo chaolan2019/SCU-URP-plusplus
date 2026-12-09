@@ -170,11 +170,12 @@ test('attachTravelingTabs writes local offset CSS vars without duplicate text ov
   assert.equal(vars.get('--urppp-pill-w'), '92.0px');
 });
 
-test('ui-motion.css adapts traveling indicator across all 7 skins without curved inset underline', () => {
+test('ui-motion.css keeps only built-in skins and forbids store-skin rules or curved inset underline', () => {
   const css = readFileSync(new URL('../src/styles/ui-motion.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /inset\s+0\s+-2px\s+0/, '圆角滑块不得用 inset 阴影画底边弧线');
   assert.doesNotMatch(css, /\.urppp-travel-overlay/, '不应保留易致文字重影的双层文字克隆样式');
-  for (const skin of ['editorial', 'flat', 'brutal', 'neu', 'organic', 'liquid-glass']) {
-    assert.match(css, new RegExp(`data-urppp-skin="${skin}"`));
+  assert.match(css, /data-urppp-skin="editorial"/, '主脚本应仅保留内置 editorial 皮肤特化');
+  for (const storeSkin of ['flat', 'brutal', 'neu', 'organic', 'liquid-glass']) {
+    assert.doesNotMatch(css, new RegExp(`data-urppp-skin="${storeSkin}"`), `商店主题 ${storeSkin} 规则应归属商店仓库而非主脚本`);
   }
 });

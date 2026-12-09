@@ -1,6 +1,6 @@
 /* ===== 全站微交互与物理动效（全皮肤自适应 + 静止零开销） ===== */
 
-/* 1. 全皮肤自适应滑行指示器（单层锐利文本，按主题呈现横线 / 直角块 / 圆角胶囊，绝不使用圆角内阴影模拟下划线） */
+/* 1. 内置主题滑行指示器（单层锐利文本，仅内置默认 apple 与 editorial；商店/三方主题在各自 CSS 覆盖 .urppp-travel-pill） */
 .urppp-travel-host {
   position: relative !important;
 }
@@ -55,7 +55,7 @@ html[data-urppp-skin] #urppp-clean-root .uc-hd-tabs.urppp-travel-host > button.u
   font-weight: 600 !important;
 }
 
-/* 默认皮肤（类 Apple）：横向选项卡 = 底边 2.5px 细横条；移动端底栏 = 柔和圆角胶囊 */
+/* 默认皮肤（内置类 Apple 及未自定义指示器的第三方主题回退）：横向选项卡底边 2.5px 细横条；移动端底栏柔和圆角胶囊 */
 .urppp-travel-host.urppp-travel-underline > .urppp-travel-pill {
   height: 2.5px !important;
   border-radius: 2px 2px 0 0 !important;
@@ -69,7 +69,7 @@ html[data-urppp-skin] #urppp-clean-root .uc-hd-tabs.urppp-travel-host > button.u
   box-shadow: none !important;
 }
 
-/* 编辑杂志（editorial）：零圆角极简细横线来回移动（选项卡贴底、移动端底栏贴顶分界线） */
+/* 内置编辑杂志（editorial）：零圆角极简细横线来回移动（选项卡贴底、移动端底栏贴顶分界线） */
 html[data-urppp-skin="editorial"] .urppp-travel-host > .urppp-travel-pill {
   border-radius: 0 !important;
   border: 0 !important;
@@ -93,149 +93,10 @@ html[data-urppp-skin="editorial"] #urppp-clean-root .uc-tabbar.urppp-travel-host
   color: var(--text) !important;
 }
 
-/* 极简扁平（flat）：纯直角几何——选项卡为实心反色块，移动端底栏为顶边 3px 粗直横线 */
-html[data-urppp-skin="flat"] .urppp-travel-host.urppp-travel-underline > .urppp-travel-pill {
-  border-radius: 0 !important;
-  border: 0 !important;
-  background: var(--primary) !important;
-  box-shadow: none !important;
-  height: var(--urppp-pill-h, 0px) !important;
-  transform: translate3d(var(--urppp-pill-x, 0px), var(--urppp-pill-y, 0px), 0) !important;
-}
-html[data-urppp-skin="flat"] #urppp-settings-panel .urppp-set-tabs.urppp-travel-host > button.urppp-set-tab,
-html[data-urppp-skin="flat"] #urppp-clean-root .uc-hd-tabs.urppp-travel-host > button.uc-sa-tab {
-  background: transparent !important;
-  border-radius: 0 !important;
-}
-html[data-urppp-skin="flat"] #urppp-settings-panel .urppp-set-tabs.urppp-travel-host > button.urppp-set-tab.ac,
-html[data-urppp-skin="flat"] #urppp-clean-root .uc-hd-tabs.urppp-travel-host > button.uc-sa-tab.ac {
-  color: var(--surface) !important;
-}
-html[data-urppp-skin="flat"] .urppp-travel-host.urppp-travel-tabbar > .urppp-travel-pill {
-  border-radius: 0 !important;
-  border: 0 !important;
-  background: var(--primary) !important;
-  box-shadow: none !important;
-  height: 3px !important;
-  transform: translate3d(var(--urppp-pill-x, 0px), 0px, 0) !important;
-}
-html[data-urppp-skin="flat"] #urppp-clean-root .uc-tabbar.urppp-travel-host > button {
-  border-radius: 0 !important;
-}
-
-/* 新野兽派（brutal）：纯直角撞色硬块 + 粗描边硬阴影，按钮自身透明让滑块完整透出 */
-html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-tabs.urppp-travel-host > button.urppp-set-tab:not(.urppp-x),
-html[data-urppp-skin="brutal"].urppp-theme-dark #urppp-settings-panel .urppp-set-tabs.urppp-travel-host > button.urppp-set-tab:not(.urppp-x),
-html[data-urppp-skin="brutal"] #urppp-clean-root .uc-hd-tabs.urppp-travel-host > button.uc-sa-tab:not(.urppp-x),
-html[data-urppp-skin="brutal"].urppp-theme-dark #urppp-clean-root .uc-hd-tabs.urppp-travel-host > button.uc-sa-tab:not(.urppp-x),
-html[data-urppp-skin="brutal"] #urppp-clean-root .uc-tabbar.urppp-travel-host > button[type]:not(.urppp-x),
-html[data-urppp-skin="brutal"].urppp-theme-dark #urppp-clean-root .uc-tabbar.urppp-travel-host > button[type]:not(.urppp-x) {
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-html[data-urppp-skin="brutal"] .urppp-travel-host > .urppp-travel-pill {
-  border-radius: 0 !important;
-  background: var(--brutal-accent, #ff006e) !important;
-  border: 2px solid #000 !important;
-  box-shadow: 2px 2px 0 #000 !important;
-  height: var(--urppp-pill-h, 0px) !important;
-  transform: translate3d(var(--urppp-pill-x, 0px), var(--urppp-pill-y, 0px), 0) !important;
-}
-html.urppp-theme-dark[data-urppp-skin="brutal"] .urppp-travel-host > .urppp-travel-pill {
-  border-color: #fff !important;
-  box-shadow: 2px 2px 0 #fff !important;
-}
-/* 新野兽派成绩卡标题栏本身是 --brutal-accent，指示器反色为纯黑/纯白高对比直角块 */
-html[data-urppp-skin="brutal"] #urppp-clean-root .uc-hd-tabs.urppp-travel-host > .urppp-travel-pill {
-  background: #000 !important;
-  border: 2px solid #000 !important;
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, .45) !important;
-}
-html.urppp-theme-dark[data-urppp-skin="brutal"] #urppp-clean-root .uc-hd-tabs.urppp-travel-host > .urppp-travel-pill {
-  background: #fff !important;
-  border-color: #fff !important;
-  box-shadow: 2px 2px 0 #000 !important;
-}
-html[data-urppp-skin="brutal"] #urppp-clean-root .uc-hd-tabs.urppp-travel-host > button.uc-sa-tab.ac {
-  color: #fff !important;
-}
-html.urppp-theme-dark[data-urppp-skin="brutal"] #urppp-clean-root .uc-hd-tabs.urppp-travel-host > button.uc-sa-tab.ac {
-  color: #000 !important;
-}
-html[data-urppp-skin="brutal"] #urppp-settings-panel .urppp-set-tabs.urppp-travel-host > button.urppp-set-tab.ac,
-html[data-urppp-skin="brutal"] #urppp-clean-root .uc-tabbar.urppp-travel-host > button.ac,
-html[data-urppp-skin="brutal"] #urppp-clean-root .uc-tabbar.urppp-travel-host > button[type].ac {
-  color: #000 !important;
-}
-
-/* 新拟物（neu）：同色柔和内凹圆角槽，贴合新拟物双阴影语言 */
-html[data-urppp-skin="neu"] .urppp-travel-host > .urppp-travel-pill {
-  border-radius: 10px !important;
-  border: 0 !important;
-  background: var(--neu-base, var(--surface)) !important;
-  box-shadow: var(--neu-inset-soft, inset 2px 2px 5px rgba(0,0,0,.14), inset -2px -2px 5px rgba(255,255,255,.72)) !important;
-  height: calc(var(--urppp-pill-h, 0px) - 4px) !important;
-  transform: translate3d(var(--urppp-pill-x, 0px), calc(var(--urppp-pill-y, 0px) + 2px), 0) !important;
-}
-html[data-urppp-skin="neu"] .urppp-travel-host.urppp-travel-tabbar > .urppp-travel-pill {
-  border-radius: 14px !important;
-  height: var(--urppp-pill-h, 0px) !important;
-  transform: translate3d(var(--urppp-pill-x, 0px), var(--urppp-pill-y, 0px), 0) !important;
-}
-
-/* 自然有机（organic）：温暖圆润淡主色胶囊，移动端底栏按钮去不透明底确保滑块可见 */
-html[data-urppp-skin="organic"] #urppp-clean-root .uc-tabbar.urppp-travel-host > button {
-  background: transparent !important;
-  border-color: transparent !important;
-}
-html[data-urppp-skin="organic"] .urppp-travel-host > .urppp-travel-pill {
-  border-radius: 999px !important;
-  border: 0 !important;
-  background: color-mix(in srgb, var(--primary) 13%, transparent) !important;
-  box-shadow: none !important;
-  height: calc(var(--urppp-pill-h, 0px) - 6px) !important;
-  transform: translate3d(var(--urppp-pill-x, 0px), calc(var(--urppp-pill-y, 0px) + 3px), 0) !important;
-}
-html[data-urppp-skin="organic"] .urppp-travel-host.urppp-travel-tabbar > .urppp-travel-pill {
-  height: var(--urppp-pill-h, 0px) !important;
-  transform: translate3d(var(--urppp-pill-x, 0px), var(--urppp-pill-y, 0px), 0) !important;
-}
-
-/* 液态玻璃（liquid-glass）：悬浮全圆角晶透微透镜胶囊（纯玻璃反光，无底边蓝弧线） */
-html[data-urppp-skin="liquid-glass"] .urppp-travel-host > .urppp-travel-pill {
-  border-radius: 999px !important;
-  background: linear-gradient(180deg, rgba(255,255,255,.68), rgba(255,255,255,.32)) !important;
-  border: 1px solid rgba(255,255,255,.78) !important;
-  box-shadow: 0 2px 10px rgba(15,23,42,.08), inset 0 1px 1px rgba(255,255,255,.94) !important;
-  height: calc(var(--urppp-pill-h, 0px) - 6px) !important;
-  transform: translate3d(var(--urppp-pill-x, 0px), calc(var(--urppp-pill-y, 0px) + 3px), 0) !important;
-}
-html[data-urppp-skin="liquid-glass"] .urppp-travel-host.urppp-travel-tabbar > .urppp-travel-pill {
-  height: var(--urppp-pill-h, 0px) !important;
-  transform: translate3d(var(--urppp-pill-x, 0px), var(--urppp-pill-y, 0px), 0) !important;
-}
-html[data-urppp-skin="liquid-glass"] .urppp-travel-host[data-urppp-moving="1"] > .urppp-travel-pill {
-  box-shadow: 0 4px 16px rgba(15,23,42,.13), inset 0 1px 1.5px rgba(255,255,255,.98) !important;
-}
-html.urppp-theme-dark[data-urppp-skin="liquid-glass"] .urppp-travel-host > .urppp-travel-pill {
-  background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.08)) !important;
-  border-color: rgba(255,255,255,.26) !important;
-  box-shadow: 0 4px 14px rgba(0,0,0,.38), inset 0 1px 1px rgba(255,255,255,.30) !important;
-}
-
 /* 2. 开关横向拖拽实时跟随 + 滑块速度拉伸形变 */
 #urppp-settings-panel .urppp-set-switch[data-urppp-sw-dragging="1"]::after {
   transition: none !important;
   transform: translate3d(calc(var(--urppp-sw-drag, 0) * 16px), -50%, 0) scale(1.16) !important;
-}
-html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch[data-urppp-sw-dragging="1"]::after {
-  transform: translate3d(calc(var(--urppp-sw-drag, 0) * 18px), -50%, 0) scale(1.26, 1.24) !important;
-  background: linear-gradient(180deg, rgba(255,255,255,.46), rgba(255,255,255,.16)) !important;
-  -webkit-backdrop-filter: blur(2px) saturate(1.6) !important;
-  backdrop-filter: blur(2px) saturate(1.6) !important;
 }
 
 #urppp-settings-panel input[type="range"][data-urppp-slider-active="1"]::-webkit-slider-thumb {
@@ -243,22 +104,6 @@ html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch[dat
 }
 #urppp-settings-panel input[type="range"][data-urppp-slider-active="1"]::-moz-range-thumb {
   transform: scale(var(--urppp-thumb-sx, 1.12), var(--urppp-thumb-sy, 1.06)) !important;
-}
-/* 液态玻璃滑块：按住拖动时膨胀为透亮宽胶囊透镜，实时折射轨道 */
-html[data-urppp-skin="liquid-glass"] #urppp-settings-panel input[type="range"]::-webkit-slider-thumb {
-  width: 24px !important;
-  height: 16px !important;
-  margin-top: -5px !important;
-  border-radius: 999px !important;
-  border: 1px solid rgba(255,255,255,.88) !important;
-  background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(240,244,250,.90)) !important;
-  box-shadow: 0 2px 6px rgba(0,0,0,.22), inset 0 1px 1.5px rgba(255,255,255,.96) !important;
-}
-html[data-urppp-skin="liquid-glass"] #urppp-settings-panel input[type="range"][data-urppp-slider-active="1"]::-webkit-slider-thumb {
-  background: linear-gradient(180deg, rgba(255,255,255,.48), rgba(255,255,255,.18)) !important;
-  border-color: rgba(255,255,255,.85) !important;
-  box-shadow: 0 4px 14px rgba(0,0,0,.24), inset 0 1.5px 2px rgba(255,255,255,.95), inset 0 -1px 1.5px rgba(255,255,255,.45) !important;
-  transform: scale(calc(var(--urppp-thumb-sx, 1) * 1.28), calc(var(--urppp-thumb-sy, 1) * 1.24)) !important;
 }
 
 /* 3. 输入框水滴清除按钮 + 校验轻摇 + 提示胶囊 */
