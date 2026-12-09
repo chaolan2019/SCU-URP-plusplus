@@ -80,11 +80,11 @@
 #urppp-clean-root .uc-week-head{display:grid;grid-template-columns:26px repeat(7,minmax(0,1fr));gap:5px;margin-bottom:5px}
 #urppp-clean-root .uc-week-head .h{font-size:11px;text-align:center;color:var(--text-secondary)}
 #urppp-clean-root .uc-week-body{display:grid;grid-template-columns:26px repeat(7,minmax(0,1fr));gap:5px;align-items:start}
-#urppp-clean-root .uc-sec-col .s{height:56px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text-muted,#98a2b3)}
-#urppp-clean-root .uc-day-col{position:relative;height:calc(52px * 12);background:transparent}
-#urppp-clean-root .uc-grid-cell{position:absolute;left:0;right:0;height:52px;border-radius:10px;background:var(--input-bg);border:1px solid color-mix(in srgb,var(--border) 65%,transparent)}
+#urppp-clean-root .uc-sec-col .s{height:var(--uc-row-h,52px);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text-muted,#98a2b3)}
+#urppp-clean-root .uc-day-col{position:relative;height:calc(var(--uc-row-h,52px) * 12);background:transparent}
+#urppp-clean-root .uc-grid-cell{position:absolute;left:0;right:0;top:calc(var(--uc-sec,0) * var(--uc-row-h,52px));height:calc(var(--uc-row-h,52px) - 4px);border-radius:10px;background:var(--input-bg);border:1px solid color-mix(in srgb,var(--border) 65%,transparent)}
 #urppp-clean-root .uc-day-col .uc-grid-cell{width:100%}
-#urppp-clean-root .uc-lesson{position:absolute;left:0;right:0;z-index:2;border:1px solid color-mix(in srgb,var(--primary) 24%,var(--border));border-radius:10px;padding:6px 7px 16px;cursor:pointer;overflow:hidden;box-sizing:border-box;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+#urppp-clean-root .uc-lesson{position:absolute;left:0;right:0;top:calc(var(--uc-sec,0) * var(--uc-row-h,52px) + 1px);height:calc(var(--uc-span,1) * var(--uc-row-h,52px) - 6px);z-index:2;border:1px solid color-mix(in srgb,var(--primary) 24%,var(--border));border-radius:10px;padding:6px 7px 16px;cursor:pointer;overflow:hidden;box-sizing:border-box;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
 #urppp-clean-root .uc-lesson:hover{transform:translateY(-1px) scale(1.01);box-shadow:0 6px 16px rgba(0,0,0,.08);z-index:12!important}
 #urppp-clean-root .uc-lesson:active{transform:scale(.99)}
 #urppp-clean-root .uc-lesson.is-fade{filter:saturate(.4);z-index:2!important}
@@ -107,7 +107,7 @@
 #urppp-clean-root .uc-week-nav .uc-week-label{min-width:64px;text-align:center;font-size:13px;font-weight:700;color:var(--text)}
 #urppp-clean-root .uc-week-nav .uc-week-cur{font-size:11px;color:var(--text-muted);font-weight:500}
 #urppp-clean-root .uc-badge{position:absolute;right:5px;bottom:4px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--primary);color:var(--primary-foreground,#fff);font-size:10px;line-height:16px;text-align:center;font-weight:700}
-#urppp-clean-root .uc-part-line{position:absolute;left:0;right:0;height:0;border-top:2px dashed color-mix(in srgb,var(--primary) 35%,var(--border));z-index:1;pointer-events:none;opacity:.9}
+#urppp-clean-root .uc-part-line{position:absolute;left:0;right:0;top:calc(var(--uc-part,4) * var(--uc-row-h,52px) - 2px);height:0;border-top:2px dashed color-mix(in srgb,var(--primary) 35%,var(--border));z-index:1;pointer-events:none;opacity:.9}
 #urppp-clean-root .uc-score-cell{display:inline-flex;align-items:center;justify-content:center;min-width:52px;padding:3px 8px;border-radius:8px;font-weight:700;line-height:1.3}
 #urppp-clean-root .uc-score-cell.pass{background:rgba(34,197,94,.18);color:var(--success)}
 #urppp-clean-root .uc-score-cell.fail{background:rgba(239,68,68,.16);color:var(--danger)}
@@ -156,13 +156,13 @@ html.urppp-theme-dark #urppp-clean-root .uc-slot.kind-borrow,body.urppp-dark #ur
    真正的合并需先补 browser 回归，见 2.0.0 P1 清单 */
 #sidebar.urppp-clean-sidebar{
   position: fixed !important;
-  top: 60px !important;
+  top: var(--uc-top-h, 60px) !important;
   left: 0 !important;
   bottom: 0 !important;
   width: 260px !important;
   min-width: 260px !important;
   max-width: 260px !important;
-  height: calc(100vh - 60px) !important;
+  height: calc(100vh - var(--uc-top-h, 60px)) !important;
   z-index: 12030 !important;
   transform: translate3d(-100%, 0, 0) !important;
   visibility: hidden !important;
@@ -226,7 +226,7 @@ html.urppp-theme-dark #urppp-clean-root .uc-slot.kind-borrow,body.urppp-dark #ur
 /* 清爽模式下站点弹窗（作息时间表等）置于清爽模式之上 */
 html.urppp-clean-open .modal{z-index:12050 !important}
 html.urppp-clean-open .modal-backdrop{z-index:12045 !important}
-#urppp-clean-root .uc-top{flex:0 0 60px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--border);background:var(--surface,#fff);animation:ucTopIn .32s var(--urppp-ease-emph,cubic-bezier(.16,1,.3,1)) both;position:relative;z-index:12040}
+#urppp-clean-root .uc-top{flex:0 0 var(--uc-top-h,60px);height:var(--uc-top-h,60px);display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--border);background:var(--surface,#fff);animation:ucTopIn .32s var(--urppp-ease-emph,cubic-bezier(.16,1,.3,1)) both;position:relative;z-index:12040}
 #urppp-clean-root .uc-score-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #urppp-clean-root .uc-score-pane{border:1px solid var(--border);border-radius:14px;padding:12px;cursor:pointer;background:var(--input-bg);transition:transform var(--urppp-dur-fast,160ms) var(--urppp-ease-spring,cubic-bezier(.22,1,.36,1)),box-shadow var(--urppp-dur-fast,160ms) ease,border-color var(--urppp-dur-fast,160ms) ease,background var(--urppp-dur-fast,160ms) ease}
 @media (hover:hover){
@@ -280,7 +280,7 @@ html.urppp-clean-open .modal-backdrop{z-index:12045 !important}
 @media (hover:hover) and (pointer:fine){
   #urppp-clean-root .uc-mask.open{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 }
-#urppp-clean-root .uc-modal{position:fixed;z-index:12060;left:50%;top:calc(60px + (100dvh - 60px)/2);transform:translate(-50%,calc(-50% + 26px)) scale(.90);width:min(980px,92vw);max-height:calc(100dvh - 60px - 16px);background:var(--surface);border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 56px rgba(0,0,0,.22);visibility:hidden;opacity:0;pointer-events:none;transition:opacity .18s var(--urppp-ease-exit,cubic-bezier(.32,.72,0,1)),transform .18s var(--urppp-ease-exit,cubic-bezier(.32,.72,0,1)),visibility 0s linear .18s}
+#urppp-clean-root .uc-modal{position:fixed;z-index:12060;left:50%;top:calc(var(--uc-top-h,60px) + (100dvh - var(--uc-top-h,60px))/2);transform:translate(-50%,calc(-50% + 26px)) scale(.90);width:min(980px,92vw);max-height:calc(100dvh - var(--uc-top-h,60px) - 16px);background:var(--surface);border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 56px rgba(0,0,0,.22);visibility:hidden;opacity:0;pointer-events:none;transition:opacity .18s var(--urppp-ease-exit,cubic-bezier(.32,.72,0,1)),transform .18s var(--urppp-ease-exit,cubic-bezier(.32,.72,0,1)),visibility 0s linear .18s}
 #urppp-clean-root .uc-modal[data-mode="compact"]{width:min(460px,92vw)}
 #urppp-clean-root .uc-modal[data-mode="sandbox"]{width:min(760px,92vw)}
 #urppp-clean-root .uc-modal.open{visibility:visible;opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1);transition:opacity .26s ease,transform .42s var(--urppp-spring-fluid,cubic-bezier(.22,1.16,.36,1)),visibility 0s linear 0s}
@@ -411,21 +411,22 @@ html body #navbar #urppp-nav-clean,#urppp-nav-cal,html body #urppp-nav-theme #ur
 #urppp-nav-clean:active,#urppp-nav-cal:active{transform:scale(.94)!important}
 #urppp-nav-clean svg,#urppp-nav-cal svg{width:14px!important;height:14px!important;display:block!important}
 @media (max-width:900px){
-  #urppp-clean-root .uc-top{flex:0 0 52px;padding:0 12px}
-  #sidebar.urppp-clean-sidebar{top:52px !important;height:calc(100vh - 52px) !important}
+  #urppp-clean-root .uc-top{flex:0 0 var(--uc-top-h,50px);height:var(--uc-top-h,50px);padding:0 12px}
+  #sidebar.urppp-clean-sidebar{top:var(--uc-top-h,50px) !important;height:calc(100vh - var(--uc-top-h,50px)) !important}
   #urppp-clean-root .uc-top-actions .uc-btn span{display:none}
   #urppp-clean-root .uc-top-actions .uc-btn{width:34px;padding:0;justify-content:center}
   #urppp-clean-root .uc-cd-fields{grid-template-columns:minmax(0,1fr)}
-  #urppp-clean-root .uc-shell{padding:8px 10px calc(20px + env(safe-area-inset-bottom))}
-  #urppp-clean-root .uc-shell-inner{padding:0 6px}
+  #urppp-clean-root .uc-shell{padding:8px 10px 12px}
+  #urppp-clean-root .uc-shell-inner{padding:0 4px}
   #urppp-clean-root .uc-mobile > .uc-card:first-child{margin-top:0}
-  #urppp-clean-root .uc-mobile > .uc-card:last-child{margin-bottom:4px}
+  #urppp-clean-root .uc-mobile > .uc-card:last-child{margin-bottom:2px}
   #urppp-clean-root .uc-desktop{display:none}
   #urppp-clean-root .uc-mobile{display:block}
-  #urppp-clean-root .uc-tabbar{display:flex;position:relative;height:68px;box-sizing:border-box;background:var(--surface);border-top:1px solid var(--border);z-index:12005;padding:4px 6px calc(4px + env(safe-area-inset-bottom));flex-shrink:0;animation:ucTabbarIn .44s var(--urppp-spring-fluid,cubic-bezier(.22,1.16,.36,1)) both}
-  #urppp-clean-root .uc-tabbar button{position:relative;flex:1;border:0;border-radius:14px;background:transparent;color:var(--text-secondary);font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:color .2s ease,background-color .24s ease,transform .24s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1))}
+  #urppp-clean-root .uc-tabbar{display:flex;position:relative;height:calc(var(--uc-tabbar-h,60px) + env(safe-area-inset-bottom,0px));box-sizing:border-box;background:var(--surface);border-top:1px solid var(--border);z-index:12005;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));flex-shrink:0;animation:ucTabbarIn .44s var(--urppp-spring-fluid,cubic-bezier(.22,1.16,.36,1)) both}
+  #urppp-clean-root .uc-tabbar button{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;border:0;border-radius:14px;background:transparent;color:var(--text-secondary);font-size:var(--uc-tab-fs,11px);line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,calc(var(--uc-tabbar-h,60px) * 0.05),5px);padding:2px 4px;transition:color .2s ease,background-color .24s ease,transform .24s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1))}
+  #urppp-clean-root .uc-tabbar button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #urppp-clean-root .uc-tabbar button:active{transform:scale(.88);transition-duration:90ms}
-  #urppp-clean-root .uc-tabbar button svg{width:23px!important;height:23px!important;display:block;flex:0 0 auto;transition:transform .32s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1))}
+  #urppp-clean-root .uc-tabbar button svg{width:var(--uc-tab-ico,22px)!important;height:var(--uc-tab-ico,22px)!important;display:block;flex:0 0 auto;transition:transform .32s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1))}
   #urppp-clean-root .uc-tabbar button.ac{color:var(--primary);font-weight:700;background:color-mix(in srgb,var(--primary) 10%,transparent)}
   #urppp-clean-root .uc-tabbar button.ac svg{animation:ucTabIconPop .40s var(--urppp-spring-snappy,cubic-bezier(.34,1.42,.64,1))}
   /* 皮肤协调：flat/brutal 下标签栏按钮去掉独立矩形边框与硬阴影，避免与容器矩形嵌套冲突（用 [type] 属性选择器提高优先级，覆盖 entry 皮肤规则） */
@@ -456,8 +457,8 @@ html body #navbar #urppp-nav-clean,#urppp-nav-cal,html body #urppp-nav-theme #ur
   #urppp-clean-root .uc-week-head .h{font-size:10px}
   #urppp-clean-root .uc-week-body{grid-template-columns:24px repeat(7,minmax(0,1fr));gap:3px}
   #urppp-clean-root .uc-sec-col .s{font-size:9px}
-  #urppp-clean-root .uc-grid-cell{border-radius:7px}
-  #urppp-clean-root .uc-lesson{padding:3px 3px 12px;border-radius:7px}
+  #urppp-clean-root .uc-grid-cell{border-radius:7px;height:calc(var(--uc-row-h,38px) - 3px)}
+  #urppp-clean-root .uc-lesson{height:calc(var(--uc-span,1) * var(--uc-row-h,38px) - 4px);padding:3px 3px 10px;border-radius:7px}
   #urppp-clean-root .uc-lesson b{font-size:10px;line-height:1.15}
   #urppp-clean-root .uc-lesson i{font-size:8px;margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   #urppp-clean-root .uc-badge{right:2px;bottom:2px;min-width:14px;height:14px;font-size:9px;line-height:14px;padding:0 3px}
@@ -623,4 +624,51 @@ html.urppp-theme-dark #urppp-clean-root .uc-sim-delta.down,body.urppp-dark #urpp
   #urppp-clean-root .uc-modal[data-mode="score"] .uc-modal-bd,
   #urppp-clean-root .uc-modal[data-mode="sandbox"] .uc-modal-bd{display:block;overflow-y:auto}
   #urppp-clean-root .uc-sim-scroll{overflow:visible;margin-top:8px}
+}
+
+/* 清爽模式自适应 / 自定义尺寸缩放（CSS 变量驱动，零重绘、无模糊） */
+#urppp-clean-root[data-uc-sized="1"] .uc-top .uc-btn{height:clamp(26px,calc(var(--uc-top-h,56px) - 20px),36px)}
+#urppp-clean-root[data-uc-sized="1"] .uc-menu-toggle{width:clamp(28px,calc(var(--uc-top-h,56px) - 18px),38px);height:clamp(28px,calc(var(--uc-top-h,56px) - 18px),38px)}
+@media (min-width:901px){
+  #urppp-clean-root[data-uc-sized="1"] .uc-shell{padding:clamp(8px,calc(14px * var(--uc-scale,1)),22px) clamp(14px,calc(24px * var(--uc-scale,1)),32px) clamp(10px,calc(16px * var(--uc-scale,1)),28px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-desktop,
+  #urppp-clean-root[data-uc-sized="1"] .uc-col{gap:clamp(8px,calc(14px * var(--uc-scale,1)),20px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-card .uc-hd{padding:clamp(7px,calc(11px * var(--uc-scale,1)),15px) clamp(10px,calc(14px * var(--uc-scale,1)),18px);font-size:clamp(13px,calc(15.5px * var(--uc-scale,1)),18px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-card .uc-bd{padding:clamp(8px,calc(13px * var(--uc-scale,1)),18px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-profile{gap:clamp(8px,calc(13px * var(--uc-scale,1)),18px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-avatar,
+  #urppp-clean-root[data-uc-sized="1"] .uc-avatar img{height:clamp(46px,calc(66px * var(--uc-scale,1)),84px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-name{font-size:clamp(14px,calc(17.5px * var(--uc-scale,1)),21px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-sub{font-size:clamp(10.5px,calc(12px * var(--uc-scale,1)),14px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-gpa{margin-top:clamp(3px,calc(5px * var(--uc-scale,1)),8px);padding:clamp(2px,calc(4px * var(--uc-scale,1)),6px) clamp(7px,calc(10px * var(--uc-scale,1)),12px);font-size:clamp(11px,calc(12.5px * var(--uc-scale,1)),15px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-score-grid{gap:clamp(8px,calc(11px * var(--uc-scale,1)),15px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-score-pane{padding:clamp(8px,calc(11px * var(--uc-scale,1)),15px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-score-pane h5{margin:0 0 clamp(6px,calc(9px * var(--uc-scale,1)),12px);font-size:clamp(13px,calc(15.5px * var(--uc-scale,1)),18px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-metrics{gap:clamp(5px,calc(8px * var(--uc-scale,1)),11px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-metric{padding:clamp(5px,calc(8px * var(--uc-scale,1)),11px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-metric em{font-size:clamp(11px,calc(12.5px * var(--uc-scale,1)),14.5px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-metric b{font-size:clamp(15px,calc(19.5px * var(--uc-scale,1)),24px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-services{gap:clamp(6px,calc(10px * var(--uc-scale,1)),13px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-svc{min-height:clamp(64px,calc(82px * var(--uc-scale,1)),102px);padding:clamp(6px,calc(10px * var(--uc-scale,1)),13px) clamp(5px,calc(8px * var(--uc-scale,1)),10px);gap:clamp(4px,calc(6px * var(--uc-scale,1)),9px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-svc svg{width:clamp(20px,calc(25px * var(--uc-scale,1)),31px);height:clamp(20px,calc(25px * var(--uc-scale,1)),31px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-svc strong{font-size:clamp(10.5px,calc(12px * var(--uc-scale,1)),14px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-lesson{padding:clamp(3px,calc(5px * var(--uc-scale,1)),7px) clamp(4px,calc(6.5px * var(--uc-scale,1)),9px) clamp(8px,calc(14px * var(--uc-scale,1)),18px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-lesson b{font-size:clamp(10px,calc(12px * var(--uc-scale,1)),14px);line-height:1.2}
+  #urppp-clean-root[data-uc-sized="1"] .uc-lesson i{font-size:clamp(8.5px,calc(10px * var(--uc-scale,1)),12px);margin-top:clamp(1px,calc(2.5px * var(--uc-scale,1)),4px)}
+}
+@media (max-width:900px){
+  #urppp-clean-root[data-uc-sized="1"] .uc-shell{padding:clamp(5px,calc(8px * var(--uc-scale,1)),12px) clamp(6px,calc(10px * var(--uc-scale,1)),14px) clamp(8px,calc(11px * var(--uc-scale,1)),16px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-mobile > .uc-card.uc-profile-card{margin-bottom:clamp(6px,calc(10px * var(--uc-scale,1)),14px)!important}
+  #urppp-clean-root[data-uc-sized="1"] .uc-card .uc-hd{padding:clamp(6px,calc(9px * var(--uc-scale,1)),13px) clamp(8px,calc(10px * var(--uc-scale,1)),14px);font-size:clamp(12.5px,calc(14px * var(--uc-scale,1)),16px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-card .uc-bd{padding:clamp(6px,calc(9px * var(--uc-scale,1)),13px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-avatar,
+  #urppp-clean-root[data-uc-sized="1"] .uc-avatar img{height:clamp(40px,calc(52px * var(--uc-scale,1)),66px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-name{font-size:clamp(13.5px,calc(15.5px * var(--uc-scale,1)),18.5px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-sub{font-size:clamp(10.5px,calc(11.5px * var(--uc-scale,1)),13.5px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-gpa{margin-top:clamp(2px,calc(4px * var(--uc-scale,1)),7px);padding:clamp(2px,calc(3.5px * var(--uc-scale,1)),5px) clamp(7px,calc(9px * var(--uc-scale,1)),12px);font-size:clamp(11px,calc(12px * var(--uc-scale,1)),14px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-lesson{padding:clamp(2px,calc(3px * var(--uc-scale,1)),5px) clamp(2px,calc(3px * var(--uc-scale,1)),5px) clamp(6px,calc(10px * var(--uc-scale,1)),13px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-lesson b{font-size:clamp(8.5px,calc(10px * var(--uc-scale,1)),12px);line-height:1.14}
+  #urppp-clean-root[data-uc-sized="1"] .uc-lesson i{font-size:clamp(7.5px,calc(8.5px * var(--uc-scale,1)),10px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-svc{min-height:clamp(62px,calc(76px * var(--uc-scale,1)),96px)}
+  #urppp-clean-root[data-uc-sized="1"] .uc-modal{max-height:min(86dvh,calc(100dvh - var(--uc-top-h,50px) - 4px))}
 }

@@ -1494,3 +1494,13 @@ html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch.ac:
 #urppp-settings-panel .urppp-backup-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:8px!important}
 #urppp-settings-panel .urppp-backup-actions .urppp-set-btn{width:100%!important;justify-content:center!important}
 #urppp-settings-panel #urppp-backup-status.is-error{color:var(--danger,#ef4444)!important}
+
+/* 清爽模式尺寸滑块组 */
+#urppp-settings-panel .urppp-size-sliders{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+#urppp-settings-panel .urppp-size-row{display:flex;align-items:center;gap:10px;min-height:28px}
+#urppp-settings-panel .urppp-size-row[hidden]{display:none!important}
+#urppp-settings-panel .urppp-size-label{flex:0 0 60px;margin:0;font-size:12.5px;font-weight:600;color:var(--text-secondary);white-space:nowrap}
+#urppp-settings-panel .urppp-size-row input[type="range"]{flex:1 1 auto;min-width:0}
+#urppp-settings-panel .urppp-size-val{flex:0 0 62px;text-align:right;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-secondary);white-space:nowrap}
+#urppp-settings-panel .urppp-size-sliders.is-auto .urppp-size-val{color:var(--text-muted);font-weight:500}
+

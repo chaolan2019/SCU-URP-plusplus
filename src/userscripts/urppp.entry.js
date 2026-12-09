@@ -118,6 +118,7 @@ import { createCleanModeDataLoader } from '../features/clean-mode/data.js';
 import { createCleanModeRenderer } from '../features/clean-mode/render.js';
 import { createCleanModeUI } from '../features/clean-mode/ui.js';
 import { createCleanModeController } from '../features/clean-mode/controller.js';
+import { CLEAN_SIZE_KEY, createCleanSizeController } from '../features/clean-mode/layout-size.js';
 import { ensureCalendarData } from '../features/interactive-calendar/index.js';
 import { createDashboardController } from '../features/dashboard/dashboard.js';
 import { createScoreAnalysisController } from '../features/score-analysis/controller.js';
@@ -1246,6 +1247,18 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
     onApplied: () => {
       // 清爽模式开着时立即重绘，背景变量由样式表直接生效
       try { if (window.__urpppCleanMode && window.__urpppCleanMode.refreshRender) window.__urpppCleanMode.refreshRender(); } catch (_) { /* ignore */ }
+    },
+  });
+
+  const cleanSizeController = createCleanSizeController({
+    doc: document,
+    win: window,
+    read: () => gmGetJson(CLEAN_SIZE_KEY, null),
+    write: (cfg) => gmSetJson(CLEAN_SIZE_KEY, cfg),
+    getRoot: () => document.getElementById('urppp-clean-root'),
+    onSidebarSync: () => {
+      const root = document.getElementById('urppp-clean-root');
+      if (root && typeof root.__syncCleanSidebarZ === 'function') root.__syncCleanSidebarZ();
     },
   });
 
@@ -3265,6 +3278,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     }
 
     try { renderSkinCards(panel); } catch (e) { try { console.warn('[URP++] renderSkinCards', e); } catch (_) {} }
+    try { cleanSizeController.syncPanel(panel); } catch (_) {}
     try {
       const ver = panel.querySelector('.urppp-about-ver, #urppp-about-ver');
       if (ver) {
@@ -3445,6 +3459,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     panel.querySelector('#urppp-set-close').addEventListener('click', closeSettingsPanel);
     try { bindPrivacySettingsUI(panel); } catch (e) { console.warn('[URP++] privacy settings', e); }
     try { backgroundController.bind(panel); } catch (e) { console.warn('[URP++] background settings', e); }
+    try { cleanSizeController.bind(panel); } catch (e) { console.warn('[URP++] clean size settings', e); }
     try { bindScheduleJsonSettingsUI(panel); } catch (e) { console.warn('[URP++] JSON settings', e); }
     try {
       const backupController = createConfigBackupController({
@@ -3464,6 +3479,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
           if (res && res.appliedPrivacy) {
             try { applyPersonalDisplay(document); } catch (_) {}
           }
+          try { cleanSizeController.syncLayout({ measure: true, refine: true }); } catch (_) {}
           try { syncSettingsPanelUI(); } catch (_) {}
         },
       });
@@ -4448,6 +4464,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       weekBitActive,
       calVacation,
       setCalendarPhase,
+      onAfterRender: () => { try { cleanSizeController.syncLayout({ measure: true, refine: true }); } catch (_) { /* ignore */ } },
     },
   });
 
@@ -4545,6 +4562,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       scoreToGpa,
       summarizeCourses,
       syncCleanBackgroundVideo: (phase) => { try { syncBackgroundVideoForCleanMode(document, phase); } catch (_) { /* ignore */ } },
+      syncCleanLayoutSize: (opts) => { try { cleanSizeController.syncLayout(opts); } catch (_) { /* ignore */ } },
+      ensureCleanSizeResizeBound: () => { try { cleanSizeController.ensureResizeBound(); } catch (_) { /* ignore */ } },
       syncNavbarThemeUI,
       syncSidebarUnderNavbar: () => { try { syncSidebarUnderNavbar(); } catch (_) { /* ignore */ } },
       syncSettingsPanelUI,

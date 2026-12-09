@@ -98,7 +98,6 @@ export function createCleanModeRenderer({ state, deps }) {
   function renderScheduleBoard(courses, weekNoOverride) {
     const weekNo = weekNoOverride || deps.getViewWeekNumber();
     const ROW = getScheduleRowHeight();
-    const CELL = Math.max(ROW - 4, 28);
     const list = (courses || []).map((c) => Object.assign({}, c, {
       thisWeek: deps.weekBitActive(c.classWeek, weekNo) || (!c.classWeek && String(c.week || '').indexOf(String(weekNo)) >= 0),
       span: Math.max(1, c.span || 1),
@@ -115,15 +114,15 @@ export function createCleanModeRenderer({ state, deps }) {
     for (let d = 0; d < 7; d++) html += `<div class="h">${deps.DAY_NAMES[d]}</div>`;
     html += '</div><div class="uc-week-body">';
     html += '<div class="uc-sec-col">';
-    for (let section = 1; section <= 12; section++) html += `<div class="s" style="height:${ROW}px">${section}</div>`;
+    for (let section = 1; section <= 12; section++) html += `<div class="s">${section}</div>`;
     html += '</div>';
     for (let d = 0; d < 7; d++) {
-      html += `<div class="uc-day-col" data-day="${d}" style="height:${ROW * 12}px">`;
+      html += `<div class="uc-day-col" data-day="${d}">`;
       for (let section = 1; section <= 12; section++) {
-        html += `<div class="uc-grid-cell" data-sec="${section}" style="top:${(section - 1) * ROW}px;height:${CELL}px"></div>`;
+        html += `<div class="uc-grid-cell" data-sec="${section}" style="--uc-sec:${section - 1}"></div>`;
       }
-      html += `<div class="uc-part-line" style="top:${4 * ROW - 2}px"></div>`;
-      html += `<div class="uc-part-line" style="top:${9 * ROW - 2}px"></div>`;
+      html += '<div class="uc-part-line" style="--uc-part:4"></div>';
+      html += '<div class="uc-part-line" style="--uc-part:9"></div>';
       for (let section = 1; section <= 12; section++) {
         const starters = (byStart[d + '_' + section] || []).slice().sort((a, b) => {
           if (a.thisWeek !== b.thisWeek) return (b.thisWeek ? 1 : 0) - (a.thisWeek ? 1 : 0);
@@ -134,12 +133,10 @@ export function createCleanModeRenderer({ state, deps }) {
         const primary = weekOnes[0] || starters[0];
         const rest = starters.filter((c) => c !== primary);
         const span = primary.span;
-        const top = (section - 1) * ROW + 1;
-        const height = span * ROW - 6;
         const z = primary.thisWeek ? 8 : 2;
         const style = primary.thisWeek
-          ? `--uc-course-color:${primary.color};top:${top}px;height:${height}px;z-index:${z};background:${primary.color}26;border-color:${primary.color}80`
-          : `--uc-course-color:${primary.color};top:${top}px;height:${height}px;z-index:${z};background:color-mix(in srgb,${primary.color} 8%,var(--input-bg));border-color:var(--border);opacity:.48`;
+          ? `--uc-course-color:${primary.color};--uc-sec:${section - 1};--uc-span:${span};z-index:${z};background:${primary.color}26;border-color:${primary.color}80`
+          : `--uc-course-color:${primary.color};--uc-sec:${section - 1};--uc-span:${span};z-index:${z};background:color-mix(in srgb,${primary.color} 8%,var(--input-bg));border-color:var(--border);opacity:.48`;
         const badge = rest.length ? `<span class="uc-badge">+${rest.length}</span>` : '';
         const payload = deps.escapeHtml(JSON.stringify({
           name: primary.name, teacher: primary.teacher, place: primary.place, week: primary.week,
@@ -492,6 +489,9 @@ export function createCleanModeRenderer({ state, deps }) {
     }
     deps.bindUI(body);
     deps.applyPersonalDisplay(body);
+    if (typeof deps.onAfterRender === 'function') {
+      try { deps.onAfterRender(); } catch (_) { /* ignore */ }
+    }
     // 只有最终数据已经写入清爽 DOM 后才报告 render ready，避免 loading 占位首帧抢先解除遮罩。
     reportBootProgress();
   }

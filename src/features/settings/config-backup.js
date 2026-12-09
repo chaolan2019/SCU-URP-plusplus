@@ -21,6 +21,7 @@ export const CORE_CONFIG_KEYS = Object.freeze([
   SKIN_ORDER_KEY,
   'urppp_clean_default_v1',
   'urppp_clean_analysis_v1',
+  'urppp_clean_size_v1',
   'urppp_auto_update_check_v1',
   'urppp_global_preload_v1',
   'urppp_score_alert_enabled_v1',

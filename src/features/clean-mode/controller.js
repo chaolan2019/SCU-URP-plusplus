@@ -118,7 +118,7 @@ export function createCleanModeController({ state, deps }) {
         const rootRect = el.getBoundingClientRect();
         const topEl = el.querySelector('.uc-top');
         const topRect = topEl ? topEl.getBoundingClientRect() : null;
-        const topOffset = Math.max(44, Math.round(topRect ? topRect.bottom - rootRect.top : 60));
+        const topOffset = Math.max(40, Math.round(topRect ? topRect.bottom - rootRect.top : 60));
         const availableHeight = Math.max(0, Math.round(rootRect.height - topOffset));
         // 站点内联 z-index/top/height 均为 !important，需 JS 内联 important 后设覆盖
         sidebar.style.setProperty('top', topOffset + 'px', 'important');
@@ -203,6 +203,9 @@ export function createCleanModeController({ state, deps }) {
       if (media) {
         const onLayoutChange = () => {
           if (!state.open) return;
+          if (typeof deps.syncCleanLayoutSize === 'function') {
+            try { deps.syncCleanLayoutSize({ measure: true, refine: true }); } catch (_) { /* ignore */ }
+          }
           syncCleanSidebarZ();
           deps.render();
         };
@@ -259,6 +262,8 @@ export function createCleanModeController({ state, deps }) {
       void el.offsetWidth; // 重触发根层进入动画
       el.classList.add('open');
     }
+    try { if (typeof deps.ensureCleanSizeResizeBound === 'function') deps.ensureCleanSizeResizeBound(); } catch (_) { /* ignore */ }
+    try { if (typeof deps.syncCleanLayoutSize === 'function') deps.syncCleanLayoutSize({ measure: false, refine: false }); } catch (_) { /* ignore */ }
     try { if (typeof deps.syncCleanBackgroundVideo === 'function') deps.syncCleanBackgroundVideo('open'); } catch (_) { /* ignore */ }
     // 清爽模式接管前停止站点抽屉可能仍在运行的帧循环，下一次开合仍走同一个 animateDrawer。
     try { deps.stopDrawerAnimation(document.getElementById('sidebar')); } catch (_) { /* ignore */ }
