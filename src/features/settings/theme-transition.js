@@ -184,6 +184,22 @@ function getDisplacementMapHref(doc) {
   return cachedDisplacementHref;
 }
 
+/** 空闲预热：提前烘焙 512x512 水波法线贴图，消除首次点击应用主题的预热延迟 */
+export function warmThemeTransition(
+  doc = typeof document !== 'undefined' ? document : null,
+  win = typeof window !== 'undefined' ? window : null
+) {
+  if (cachedDisplacementHref || !doc || prefersReducedMotion(win) || !supportsViewTransition(doc)) return false;
+  const run = () => { try { getDisplacementMapHref(doc); } catch (_) { /* ignore */ } };
+  if (win && typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(run, { timeout: 600 });
+  } else {
+    const timer = setTimeout(run, 120);
+    if (timer && typeof timer.unref === 'function') timer.unref();
+  }
+  return true;
+}
+
 export function prefersReducedMotion(win = typeof window !== 'undefined' ? window : null) {
   try {
     return !!(win && typeof win.matchMedia === 'function' && win.matchMedia('(prefers-reduced-motion: reduce)').matches);

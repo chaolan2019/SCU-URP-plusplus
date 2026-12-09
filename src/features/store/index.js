@@ -16,6 +16,7 @@ import {
   sortSkinsByOrder,
 } from '../settings/skin-order.js';
 import { runThemeRefreshTransition } from '../settings/theme-transition.js';
+import { swapButtonText } from '../ui-motion/index.js';
 
 export function createStoreFeature({
   normalizeEntry,
@@ -42,6 +43,7 @@ export function createStoreFeature({
   applySkinAttr,
   setSkin,
   isSkinTransitionEnabled = () => true,
+  showToast = null,
   syncSettingsPanelUI,
   pluginManager,
 }) {
@@ -301,7 +303,7 @@ export function createStoreFeature({
             if (ap) {
               ap.classList.toggle('is-current', isCur);
               ap.disabled = isCur;
-              ap.textContent = isCur ? '使用中' : '使用';
+              swapButtonText(ap, isCur ? '使用中' : '使用');
             }
           });
           return true;
@@ -580,8 +582,14 @@ export function createStoreFeature({
     };
   }
 
-  // 底部浮动提示（替代原生 alert，随主题）、底部确认条（替代原生 confirm）
+  // 底部浮动提示（统一走全站堆叠 Toast 栈）、底部确认条（Apple HIG 柔和危险态 + Esc / Cmd+. 快捷关闭）
   function toast(msg, type) {
+    if (typeof showToast === 'function') {
+      try {
+        showToast(msg, type === 'error');
+        return;
+      } catch (_) { /* fall back */ }
+    }
     try {
       let c = document.getElementById('urppp-toast');
       if (!c) { c = document.createElement('div'); c.id = 'urppp-toast'; c.className = 'urppp-toast'; (document.body || document.documentElement).appendChild(c); }
@@ -593,7 +601,7 @@ export function createStoreFeature({
       c.style.opacity = '0'; c.style.transform = 'translate3d(0, 24px, 0) scale(.92)';
       requestAnimationFrame(() => { c.style.opacity = '1'; c.style.transform = 'translate3d(0, 0, 0) scale(1)'; });
       clearTimeout(c._t);
-      c._t = setTimeout(() => { c.style.transition = 'opacity .2s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1)), transform .2s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1))'; c.style.pointerEvents = 'none'; c.style.opacity = '0'; c.style.transform = 'translate3d(0, 18px, 0) scale(.94)'; setTimeout(() => { c.style.display = 'none'; }, 220); }, 3200);
+      c._t = setTimeout(() => { c.style.transition = 'opacity .15s cubic-bezier(0.16, 1, 0.3, 1), transform .16s cubic-bezier(0.16, 1, 0.3, 1)'; c.style.pointerEvents = 'none'; c.style.opacity = '0'; c.style.transform = 'translate3d(0, 14px, 0) scale(.95)'; setTimeout(() => { c.style.display = 'none'; }, 180); }, 3200);
     } catch (_) { try { window.alert(msg); } catch (__) {} }
   }
   function confirmBottom(msg, opts) {
@@ -610,6 +618,8 @@ export function createStoreFeature({
         let c = document.getElementById('urppp-confirm');
         if (!c) {
           c = document.createElement('div'); c.id = 'urppp-confirm'; c.className = 'urppp-confirm';
+          c.setAttribute('role', 'alertdialog');
+          c.setAttribute('aria-modal', 'true');
           c.innerHTML = '<div class="urppp-confirm-card"><div class="urppp-confirm-txt"></div><div class="urppp-confirm-ops"><button type="button" class="urppp-set-btn ghost" data-cac>取消</button><button type="button" class="urppp-set-btn" data-ok>继续</button></div></div>';
           const h = document.body || document.documentElement;
           h.appendChild(c);
@@ -619,21 +629,30 @@ export function createStoreFeature({
         const cacBtn = c.querySelector('[data-cac]');
         okBtn.textContent = (opts && opts.okText) || '继续';
         cacBtn.textContent = (opts && opts.cancelText) || '取消';
+        c.classList.toggle('is-destructive', !!(opts && opts.destructive));
         c.style.display = ''; // 复用实例时重新显示
         c.querySelector('.urppp-confirm-txt').textContent = msg;
         c.style.pointerEvents = 'auto';
-        c.style.transition = 'opacity .24s ease, transform .38s var(--urppp-spring-snappy, cubic-bezier(0.34, 1.42, 0.64, 1))';
-        c.style.opacity = '0'; c.style.transform = 'translate3d(0, 24px, 0) scale(.92)';
+        c.style.transition = 'opacity .22s ease, transform .34s var(--urppp-spring-snappy, cubic-bezier(0.22, 1.18, 0.36, 1))';
+        c.style.opacity = '0'; c.style.transform = 'translate3d(0, 20px, 0) scale(.94)';
         requestAnimationFrame(() => { c.style.opacity = '1'; c.style.transform = 'translate3d(0, 0, 0) scale(1)'; });
+        const onKey = (ev) => {
+          if (ev.key === 'Escape' || (ev.metaKey && ev.key === '.')) {
+            ev.preventDefault();
+            done(false);
+          }
+        };
         const done = (ok) => {
           okBtn.onclick = cacBtn.onclick = null;
-          c.style.transition = 'opacity .2s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1)), transform .2s var(--urppp-ease-exit, cubic-bezier(0.32, 0.72, 0, 1))';
+          document.removeEventListener('keydown', onKey, true);
+          c.style.transition = 'opacity 145ms cubic-bezier(0.16, 1, 0.3, 1), transform 155ms cubic-bezier(0.16, 1, 0.3, 1)';
           c.style.pointerEvents = 'none';
           c.style.opacity = '0';
-          c.style.transform = 'translate3d(0, 18px, 0) scale(.94)';
-          c._hideNone = setTimeout(() => { c.style.display = 'none'; }, 220);
+          c.style.transform = 'translate3d(0, 14px, 0) scale(.95)';
+          c._hideNone = setTimeout(() => { c.style.display = 'none'; }, 170);
           resolve(ok);
         };
+        document.addEventListener('keydown', onKey, true);
         okBtn.onclick = () => done(true);
         cacBtn.onclick = () => done(false);
       } catch (_) { try { resolve(window.confirm(msg)); } catch (__) { resolve(false); } }
@@ -655,7 +674,7 @@ export function createStoreFeature({
     if (!id || !pluginManager || !pluginManager.api || !pluginManager.api.install) return false;
     const g = cat ? await guardEntrySignature(cat) : 'trust';
     if (g === 'fail') {
-      const go = await confirmBottom('签名校验失败：该插件可能被篡改。是否仍要装载？');
+      const go = await confirmBottom('签名校验失败：该插件可能被篡改。是否仍要装载？', { destructive: true, okText: '仍要装载' });
       if (!go) return false;
     }
     if (g === 'unknown' && cat && cat._srcPub) {

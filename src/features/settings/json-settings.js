@@ -1,5 +1,6 @@
 // JSON export settings UI with storage and validation injected by the entry adapter.
 import { markBound } from '../../core/bind.js';
+import { shakeInvalidField } from '../ui-motion/index.js';
 
 export function createJsonSettingsController(options) {
   const {
@@ -65,7 +66,9 @@ export function createJsonSettingsController(options) {
         sync(panel, true);
         setStatus(panel, '自定义 JSON 映射已保存');
       } catch (error) {
-        setStatus(panel, error && error.message || String(error), true);
+        const msg = error && error.message || String(error);
+        setStatus(panel, msg, true);
+        shakeInvalidField(textarea, msg);
       }
     });
     if (reset) reset.addEventListener('click', () => {

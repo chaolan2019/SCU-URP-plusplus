@@ -1,0 +1,362 @@
+/* ===== 全站微交互与物理动效（全皮肤自适应 + 静止零开销） ===== */
+
+/* 1. 滑行指示器与边缘精准双色裁切 */
+.urppp-travel-host {
+  position: relative !important;
+}
+.urppp-travel-host > .urppp-travel-pill {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  opacity: 0;
+  will-change: transform, width;
+  transition: transform 320ms var(--urppp-spring-fluid, cubic-bezier(0.22, 1.16, 0.36, 1)),
+              width 320ms var(--urppp-spring-fluid, cubic-bezier(0.22, 1.16, 0.36, 1)),
+              opacity 140ms ease !important;
+}
+.urppp-travel-host > .urppp-travel-pill.is-instant {
+  transition: none !important;
+}
+.urppp-travel-host > button {
+  position: relative;
+  z-index: 1;
+}
+
+/* 设置页 Tab 与成绩分析 Tab：底边滑行光条 + 柔和胶囊 */
+#urppp-settings-panel .urppp-set-tabs.urppp-travel-host > .urppp-travel-pill {
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--primary, #0071E3) 10%, transparent) !important;
+  box-shadow: inset 0 -2px 0 var(--primary, #0071E3) !important;
+}
+#urppp-settings-panel .urppp-set-tabs.urppp-travel-host .urppp-set-tab.ac::after {
+  opacity: 0 !important;
+}
+
+#urppp-clean-root .uc-hd-tabs.urppp-travel-host > .urppp-travel-pill {
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--primary, #0071E3) 10%, transparent) !important;
+  box-shadow: inset 0 -2px 0 var(--primary, #0071E3) !important;
+}
+#urppp-clean-root .uc-hd-tabs.urppp-travel-host .uc-sa-tab.ac::after {
+  opacity: 0 !important;
+}
+
+/* 移动端底栏滑行胶囊（液态玻璃自动升格为晶透微透镜） */
+#urppp-clean-root .uc-tabbar.urppp-travel-host > .urppp-travel-pill {
+  border-radius: 14px !important;
+  background: color-mix(in srgb, var(--primary, #0071E3) 11%, transparent) !important;
+}
+#urppp-clean-root .uc-tabbar.urppp-travel-host button.ac {
+  background: transparent !important;
+}
+#urppp-clean-root .uc-tabbar.urppp-travel-host[data-urppp-moving="1"] > .urppp-travel-pill {
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--primary, #0071E3) 16%, transparent) !important;
+}
+
+/* 边缘精准双色裁切覆盖层（仅滑行期间显现，停稳后隐藏由原生按钮单层锐利渲染） */
+.urppp-travel-overlay {
+  position: absolute !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+  opacity: 0 !important;
+  transition: clip-path 320ms var(--urppp-spring-fluid, cubic-bezier(0.22, 1.16, 0.36, 1)) !important;
+}
+.urppp-travel-host[data-urppp-moving="1"] > .urppp-travel-overlay {
+  opacity: 1 !important;
+}
+.urppp-travel-overlay.is-instant {
+  transition: none !important;
+}
+.urppp-travel-overlay-item {
+  position: absolute !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--primary, #0071E3) !important;
+  font-weight: 700 !important;
+  font-size: inherit !important;
+  white-space: nowrap !important;
+}
+#urppp-settings-panel .urppp-set-tabs.urppp-travel-host[data-urppp-moving="1"] .urppp-set-tab,
+#urppp-clean-root .uc-hd-tabs.urppp-travel-host[data-urppp-moving="1"] .uc-sa-tab {
+  color: var(--text-secondary) !important;
+  transition: none !important;
+}
+
+/* 滑行指示器全 7 皮肤适配 */
+html[data-urppp-skin="editorial"] .urppp-travel-host > .urppp-travel-pill {
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: inset 0 -1.5px 0 var(--text) !important;
+}
+html[data-urppp-skin="flat"] .urppp-travel-host > .urppp-travel-pill {
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 2px solid var(--text) !important;
+  box-shadow: none !important;
+}
+html[data-urppp-skin="brutal"] .urppp-travel-host > .urppp-travel-pill {
+  border-radius: 0 !important;
+  background: var(--brutal-accent, #ff006e) !important;
+  box-shadow: 2px 2px 0 #000 !important;
+}
+html[data-urppp-skin="brutal"] .urppp-travel-overlay-item {
+  color: #000 !important;
+}
+html[data-urppp-skin="neu"] .urppp-travel-host > .urppp-travel-pill {
+  border-radius: 12px !important;
+  background: var(--neu-base, var(--surface)) !important;
+  box-shadow: var(--neu-raised-xs, 3px 3px 6px rgba(0,0,0,.14), -3px -3px 6px rgba(255,255,255,.7)) !important;
+}
+html[data-urppp-skin="organic"] .urppp-travel-host > .urppp-travel-pill {
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--primary) 12%, transparent) !important;
+  box-shadow: none !important;
+}
+html[data-urppp-skin="liquid-glass"] .urppp-travel-host > .urppp-travel-pill {
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(255,255,255,.52), rgba(255,255,255,.22)) !important;
+  border: 1px solid rgba(255,255,255,.68) !important;
+  box-shadow: 0 3px 12px rgba(0,0,0,.10), inset 0 1px 1px rgba(255,255,255,.92) !important;
+  -webkit-backdrop-filter: blur(4px) saturate(1.5) !important;
+  backdrop-filter: blur(4px) saturate(1.5) !important;
+}
+html.urppp-theme-dark[data-urppp-skin="liquid-glass"] .urppp-travel-host > .urppp-travel-pill {
+  background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.08)) !important;
+  border-color: rgba(255,255,255,.28) !important;
+  box-shadow: 0 4px 14px rgba(0,0,0,.36), inset 0 1px 1px rgba(255,255,255,.32) !important;
+}
+
+/* 2. 开关横向拖拽实时跟随 + 滑块速度拉伸形变 */
+#urppp-settings-panel .urppp-set-switch[data-urppp-sw-dragging="1"]::after {
+  transition: none !important;
+  transform: translate3d(calc(var(--urppp-sw-drag, 0) * 16px), -50%, 0) scale(1.16) !important;
+}
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel .urppp-set-switch[data-urppp-sw-dragging="1"]::after {
+  transform: translate3d(calc(var(--urppp-sw-drag, 0) * 18px), -50%, 0) scale(1.26, 1.24) !important;
+  background: linear-gradient(180deg, rgba(255,255,255,.46), rgba(255,255,255,.16)) !important;
+  -webkit-backdrop-filter: blur(2px) saturate(1.6) !important;
+  backdrop-filter: blur(2px) saturate(1.6) !important;
+}
+
+#urppp-settings-panel input[type="range"][data-urppp-slider-active="1"]::-webkit-slider-thumb {
+  transform: scale(var(--urppp-thumb-sx, 1.12), var(--urppp-thumb-sy, 1.06)) !important;
+}
+#urppp-settings-panel input[type="range"][data-urppp-slider-active="1"]::-moz-range-thumb {
+  transform: scale(var(--urppp-thumb-sx, 1.12), var(--urppp-thumb-sy, 1.06)) !important;
+}
+/* 液态玻璃滑块：按住拖动时膨胀为透亮宽胶囊透镜，实时折射轨道 */
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel input[type="range"]::-webkit-slider-thumb {
+  width: 24px !important;
+  height: 16px !important;
+  margin-top: -5px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255,255,255,.88) !important;
+  background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(240,244,250,.90)) !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,.22), inset 0 1px 1.5px rgba(255,255,255,.96) !important;
+}
+html[data-urppp-skin="liquid-glass"] #urppp-settings-panel input[type="range"][data-urppp-slider-active="1"]::-webkit-slider-thumb {
+  background: linear-gradient(180deg, rgba(255,255,255,.48), rgba(255,255,255,.18)) !important;
+  border-color: rgba(255,255,255,.85) !important;
+  box-shadow: 0 4px 14px rgba(0,0,0,.24), inset 0 1.5px 2px rgba(255,255,255,.95), inset 0 -1px 1.5px rgba(255,255,255,.45) !important;
+  transform: scale(calc(var(--urppp-thumb-sx, 1) * 1.28), calc(var(--urppp-thumb-sy, 1) * 1.24)) !important;
+}
+
+/* 3. 输入框水滴清除按钮 + 校验轻摇 + 提示胶囊 */
+.urppp-clearable-wrap {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+.urppp-clearable-wrap > input {
+  width: 100% !important;
+  padding-right: 28px !important;
+}
+.urppp-clear-drop {
+  position: absolute !important;
+  right: 6px !important;
+  top: 50% !important;
+  width: 18px !important;
+  height: 18px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--text, #1d1d1f) 14%, transparent) !important;
+  color: var(--text-secondary, #6e6e73) !important;
+  font-size: 13px !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  opacity: 0 !important;
+  transform: translate3d(4px, -50%, 0) scale(.62) !important;
+  pointer-events: none !important;
+  transition: opacity .16s ease, transform .22s var(--urppp-spring-snappy, cubic-bezier(0.34, 1.42, 0.64, 1)), background .15s ease !important;
+}
+.urppp-clearable-wrap.has-value > .urppp-clear-drop {
+  opacity: 1 !important;
+  transform: translate3d(0, -50%, 0) scale(1) !important;
+  pointer-events: auto !important;
+}
+.urppp-clear-drop:hover {
+  background: color-mix(in srgb, var(--text, #1d1d1f) 24%, transparent) !important;
+  color: var(--text, #1d1d1f) !important;
+}
+.urppp-clear-drop[hidden] {
+  display: none !important;
+}
+
+@keyframes urpppFieldShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  22% { transform: translate3d(-2.5px, 0, 0); }
+  48% { transform: translate3d(2.5px, 0, 0); }
+  74% { transform: translate3d(-1.5px, 0, 0); }
+}
+.urppp-field-shake {
+  animation: urpppFieldShake 200ms ease-in-out !important;
+}
+.urppp-field-err-pill {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--danger, #dc2626);
+  background: color-mix(in srgb, var(--danger, #dc2626) 11%, var(--surface, #fff));
+  border: 1px solid color-mix(in srgb, var(--danger, #dc2626) 28%, transparent);
+  opacity: 0;
+  transform: translate3d(0, -4px, 0) scale(.94);
+  filter: blur(2px);
+  transition: opacity .18s ease, transform .24s var(--urppp-spring-snappy, cubic-bezier(0.34, 1.42, 0.64, 1)), filter .18s ease;
+}
+.urppp-field-err-pill.show {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+}
+.urppp-field-err-pill.leaving {
+  opacity: 0;
+  transform: translate3d(0, -6px, 0) scale(.96);
+  filter: blur(2px);
+}
+
+/* 4. 按钮文本平滑柔焦替换 */
+.urppp-btn-swap-out {
+  opacity: .32 !important;
+  filter: blur(1.5px) !important;
+  transition: opacity 85ms ease-out, filter 85ms ease-out !important;
+}
+.urppp-btn-swap-in {
+  opacity: 1 !important;
+  filter: blur(0) !important;
+  transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* 5. 全站堆叠 Toast 栈（卡片堆叠 + 点击展开 + 跟手滑走） */
+#urppp-toast.urppp-toast-stack {
+  position: fixed !important;
+  left: 18px !important;
+  right: auto !important;
+  bottom: 24px !important;
+  z-index: 99999 !important;
+  width: min(440px, calc(100vw - 24px)) !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  overflow: visible !important;
+}
+#urppp-toast.urppp-toast-stack .urppp-toast-item {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 11px 14px !important;
+  border-radius: var(--radius, 12px) !important;
+  background: var(--surface, #fff) !important;
+  color: var(--text, #16181d) !important;
+  border: 1px solid var(--border, rgba(0,0,0,.08)) !important;
+  box-shadow: var(--shadow, 0 10px 28px rgba(15,23,42,.16)) !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  pointer-events: auto !important;
+  user-select: none !important;
+  touch-action: pan-y !important;
+  transform-origin: center bottom !important;
+  cursor: grab !important;
+}
+#urppp-toast.urppp-toast-stack .urppp-toast-item:active {
+  cursor: grabbing !important;
+}
+#urppp-toast.urppp-toast-stack .urppp-toast-item.is-error {
+  border-color: color-mix(in srgb, var(--danger, #dc2626) 40%, var(--border)) !important;
+  color: var(--danger, #dc2626) !important;
+}
+#urppp-toast.urppp-toast-stack .urppp-toast-msg {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  word-break: break-word !important;
+}
+#urppp-toast.urppp-toast-stack .urppp-toast-close {
+  flex: 0 0 auto !important;
+  width: 22px !important;
+  height: 22px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--text-muted, #8e8e93) !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+}
+#urppp-toast.urppp-toast-stack .urppp-toast-close:hover {
+  background: var(--input-bg, rgba(0,0,0,.06)) !important;
+  color: var(--text) !important;
+}
+html.urppp-mobile #urppp-toast.urppp-toast-stack {
+  left: 10px !important;
+  right: 10px !important;
+  width: auto !important;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* 6. Apple HIG 确认弹窗柔和危险态 */
+#urppp-confirm.is-destructive .urppp-confirm-ops button[data-ok] {
+  background: color-mix(in srgb, var(--danger, #ef4444) 12%, var(--surface, #fff)) !important;
+  border-color: color-mix(in srgb, var(--danger, #ef4444) 36%, transparent) !important;
+  color: var(--danger, #dc2626) !important;
+  font-weight: 700 !important;
+}
+#urppp-confirm.is-destructive .urppp-confirm-ops button[data-ok]:hover {
+  background: color-mix(in srgb, var(--danger, #ef4444) 20%, var(--surface, #fff)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urppp-travel-host > .urppp-travel-pill,
+  .urppp-travel-overlay,
+  .urppp-clear-drop,
+  .urppp-field-err-pill,
+  #urppp-toast.urppp-toast-stack .urppp-toast-item {
+    transition: none !important;
+    animation: none !important;
+  }
+}

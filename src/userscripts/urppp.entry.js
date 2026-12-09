@@ -110,6 +110,13 @@ import dashboardStyles from '../styles/dashboard.css';
 import scoreAnalysisStyles from '../styles/score-analysis.css';
 import mobileStyles from '../styles/mobile.css';
 import menuRecommendStyles from '../styles/menu-recommend.css';
+import uiMotionStyles from '../styles/ui-motion.css';
+import {
+  enhanceClearableInputs,
+  enhanceSwitchesAndSliders,
+  syncClearableInputs,
+} from '../features/ui-motion/index.js';
+import { createToastStack } from '../features/ui-motion/toast-stack.js';
 import { startLayerGuard } from '../features/layer-guard/index.js';
 import { startDrawerOffsetSync } from '../features/drawer-offset-sync/index.js';
 import { installConfirmDialog } from '../features/confirm-dialog/index.js';
@@ -3292,6 +3299,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
     try { renderSkinCards(panel); } catch (e) { try { console.warn('[URP++] renderSkinCards', e); } catch (_) {} }
     try { cleanSizeController.syncPanel(panel); } catch (_) {}
+    try { syncClearableInputs(panel); } catch (_) {}
     try {
       const ver = panel.querySelector('.urppp-about-ver, #urppp-about-ver');
       if (ver) {
@@ -3511,6 +3519,14 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       });
     }
     themeSettingsController.bind(panel);
+    try { enhanceSwitchesAndSliders(panel); } catch (_) {}
+    try {
+      enhanceClearableInputs(panel, [
+        '#urppp-bg-url',
+        '#urppp-set-custom-name',
+        '#urppp-set-custom-avatar-url',
+      ]);
+    } catch (_) {}
 
     // P0：辅助插件装载区（在系统设置→辅助插件位置渲染装载/商店入口）
     try { pluginManager.renderAssistUi(panel.querySelector('#urppp-set-assist-slot')); } catch (e) { console.warn('[URP++] plugin manager', e); }
@@ -3554,6 +3570,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     applySkinAttr,
     setSkin,
     isSkinTransitionEnabled,
+    showToast: showFeatureToast,
     syncSettingsPanelUI,
     pluginManager,
   });
@@ -3767,7 +3784,11 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   function ensureScheduleExportStyles() { ensureStyleOnce('urppp-schedule-export-style', scheduleExportStyles); }
 
-  function ensureSettingsStyles() { ensureStyleOnce('urppp-settings-style', settingsStyles); }
+  function ensureSettingsStyles() {
+    ensureStyleOnce('urppp-settings-style', settingsStyles);
+    ensureStyleOnce('urppp-ui-motion-style', uiMotionStyles);
+  }
+  function ensureUiMotionStyles() { ensureStyleOnce('urppp-ui-motion-style', uiMotionStyles); }
 
   // ---- 条件性样式分组：命中即注 + 空闲预载（最终与全量注入等价，仅首屏解析错峰）----
   function ensureDashboardStyles() { ensureStyleOnce('urppp-dashboard-style', dashboardStyles); }
@@ -4091,15 +4112,10 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     downloadBlob(blob, safeScheduleFilename(data.semester.label) + (week ? ('-第' + week + '周') : '') + '.png');
   }
 
+  const toastStack = createToastStack({ doc: document, win: window });
   function showFeatureToast(message, error) {
-    document.getElementById('urppp-feature-toast')?.remove();
-    const toast = document.createElement('div');
-    toast.id = 'urppp-feature-toast';
-    toast.textContent = String(message || '');
-    toast.className = error ? 'error' : '';
-    document.documentElement.appendChild(toast);
-    requestAnimationFrame(() => toast.classList.add('open'));
-    setTimeout(() => { toast.classList.remove('open'); setTimeout(() => toast.remove(), 220); }, error ? 4200 : 2400);
+    ensureUiMotionStyles();
+    toastStack.push(message, error ? 'error' : 'info');
   }
 
   const scheduleExportUi = createScheduleExportUi({
@@ -4440,7 +4456,10 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   const state = createCleanModeState();
 
-  function ensureStyle() { ensureStyleOnce('urppp-clean-style', cleanModeStyles); }
+  function ensureStyle() {
+    ensureStyleOnce('urppp-clean-style', cleanModeStyles);
+    ensureUiMotionStyles();
+  }
 
   const cleanAnalysisData = createScoreAnalysisData({
     deps: { scoreToNumber, scoreToGpa },

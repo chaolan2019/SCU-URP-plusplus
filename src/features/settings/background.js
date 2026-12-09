@@ -9,6 +9,7 @@
 
 import { hexToRgb } from '../../core/color.js';
 import { openBackgroundCrop } from './background-crop.js';
+import { shakeInvalidField } from '../ui-motion/index.js';
 import { BACKGROUND_PRESETS, getBackgroundPreset } from './background-presets.js';
 import {
   destroyAnimatedPresetCanvas,
@@ -1015,9 +1016,17 @@ export function createBackgroundController({ doc = document, read, write, apply,
 
     const applyUrl = () => {
       const value = String(urlInput ? urlInput.value : '').trim();
-      if (!value) { setStatus('请先填写图片或视频地址'); return; }
+      if (!value) {
+        setStatus('请先填写图片或视频地址');
+        shakeInvalidField(urlInput, '请先填写图片或视频地址');
+        return;
+      }
       const normalized = normalizeBackgroundUrl(value);
-      if (!normalized) { setStatus('地址不可用，只支持 http(s) 图片或视频直链'); return; }
+      if (!normalized) {
+        setStatus('地址不可用，只支持 http(s) 图片或视频直链');
+        shakeInvalidField(urlInput, '只支持 http(s) 图片或视频直链');
+        return;
+      }
       const kind = isVideoUrl(normalized) ? 'video-url' : 'url';
       commit(
         Object.assign({}, getBackground(), { kind, value: normalized }),

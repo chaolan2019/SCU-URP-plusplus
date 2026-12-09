@@ -6,6 +6,7 @@ import {
   scoreItemKey,
   simulateGpa,
 } from '../score-analysis/sandbox.js';
+import { attachTravelingTabs } from '../ui-motion/index.js';
 
 export function createCleanModeUI({ state, deps }) {
 
@@ -16,20 +17,39 @@ export function createCleanModeUI({ state, deps }) {
       if (!markCleanUiBound(node, 'score')) return;
       node.addEventListener('click', () => openScoreModal(node.getAttribute('data-score')));
     });
-    // 成绩分析子页切换（选项卡模式）
+    // 成绩分析子页切换（选项卡模式：原地切换不重建整页，配合滑行指示器与边缘双色裁切）
+    scope.querySelectorAll('.uc-hd-tabs').forEach((tabsHost) => {
+      attachTravelingTabs(tabsHost, {
+        itemSelector: '.uc-sa-tab',
+        activeClass: 'ac',
+        variant: 'underline',
+        clipLabels: true,
+      });
+    });
     scope.querySelectorAll('[data-sa-tab]').forEach((node) => {
       if (!markCleanUiBound(node, 'saTab')) return;
       node.addEventListener('click', () => {
-        state.scoreAnalysisTab = node.getAttribute('data-sa-tab') === 'analysis' ? 'analysis' : 'overview';
-        deps.render();
-        const activePane = typeof document !== 'undefined' && document.querySelector
-          ? document.querySelector('#urppp-clean-root .uc-sa-pane:not([hidden])')
-          : null;
-        if (activePane) {
+        const nextTab = node.getAttribute('data-sa-tab') === 'analysis' ? 'analysis' : 'overview';
+        if (state.scoreAnalysisTab === nextTab) return;
+        state.scoreAnalysisTab = nextTab;
+        const card = node.closest ? node.closest('.uc-card') : null;
+        const tabsHost = node.closest ? node.closest('.uc-hd-tabs') : null;
+        const panes = card ? Array.from(card.querySelectorAll('.uc-sa-pane')) : [];
+        if (card && tabsHost && panes.length >= 2) {
+          const isAnalysis = nextTab === 'analysis';
+          tabsHost.querySelectorAll('.uc-sa-tab').forEach((btn) => {
+            btn.classList.toggle('ac', (btn.getAttribute('data-sa-tab') === 'analysis') === isAnalysis);
+          });
+          if (tabsHost.__urpppTravelTabs) tabsHost.__urpppTravelTabs.sync(false);
+          panes[0].hidden = isAnalysis;
+          panes[1].hidden = !isAnalysis;
+          const activePane = isAnalysis ? panes[1] : panes[0];
           activePane.classList.remove('uc-pane-anim');
           void activePane.offsetWidth;
           activePane.classList.add('uc-pane-anim');
+          return;
         }
+        deps.render();
       });
     });
     scope.querySelectorAll('[data-href]').forEach((node) => {

@@ -1,4 +1,5 @@
 import { openCalendarModal, mountCalendarButton, bindCalendarOpen, ensureCalendarStyle, removeCalendarButton } from '../interactive-calendar/index.js';
+import { attachTravelingTabs } from '../ui-motion/index.js';
 
 export function createCleanModeController({ state, deps }) {
   function rootEl() { return document.getElementById('urppp-clean-root'); }
@@ -217,6 +218,15 @@ export function createCleanModeController({ state, deps }) {
     } catch (_) { /* ignore */ }
     try { deps.applySkinAttr(); } catch (_) { /* ignore */ }
     syncCleanThemeDots();
+    const tabbarEl = el.querySelector('#uc-tabbar');
+    const tabbarTravel = tabbarEl ? attachTravelingTabs(tabbarEl, {
+      itemSelector: 'button',
+      activeClass: 'ac',
+      variant: 'tabbar',
+      clipLabels: false,
+    }) : null;
+    el.__syncTabbarTravel = (instant = true) => { if (tabbarTravel) tabbarTravel.sync(instant); };
+
     const tabOrder = ['home', 'scores', 'room', 'more'];
     el.querySelectorAll('#uc-tabbar button').forEach((btn) => {
       btn.onclick = () => {
@@ -228,6 +238,7 @@ export function createCleanModeController({ state, deps }) {
           ? (nextIdx > prevIdx ? 'next' : 'prev')
           : 'fade';
         el.querySelectorAll('#uc-tabbar button').forEach((b) => b.classList.toggle('ac', b === btn));
+        if (tabbarTravel) tabbarTravel.sync(false);
         deps.render();
         const shell = el.querySelector('.uc-shell');
         if (shell) shell.scrollTop = 0;
@@ -269,6 +280,7 @@ export function createCleanModeController({ state, deps }) {
     try { deps.stopDrawerAnimation(document.getElementById('sidebar')); } catch (_) { /* ignore */ }
     try { if (el.__syncCleanThemeDots) el.__syncCleanThemeDots(); } catch (_) { /* ignore */ }
     try { if (el.__syncCleanSidebarZ) el.__syncCleanSidebarZ(); } catch (_) { /* ignore */ }
+    try { if (el.__syncTabbarTravel) el.__syncTabbarTravel(true); } catch (_) { /* ignore */ }
     // 桌面清爽模式也注入移动端侧边栏区块（用户卡/快捷区）
     try { deps.injectCleanSidebarSections(document.getElementById('sidebar')); } catch (_) { /* ignore */ }
     deps.loadAll(!!force);

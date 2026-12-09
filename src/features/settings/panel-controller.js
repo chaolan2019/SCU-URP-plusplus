@@ -1,8 +1,18 @@
 // Settings panel shell lifecycle independent of settings content.
+import { attachTravelingTabs } from '../ui-motion/index.js';
+import { warmThemeTransition } from './theme-transition.js';
 
 export function bindSettingsTabs(panel) {
   const order = ['theme', 'skin', 'system', 'about'];
   let activeTab = 'theme';
+  const tabsHost = panel.querySelector('.urppp-set-tabs');
+  const travel = tabsHost ? attachTravelingTabs(tabsHost, {
+    itemSelector: '.urppp-set-tab',
+    activeClass: 'ac',
+    variant: 'underline',
+    clipLabels: true,
+  }) : null;
+
   const switchTab = (tab) => {
     const prevIdx = order.indexOf(activeTab);
     const nextIdx = order.indexOf(tab);
@@ -21,6 +31,10 @@ export function bindSettingsTabs(panel) {
       pane.classList.toggle('urppp-pane-next', active && dirClass === 'urppp-pane-next');
       pane.classList.toggle('urppp-pane-prev', active && dirClass === 'urppp-pane-prev');
     });
+    if (travel) travel.sync(false);
+    if (tab === 'skin') {
+      try { warmThemeTransition(); } catch (_) {}
+    }
     try {
       const body = panel.querySelector('.urppp-set-body');
       if (body) body.scrollTop = 0;
@@ -30,6 +44,7 @@ export function bindSettingsTabs(panel) {
     button.addEventListener('click', () => switchTab(button.dataset.tab));
   });
   panel.__urpppSwitchTab = switchTab;
+  panel.__urpppSyncTabTravel = () => { if (travel) travel.sync(true); };
   return switchTab;
 }
 
@@ -58,6 +73,8 @@ export function createSettingsPanelController(options) {
     if (document.documentElement && document.documentElement.classList) {
       document.documentElement.classList.add('urppp-settings-open');
     }
+    try { if (panel.__urpppSyncTabTravel) panel.__urpppSyncTabTravel(); } catch (_) {}
+    try { warmThemeTransition(document); } catch (_) {}
     try {
       const body = panel.querySelector('.urppp-set-body');
       if (body) body.scrollTop = 0;
