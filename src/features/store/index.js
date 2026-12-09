@@ -15,6 +15,7 @@ import {
   reorderSkinIds,
   sortSkinsByOrder,
 } from '../settings/skin-order.js';
+import { runThemeRefreshTransition } from '../settings/theme-transition.js';
 
 export function createStoreFeature({
   normalizeEntry,
@@ -279,22 +280,31 @@ export function createStoreFeature({
     // 卡样式优先从已下载缓存（GM cardCss）注入，不等 catalog
     ensureStoreCardStyles(items.map((s) => { let cc = ''; try { cc = GM_getValue('urppp_card_css_' + s.id, '') || ''; } catch (_) {} return { id: s.id, cardCss: cc || ((catalog.find((c) => c.id === s.id) || {}).cardCss || '') }; }));
     host.innerHTML = `<div class="urppp-store-theme-grid">${items.map((s) => themeManageCardHtml(s, catalog.find((c) => c.id === s.id))).join('')}</div>`;
-    host.querySelectorAll('[data-theme-use]').forEach((b) => b.addEventListener('click', () => {
-      if (setSkin(b.dataset.themeUse)) {
-        try { syncSettingsPanelUI(); } catch (_) {}
-        // 同步就地更新状态（不重拉 catalog，避免延迟），让「使用中」即时切换
-        host.querySelectorAll('.urppp-skin-card').forEach((card) => {
-          const cid = card.dataset.skin;
-          const ap = card.querySelector('.urppp-skin-apply');
-          const isCur = (getSkin() === cid);
-          card.classList.toggle('is-active', isCur);
-          if (ap) {
-            ap.classList.toggle('is-current', isCur);
-            ap.disabled = isCur;
-            ap.textContent = isCur ? '使用中' : '使用';
-          }
-        });
-      }
+    host.querySelectorAll('[data-theme-use]').forEach((b) => b.addEventListener('click', (e) => {
+      const targetId = b.dataset.themeUse;
+      if (!targetId || getSkin() === targetId) return;
+      runThemeRefreshTransition({
+        skinId: targetId,
+        event: e,
+        element: b,
+        apply: () => {
+          if (!setSkin(targetId)) return false;
+          try { syncSettingsPanelUI(); } catch (_) {}
+          // 同步就地更新状态（不重拉 catalog，避免延迟），让「使用中」即时切换
+          host.querySelectorAll('.urppp-skin-card').forEach((card) => {
+            const cid = card.dataset.skin;
+            const ap = card.querySelector('.urppp-skin-apply');
+            const isCur = (getSkin() === cid);
+            card.classList.toggle('is-active', isCur);
+            if (ap) {
+              ap.classList.toggle('is-current', isCur);
+              ap.disabled = isCur;
+              ap.textContent = isCur ? '使用中' : '使用';
+            }
+          });
+          return true;
+        },
+      });
     }));
     host.querySelectorAll('[data-theme-del]').forEach((b) => b.addEventListener('click', () => {
       const id = b.dataset.themeDel;
@@ -1271,10 +1281,17 @@ export function createStoreFeature({
           return;
         }
         if (skin.id === cur && skin.ready) return;
-        if (setSkin(skin.id)) {
-          syncSettingsPanelUI();
-          try { if (window.__urpppCleanMode && window.__urpppCleanMode.inject) window.__urpppCleanMode.inject(); } catch (_) {}
-        }
+        runThemeRefreshTransition({
+          skinId: skin.id,
+          event: e,
+          element: btn,
+          apply: () => {
+            if (!setSkin(skin.id)) return false;
+            syncSettingsPanelUI();
+            try { if (window.__urpppCleanMode && window.__urpppCleanMode.inject) window.__urpppCleanMode.inject(); } catch (_) {}
+            return true;
+          },
+        });
       });
       card.innerHTML = [
         '<div class="urppp-skin-name"></div>',
