@@ -174,8 +174,17 @@ test('ui-motion.css keeps only built-in skins and forbids store-skin rules or cu
   const css = readFileSync(new URL('../src/styles/ui-motion.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /inset\s+0\s+-2px\s+0/, '圆角滑块不得用 inset 阴影画底边弧线');
   assert.doesNotMatch(css, /\.urppp-travel-overlay/, '不应保留易致文字重影的双层文字克隆样式');
+  assert.match(css, /border-radius:\s*var\(--radius-sm/, '默认底栏滑块圆角应跟随 --radius-sm，直角主题不硬编码圆角');
   assert.match(css, /data-urppp-skin="editorial"/, '主脚本应仅保留内置 editorial 皮肤特化');
   for (const storeSkin of ['flat', 'brutal', 'neu', 'organic', 'liquid-glass']) {
     assert.doesNotMatch(css, new RegExp(`data-urppp-skin="${storeSkin}"`), `商店主题 ${storeSkin} 规则应归属商店仓库而非主脚本`);
   }
+});
+
+test('ensureStyleOnce inserts built-in styles before store theme styles so store themes always win cascade', () => {
+  const entry = readFileSync(new URL('../src/userscripts/urppp.entry.js', import.meta.url), 'utf8');
+  assert.match(entry, /firstStoreTheme\s*=\s*head\.querySelector\('style\[data-urppp-store-theme\]'\)/);
+  assert.match(entry, /head\.insertBefore\(style,\s*firstStoreTheme\)/);
+  const storeSrc = readFileSync(new URL('../src/features/store/index.js', import.meta.url), 'utf8');
+  assert.match(storeSrc, /runCheck\(true\)/, '点击商店「检查更新」应强制绕过本地 catalog 缓存拉取最新清单');
 });

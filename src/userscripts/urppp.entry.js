@@ -3772,12 +3772,16 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
   }
 
   // 样式注入工厂：同构 ensure*Style 的统一实现（id 幂等，已注入则跳过）
+  // 始终插在所有商店主题 <style data-urppp-store-theme> 之前，保证商店/第三方主题 CSS 在层叠顺序上永远高于主插件默认样式
   function ensureStyleOnce(id, css) {
     if (document.getElementById(id)) return;
     const style = document.createElement('style');
     style.id = id;
     style.textContent = css;
-    (document.head || document.documentElement).appendChild(style);
+    const head = document.head || document.documentElement;
+    const firstStoreTheme = head.querySelector('style[data-urppp-store-theme]');
+    if (firstStoreTheme) head.insertBefore(style, firstStoreTheme);
+    else head.appendChild(style);
   }
 
   function ensureFeatureStyles() { ensureStyleOnce('urppp-feature-style', featureStyles); }

@@ -55,16 +55,17 @@ html[data-urppp-skin] #urppp-clean-root .uc-hd-tabs.urppp-travel-host > button.u
   font-weight: 600 !important;
 }
 
-/* 默认皮肤（内置类 Apple 及未自定义指示器的第三方主题回退）：横向选项卡底边 2.5px 细横条；移动端底栏柔和圆角胶囊 */
+/* 默认皮肤（内置类 Apple 及未自定义指示器的第三方主题回退）：
+   圆角自动跟随 --radius-sm（直角主题为 0px，圆角主题为圆角），横向选项卡底边 2.5px 横条，底栏柔和主色底 */
 .urppp-travel-host.urppp-travel-underline > .urppp-travel-pill {
   height: 2.5px !important;
-  border-radius: 2px 2px 0 0 !important;
+  border-radius: min(var(--radius-sm, 2px), 2px) min(var(--radius-sm, 2px), 2px) 0 0 !important;
   background: var(--primary, #0071E3) !important;
   box-shadow: none !important;
   transform: translate3d(var(--urppp-pill-x, 0px), calc(var(--urppp-pill-y, 0px) + var(--urppp-pill-h, 0px) - 2.5px), 0) !important;
 }
 .urppp-travel-host.urppp-travel-tabbar > .urppp-travel-pill {
-  border-radius: 14px !important;
+  border-radius: var(--radius-sm, 14px) !important;
   background: color-mix(in srgb, var(--primary, #0071E3) 11%, transparent) !important;
   box-shadow: none !important;
 }

@@ -746,10 +746,10 @@ export function createStoreFeature({
     if (!auto || !check) return;
     let on = gmGet('urppp_store_auto_update', false);
     const sync = () => { auto.textContent = '自动检测更新：' + (on ? '开' : '关'); };
-    const runCheck = async () => {
+    const runCheck = async (forceCatalog = false) => {
       const updatedNames = [];
       try {
-        const catalog = await fetchCatalogList();
+        const catalog = await fetchCatalogList(forceCatalog);
         for (const item of catalog) {
           if (!item || !item.id || !item.entry || !item.entry.length) continue;
           if (item.type === 'theme') {
@@ -818,7 +818,7 @@ export function createStoreFeature({
     check.addEventListener('click', async () => {
       check.disabled = true; const old = check.textContent; check.textContent = '检查中…';
       try {
-        const r = await runCheck();
+        const r = await runCheck(true);
         if (r && r.count > 0) {
           check.textContent = '已更新 ' + r.count + ' 项：' + r.names.join('、');
           toast('已更新：' + r.names.join('、'));
