@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
+  attachTravelingTabs,
   classifySwipeAxis,
   computeThumbVelocityStretch,
   swapButtonText,
@@ -105,4 +107,74 @@ test('warmThemeTransition safely skips when reduced motion is enabled', () => {
     { matchMedia: () => ({ matches: true }) }
   );
   assert.equal(scheduled, false);
+});
+
+test('attachTravelingTabs writes local offset CSS vars without duplicate text overlay', () => {
+  const vars = new Map();
+  const makeNode = (tag, props = {}) => {
+    const cls = new Set(props.classes || []);
+    const node = {
+      tagName: tag.toUpperCase(),
+      className: '',
+      dataset: {},
+      children: [],
+      parentElement: null,
+      offsetParent: null,
+      offsetLeft: props.left || 0,
+      offsetTop: props.top || 0,
+      offsetWidth: props.width || 0,
+      offsetHeight: props.height || 0,
+      style: {
+        setProperty: (k, v) => vars.set(k, v),
+      },
+      classList: {
+        add: (...names) => names.forEach((n) => cls.add(n)),
+        remove: (...names) => names.forEach((n) => cls.delete(n)),
+        contains: (n) => cls.has(n),
+      },
+      setAttribute: () => {},
+      addEventListener: () => {},
+      insertBefore(child) {
+        child.parentElement = node;
+        node.children.unshift(child);
+        return child;
+      },
+      querySelectorAll: () => node.children.filter((c) => c.tagName === 'BUTTON'),
+      remove: () => {},
+    };
+    return node;
+  };
+  const host = makeNode('div');
+  const b1 = makeNode('button', { classes: ['ac'], left: 12, top: 8, width: 88, height: 34 });
+  const b2 = makeNode('button', { left: 104, top: 8, width: 92, height: 34 });
+  b1.parentElement = host; b1.offsetParent = host;
+  b2.parentElement = host; b2.offsetParent = host;
+  host.children.push(b1, b2);
+
+  const doc = {
+    createElement: (tag) => makeNode(tag),
+  };
+  const api = attachTravelingTabs(host, { itemSelector: 'button', activeClass: 'ac', variant: 'underline', doc, win: {} });
+  assert.ok(api);
+  // 不得创建会引发文字重影的双层 overlay
+  assert.equal(host.children.filter((c) => c.className === 'urppp-travel-overlay').length, 0);
+  assert.equal(vars.get('--urppp-pill-x'), '12.0px');
+  assert.equal(vars.get('--urppp-pill-y'), '8.0px');
+  assert.equal(vars.get('--urppp-pill-w'), '88.0px');
+  assert.equal(vars.get('--urppp-pill-h'), '34.0px');
+
+  b1.classList.remove('ac');
+  b2.classList.add('ac');
+  api.sync(false);
+  assert.equal(vars.get('--urppp-pill-x'), '104.0px');
+  assert.equal(vars.get('--urppp-pill-w'), '92.0px');
+});
+
+test('ui-motion.css adapts traveling indicator across all 7 skins without curved inset underline', () => {
+  const css = readFileSync(new URL('../src/styles/ui-motion.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /inset\s+0\s+-2px\s+0/, '圆角滑块不得用 inset 阴影画底边弧线');
+  assert.doesNotMatch(css, /\.urppp-travel-overlay/, '不应保留易致文字重影的双层文字克隆样式');
+  for (const skin of ['editorial', 'flat', 'brutal', 'neu', 'organic', 'liquid-glass']) {
+    assert.match(css, new RegExp(`data-urppp-skin="${skin}"`));
+  }
 });

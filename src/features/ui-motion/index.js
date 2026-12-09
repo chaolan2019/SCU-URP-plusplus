@@ -2,7 +2,7 @@
  * @file 全站通用微交互与物理动效引擎（零外部依赖、全皮肤自适应、静止零消耗）
  *
  * 包含：
- * 1. attachTravelingTabs：滑行指示器 + 边缘精准双色裁切 + 键盘方向键瞬切
+ * 1. attachTravelingTabs：全皮肤自适应物理滑行指示器 + 键盘方向键瞬切（单层锐利文本零重影）
  * 2. enhanceSwitchesAndSliders：开关横向拖拽切换 + 滑块速度拉伸形变 + 移动端防竖滑误触
  * 3. enhanceClearableInputs：输入框水滴清除按钮
  * 4. shakeInvalidField：校验失败轻摇 + 悬浮胶囊提示
@@ -44,19 +44,18 @@ export function computeThumbVelocityStretch(velocityPxPerMs) {
 }
 
 /**
- * 为选项卡 / 底栏挂载物理滑行指示器与边缘双色裁切层。
+ * 为选项卡 / 底栏挂载全皮肤自适应物理滑行指示器。
+ * 几何位置通过 CSS 自定义属性（--urppp-pill-x/y/w/h）驱动，由各主题 CSS 决定呈细横线、直角块或圆角胶囊。
  * @param {HTMLElement} container
  * @param {object} [options]
  * @param {string} [options.itemSelector='button']
  * @param {string} [options.activeClass='ac']
  * @param {'underline'|'pill'|'tabbar'} [options.variant='pill']
- * @param {boolean} [options.clipLabels=false] 是否启用边缘精准双色文字裁切
  */
 export function attachTravelingTabs(container, {
   itemSelector = 'button',
   activeClass = 'ac',
   variant = 'pill',
-  clipLabels = false,
   doc = typeof document !== 'undefined' ? document : null,
   win = typeof window !== 'undefined' ? window : null,
 } = {}) {
@@ -73,32 +72,33 @@ export function attachTravelingTabs(container, {
   pill.setAttribute('aria-hidden', 'true');
   container.insertBefore(pill, container.firstChild);
 
-  let overlay = null;
-  if (clipLabels) {
-    overlay = doc.createElement('div');
-    overlay.className = 'urppp-travel-overlay';
-    overlay.setAttribute('aria-hidden', 'true');
-    container.appendChild(overlay);
-  }
-
   let settleTimer = 0;
   let lastKey = '';
   let initialized = false;
   let forceInstantNext = false;
 
   const getItems = () => Array.from(container.querySelectorAll(itemSelector))
-    .filter((el) => el.parentElement === container && el !== pill && el !== overlay);
+    .filter((el) => el.parentElement === container && el !== pill);
 
-  const rebuildOverlay = () => {
-    if (!overlay) return;
-    const items = getItems();
-    overlay.innerHTML = '';
-    items.forEach((btn) => {
-      const span = doc.createElement('span');
-      span.className = 'urppp-travel-overlay-item';
-      span.textContent = btn.textContent || '';
-      overlay.appendChild(span);
-    });
+  const measureItem = (active) => {
+    // 优先采用局部坐标系 offset*，免疫父容器入场动画 scale(...) 与边框偏移
+    if (active.offsetParent === container && active.offsetWidth > 0 && active.offsetHeight > 0) {
+      return {
+        left: active.offsetLeft,
+        top: active.offsetTop,
+        width: active.offsetWidth,
+        height: active.offsetHeight,
+      };
+    }
+    const hostRect = container.getBoundingClientRect ? container.getBoundingClientRect() : null;
+    const itemRect = active.getBoundingClientRect ? active.getBoundingClientRect() : null;
+    if (!hostRect || !itemRect || hostRect.width <= 0 || itemRect.width <= 0) return null;
+    return {
+      left: itemRect.left - hostRect.left - (container.clientLeft || 0),
+      top: itemRect.top - hostRect.top - (container.clientTop || 0),
+      width: itemRect.width,
+      height: itemRect.height,
+    };
   };
 
   const sync = (instant = false) => {
@@ -108,14 +108,10 @@ export function attachTravelingTabs(container, {
       pill.style.opacity = '0';
       return;
     }
-    const hostRect = container.getBoundingClientRect();
-    const itemRect = active.getBoundingClientRect();
-    if (!hostRect || hostRect.width <= 0 || itemRect.width <= 0) return;
+    const rect = measureItem(active);
+    if (!rect || rect.width <= 0) return;
 
-    const left = itemRect.left - hostRect.left;
-    const top = itemRect.top - hostRect.top;
-    const width = itemRect.width;
-    const height = itemRect.height;
+    const { left, top, width, height } = rect;
     const key = `${Math.round(left)}:${Math.round(top)}:${Math.round(width)}:${Math.round(height)}`;
 
     const useInstant = instant || !initialized || forceInstantNext || prefersReducedMotion(win);
@@ -123,48 +119,26 @@ export function attachTravelingTabs(container, {
 
     if (useInstant) {
       pill.classList.add('is-instant');
-      if (overlay) overlay.classList.add('is-instant');
     } else if (lastKey && lastKey !== key) {
       pill.classList.remove('is-instant');
-      if (overlay) overlay.classList.remove('is-instant');
       container.dataset.urpppMoving = '1';
       clearTimeout(settleTimer);
       settleTimer = setTimeout(() => {
         delete container.dataset.urpppMoving;
-      }, 360);
+      }, 340);
     }
 
     pill.style.opacity = '1';
-    pill.style.width = `${width.toFixed(1)}px`;
-    pill.style.height = `${height.toFixed(1)}px`;
-    pill.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
-
-    if (overlay) {
-      if (overlay.children.length !== items.length) rebuildOverlay();
-      const rightInset = Math.max(0, hostRect.width - (left + width));
-      const radius = variant === 'underline' ? '0px' : '999px';
-      overlay.style.clipPath = `inset(0px ${rightInset.toFixed(1)}px 0px ${Math.max(0, left).toFixed(1)}px round ${radius})`;
-      Array.from(overlay.children).forEach((clone, idx) => {
-        const src = items[idx];
-        if (!src) return;
-        const r = src.getBoundingClientRect();
-        clone.style.left = `${(r.left - hostRect.left).toFixed(1)}px`;
-        clone.style.top = `${(r.top - hostRect.top).toFixed(1)}px`;
-        clone.style.width = `${r.width.toFixed(1)}px`;
-        clone.style.height = `${r.height.toFixed(1)}px`;
-        try {
-          const cs = getComputedStyle(src);
-          clone.style.fontSize = cs.fontSize;
-          clone.style.lineHeight = cs.lineHeight;
-          clone.style.letterSpacing = cs.letterSpacing;
-        } catch (_) {}
-      });
+    if (typeof pill.style.setProperty === 'function') {
+      pill.style.setProperty('--urppp-pill-x', `${left.toFixed(1)}px`);
+      pill.style.setProperty('--urppp-pill-y', `${top.toFixed(1)}px`);
+      pill.style.setProperty('--urppp-pill-w', `${width.toFixed(1)}px`);
+      pill.style.setProperty('--urppp-pill-h', `${height.toFixed(1)}px`);
     }
 
     if (useInstant) {
       void pill.offsetWidth;
       pill.classList.remove('is-instant');
-      if (overlay) overlay.classList.remove('is-instant');
     }
 
     lastKey = key;
@@ -196,14 +170,27 @@ export function attachTravelingTabs(container, {
     const mo = new MutationObserver(() => sync(false));
     mo.observe(container, { attributes: true, subtree: true, attributeFilter: ['class', 'aria-selected'] });
     container.__urpppTravelMo = mo;
+
+    // 换肤后按钮 padding / gap 可能变化，自动瞬时重校准指示器坐标
+    if (doc.documentElement) {
+      const skinMo = new MutationObserver(() => {
+        if (win && typeof win.requestAnimationFrame === 'function') {
+          win.requestAnimationFrame(() => sync(true));
+        } else {
+          sync(true);
+        }
+      });
+      skinMo.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-urppp-skin'] });
+      container.__urpppTravelSkinMo = skinMo;
+    }
   }
   if (typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(() => sync(true));
     ro.observe(container);
+    getItems().forEach((el) => ro.observe(el));
     container.__urpppTravelRo = ro;
   }
 
-  if (overlay) rebuildOverlay();
   sync(true);
 
   const api = {
@@ -211,9 +198,9 @@ export function attachTravelingTabs(container, {
     destroy() {
       clearTimeout(settleTimer);
       try { container.__urpppTravelMo?.disconnect(); } catch (_) {}
+      try { container.__urpppTravelSkinMo?.disconnect(); } catch (_) {}
       try { container.__urpppTravelRo?.disconnect(); } catch (_) {}
       pill.remove();
-      if (overlay) overlay.remove();
       delete container.__urpppTravelTabs;
     },
   };

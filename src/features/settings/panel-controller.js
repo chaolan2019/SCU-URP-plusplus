@@ -10,7 +10,6 @@ export function bindSettingsTabs(panel) {
     itemSelector: '.urppp-set-tab',
     activeClass: 'ac',
     variant: 'underline',
-    clipLabels: true,
   }) : null;
 
   const switchTab = (tab) => {

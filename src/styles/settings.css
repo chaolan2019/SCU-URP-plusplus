@@ -932,7 +932,6 @@ html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-mode.ac,
 html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-mode.ac:not(:disabled),
 html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-follow.ac:not(.urppp-set-switch),
 html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-follow.ac:not(.urppp-set-switch):not(:disabled),
-html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-tab.ac,
 html[data-urppp-skin="editorial"] #urppp-settings-panel .urppp-set-btn:not(.ghost){
   background:var(--text)!important;border-color:var(--text)!important;color:var(--surface)!important;
 }

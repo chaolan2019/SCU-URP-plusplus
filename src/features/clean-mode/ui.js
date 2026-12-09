@@ -17,13 +17,12 @@ export function createCleanModeUI({ state, deps }) {
       if (!markCleanUiBound(node, 'score')) return;
       node.addEventListener('click', () => openScoreModal(node.getAttribute('data-score')));
     });
-    // 成绩分析子页切换（选项卡模式：原地切换不重建整页，配合滑行指示器与边缘双色裁切）
+    // 成绩分析子页切换（选项卡模式：原地切换不重建整页，配合全皮肤滑行指示器）
     scope.querySelectorAll('.uc-hd-tabs').forEach((tabsHost) => {
       attachTravelingTabs(tabsHost, {
         itemSelector: '.uc-sa-tab',
         activeClass: 'ac',
         variant: 'underline',
-        clipLabels: true,
       });
     });
     scope.querySelectorAll('[data-sa-tab]').forEach((node) => {

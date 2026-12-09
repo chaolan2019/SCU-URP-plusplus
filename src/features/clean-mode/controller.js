@@ -223,7 +223,6 @@ export function createCleanModeController({ state, deps }) {
       itemSelector: 'button',
       activeClass: 'ac',
       variant: 'tabbar',
-      clipLabels: false,
     }) : null;
     el.__syncTabbarTravel = (instant = true) => { if (tabbarTravel) tabbarTravel.sync(instant); };
 
