@@ -44,7 +44,7 @@ const VT_STYLE_TEXT = [
   `}`,
   `html.${VT_ROOT_CLASS}::view-transition-group(root){animation-duration:var(--urppp-vt-dur,${DESKTOP_DURATION_MS}ms)!important;}`,
   `html.${VT_ROOT_CLASS}::view-transition-old(root){animation:urppp-vt-hold-old var(--urppp-vt-dur,${DESKTOP_DURATION_MS}ms) linear forwards!important;mix-blend-mode:normal!important;z-index:1!important;}`,
-  `html.${VT_ROOT_CLASS}::view-transition-new(root){animation:${VT_REVEAL_ANIM} var(--urppp-vt-dur,${DESKTOP_DURATION_MS}ms) ${CSS_EASING} forwards!important;mix-blend-mode:normal!important;z-index:2!important;transform-origin:var(--urppp-vt-oxp,50%) var(--urppp-vt-oyp,50%)!important;}`,
+  `html.${VT_ROOT_CLASS}::view-transition-new(root){clip-path:circle(0% at var(--urppp-vt-oxp,50%) var(--urppp-vt-oyp,50%));animation:none!important;mix-blend-mode:normal!important;z-index:2!important;transform-origin:var(--urppp-vt-oxp,50%) var(--urppp-vt-oyp,50%)!important;}`,
   `html.${VT_ROOT_CLASS}.${VT_REFRACT_CLASS}::view-transition-image-pair(root){filter:url(#${FX_FILTER_ID})!important;}`,
   `html.${VT_ROOT_CLASS}::view-transition-group(urppp-theme-fx){z-index:2147483647!important;animation:none!important;pointer-events:none!important;}`,
   `html.${VT_ROOT_CLASS}::view-transition-old(urppp-theme-fx),`,
@@ -622,6 +622,7 @@ export function runThemeRefreshTransition({
     let cleaned = false;
     let rafId = 0;
     let vt = null;
+    let revealAnim = null;
     const rootEl = targetDoc.documentElement;
 
     const cleanup = () => {
@@ -629,6 +630,10 @@ export function runThemeRefreshTransition({
       cleaned = true;
       if (rafId && targetWin && typeof targetWin.cancelAnimationFrame === 'function') targetWin.cancelAnimationFrame(rafId);
       rafId = 0;
+      if (revealAnim) {
+        try { revealAnim.cancel(); } catch (_) { /* ignore */ }
+        revealAnim = null;
+      }
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
       if (svg && svg.parentNode) svg.parentNode.removeChild(svg);
       rootEl.classList.remove(VT_ROOT_CLASS);
@@ -676,8 +681,21 @@ export function runThemeRefreshTransition({
         return;
       }
       const dark = isDarkTheme(targetDoc);
-      const revealAnim = findRevealAnimation(targetDoc);
       const nowFn = () => ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now());
+      try {
+        // 显式把揭示动画绑定到新快照伪元素，避免 CSS keyframes 被 Edge 的 UA 转场动画覆盖。
+        revealAnim = typeof rootEl.animate === 'function' ? rootEl.animate(
+          [
+            { clipPath: `circle(0% at ${clipPct.oxPct} ${clipPct.oyPct})`, transform: `scale(${refractActive ? 1.014 : 1.022})` },
+            { clipPath: `circle(${clipPct.rMaxPct} at ${clipPct.oxPct} ${clipPct.oyPct})`, transform: 'scale(1)' },
+          ],
+          { duration: durationMs, easing: CSS_EASING, fill: 'both', pseudoElement: '::view-transition-new(root)' }
+        ) : findRevealAnimation(targetDoc);
+      } catch (err) {
+        recordDiag({ path: 'vt-mask-error', error: String(err && err.message || err) });
+        abort();
+        return;
+      }
       const startTs = nowFn();
       let prevFrameTs = startTs;
       let slowFrames = 0;

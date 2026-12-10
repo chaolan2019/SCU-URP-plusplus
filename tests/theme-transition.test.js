@@ -117,6 +117,8 @@ test('runThemeRefreshTransition drives View Transitions + CSS percentage mask + 
   let resolveFinished;
   const feImgAttrs = new Map();
   const feDispAttrs = new Map();
+  let revealOptions = null;
+  let revealCancelled = false;
 
   const mockCtx = {
     setTransform: () => {},
@@ -158,6 +160,10 @@ test('runThemeRefreshTransition drives View Transitions + CSS percentage mask + 
       appendChild: (el) => {
         el.parentNode = { removeChild: (node) => { const idx = appendedRoot.indexOf(node); if (idx >= 0) appendedRoot.splice(idx, 1); } };
         appendedRoot.push(el);
+      },
+      animate: (_frames, options) => {
+        revealOptions = options;
+        return { currentTime: 240, cancel: () => { revealCancelled = true; } };
       },
     },
     getAnimations: () => [{ animationName: 'urppp-vt-reveal-new', currentTime: 240 }],
@@ -225,6 +231,8 @@ test('runThemeRefreshTransition drives View Transitions + CSS percentage mask + 
   await Promise.resolve();
   assert.ok(Number(feDispAttrs.get('scale')) > 0);
   assert.ok(Number(feImgAttrs.get('width')) > 100);
+  assert.equal(revealOptions.pseudoElement, '::view-transition-new(root)');
+  assert.equal(revealOptions.duration, 780);
 
   resolveFinished();
   await Promise.resolve();
@@ -234,6 +242,7 @@ test('runThemeRefreshTransition drives View Transitions + CSS percentage mask + 
   assert.equal(rootVars.size, 0);
   assert.equal(appendedRoot.length, 0);
   assert.equal(appendedBody.length, 0);
+  assert.equal(revealCancelled, true);
 });
 
 test('runThemeRefreshTransition on Android skips fullscreen SVG filter and runs pure CSS+GPU transition cleanly', async () => {
