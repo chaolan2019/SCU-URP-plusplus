@@ -180,6 +180,9 @@ export function shouldUseSvgRefraction(
       return false;
     }
     const ua = (win && win.navigator && win.navigator.userAgent) || '';
+    // Windows Edge/D3D 合成路径上，View Transition 整组 SVG filter 会压掉新快照的 clip/mask。
+    // Windows 保留原生快照揭示与 Canvas 波前，关闭整组 SVG 位移滤镜以避免遮罩层被绕过。
+    if (/Windows NT|Win64|Win32/i.test(ua)) return false;
     if (/Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua)) return false;
     if (win && typeof win.matchMedia === 'function') {
       const vw = Number(win.innerWidth) || 0;

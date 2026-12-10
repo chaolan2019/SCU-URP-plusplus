@@ -62,7 +62,7 @@ test('computeRefractionFrame strictly enforces no-fold optical displacement cap 
 
 test('shouldUseSvgRefraction disables heavy fullscreen SVG filter on Android/mobile and enables on desktop', () => {
   assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36' } }, null), false);
-  assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/134.0.0.0', hardwareConcurrency: 8 } }, null), true);
+  assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/134.0.0.0', hardwareConcurrency: 8 } }, null), false);
   assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0)', hardwareConcurrency: 2 } }, null), false);
   assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' } }, { documentElement: { classList: { contains: (c) => c === 'urppp-mobile' } } }), false);
 });
