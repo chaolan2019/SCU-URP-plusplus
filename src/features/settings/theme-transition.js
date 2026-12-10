@@ -38,13 +38,14 @@ const SLOW_FRAME_MS = 38;
 
 const VT_STYLE_TEXT = [
   `@keyframes urppp-vt-hold-old{0%{opacity:1;}100%{opacity:1;}}`,
+  `@property --urppp-vt-reveal-radius{syntax:"<percentage>";inherits:false;initial-value:0%;}`,
   `@keyframes ${VT_REVEAL_ANIM}{`,
-  `  0%{clip-path:circle(0% at var(--urppp-vt-oxp,50%) var(--urppp-vt-oyp,50%));transform:scale(var(--urppp-vt-s0,1.014));}`,
-  `  100%{clip-path:circle(var(--urppp-vt-rmaxp,120%) at var(--urppp-vt-oxp,50%) var(--urppp-vt-oyp,50%));transform:scale(1);}`,
+  `  0%{--urppp-vt-reveal-radius:0%;transform:scale(var(--urppp-vt-s0,1.014));}`,
+  `  100%{--urppp-vt-reveal-radius:var(--urppp-vt-mask-rmaxp,120%);transform:scale(1);}`,
   `}`,
   `html.${VT_ROOT_CLASS}::view-transition-group(root){animation:none!important;}`,
   `html.${VT_ROOT_CLASS}::view-transition-old(root){animation:urppp-vt-hold-old var(--urppp-vt-dur,${DESKTOP_DURATION_MS}ms) linear both!important;mix-blend-mode:normal!important;z-index:1!important;}`,
-  `html.${VT_ROOT_CLASS}::view-transition-new(root){clip-path:circle(0% at var(--urppp-vt-oxp,50%) var(--urppp-vt-oyp,50%));animation-name:${VT_REVEAL_ANIM}!important;animation-duration:var(--urppp-vt-dur,${DESKTOP_DURATION_MS}ms)!important;animation-timing-function:${CSS_EASING}!important;animation-delay:0ms!important;animation-fill-mode:both!important;mix-blend-mode:normal!important;z-index:2!important;transform-origin:var(--urppp-vt-oxp,50%) var(--urppp-vt-oyp,50%)!important;}`,
+  `html.${VT_ROOT_CLASS}::view-transition-new(root){clip-path:none!important;mask-image:radial-gradient(circle farthest-corner at var(--urppp-vt-oxp,50%) var(--urppp-vt-oyp,50%),#000 0%,#000 var(--urppp-vt-reveal-radius,0%),transparent calc(var(--urppp-vt-reveal-radius,0%) + .15%))!important;mask-mode:alpha!important;animation-name:${VT_REVEAL_ANIM}!important;animation-duration:var(--urppp-vt-dur,${DESKTOP_DURATION_MS}ms)!important;animation-timing-function:${CSS_EASING}!important;animation-delay:0ms!important;animation-fill-mode:both!important;mix-blend-mode:normal!important;z-index:2!important;transform-origin:var(--urppp-vt-oxp,50%) var(--urppp-vt-oyp,50%)!important;}`,
   `html.${VT_ROOT_CLASS}.${VT_REFRACT_CLASS}::view-transition-image-pair(root){filter:url(#${FX_FILTER_ID})!important;}`,
   `html.${VT_ROOT_CLASS}::view-transition-group(urppp-theme-fx){z-index:2147483647!important;animation:none!important;pointer-events:none!important;}`,
   `html.${VT_ROOT_CLASS}::view-transition-old(urppp-theme-fx),`,
@@ -153,11 +154,16 @@ export function computeClipPercents(x, y, maxR, vw, vh) {
   const safeH = Math.max(1, Number(vh) || 720);
   const refLen = Math.max(1, Math.hypot(safeW, safeH) / Math.SQRT2);
   const maxPct = (Math.max(1, Number(maxR) || refLen) / refLen) * 100;
+  const cx = clamp(x, 0, safeW);
+  const cy = clamp(y, 0, safeH);
+  const farthestCorner = Math.hypot(Math.max(cx, safeW - cx), Math.max(cy, safeH - cy));
+  const maskMaxPct = (Math.max(1, Number(maxR) || farthestCorner) / Math.max(1, farthestCorner)) * 100;
   return {
-    oxPct: `${((clamp(x, 0, safeW) / safeW) * 100).toFixed(3)}%`,
-    oyPct: `${((clamp(y, 0, safeH) / safeH) * 100).toFixed(3)}%`,
+    oxPct: `${((cx / safeW) * 100).toFixed(3)}%`,
+    oyPct: `${((cy / safeH) * 100).toFixed(3)}%`,
     rMidPct: `${(maxPct * 0.5).toFixed(3)}%`,
     rMaxPct: `${maxPct.toFixed(3)}%`,
+    maskRMaxPct: `${maskMaxPct.toFixed(3)}%`,
   };
 }
 
@@ -411,6 +417,7 @@ const ROOT_VT_VARS = [
   '--urppp-vt-oxp',
   '--urppp-vt-oyp',
   '--urppp-vt-rmaxp',
+  '--urppp-vt-mask-rmaxp',
   '--urppp-vt-dur',
   '--urppp-vt-s0',
 ];
@@ -649,6 +656,7 @@ export function runThemeRefreshTransition({
       ['--urppp-vt-oxp', clipPct.oxPct],
       ['--urppp-vt-oyp', clipPct.oyPct],
       ['--urppp-vt-rmaxp', clipPct.rMaxPct],
+      ['--urppp-vt-mask-rmaxp', clipPct.maskRMaxPct],
       ['--urppp-vt-dur', `${durationMs}ms`],
       ['--urppp-vt-s0', refractActive ? '1.014' : '1.022'],
     ]);
@@ -678,7 +686,7 @@ export function runThemeRefreshTransition({
       const dark = isDarkTheme(targetDoc);
       const nowFn = () => ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now());
       const revealAnim = findRevealAnimation(targetDoc);
-      recordDiag({ path: revealAnim ? 'vt-mask-running' : 'vt-mask-css-unconfirmed', refract: refractActive, durationMs, clipPct });
+      recordDiag({ path: revealAnim ? 'vt-mask-running' : 'vt-mask-css-unconfirmed', mask: 'radial-gradient', refract: refractActive, durationMs, clipPct });
       const startTs = nowFn();
       let prevFrameTs = startTs;
       let slowFrames = 0;

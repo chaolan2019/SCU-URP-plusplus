@@ -218,9 +218,11 @@ test('runThemeRefreshTransition drives View Transitions + CSS percentage mask + 
   assert.equal(rootVars.get('--urppp-vt-s0'), '1.014');
   const vtCss = appendedHead.find((style) => style.id === 'urppp-skin-vt-style')?.textContent || '';
   assert.ok(vtCss.includes('@keyframes urppp-vt-reveal-new'));
-  assert.ok(vtCss.includes('::view-transition-new(root){clip-path:circle(0%'));
+  assert.ok(vtCss.includes('::view-transition-new(root){clip-path:none!important;'));
   assert.ok(vtCss.includes('animation-name:urppp-vt-reveal-new!important'));
-  assert.ok(vtCss.includes('0%{clip-path:circle(0%'));
+  assert.ok(vtCss.includes('@property --urppp-vt-reveal-radius'));
+  assert.ok(vtCss.includes('0%{--urppp-vt-reveal-radius:0%'));
+  assert.ok(vtCss.includes('mask-image:radial-gradient(circle farthest-corner'));
   assert.equal(appendedRoot.length, 1);
   assert.equal(appendedBody.length, 1);
 
