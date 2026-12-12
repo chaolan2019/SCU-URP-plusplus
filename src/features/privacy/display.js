@@ -4,6 +4,12 @@
 import { escapeHtml } from '../../core/html.js';
 import { PRIVACY_MASK_TEXT, validCustomAvatar } from '../settings/privacy-model.js';
 
+export function mergePersonalDisplayRoot(roots, candidate) {
+  if (!candidate || typeof candidate.querySelectorAll !== 'function') return roots;
+  if (roots.some((root) => root === candidate || root.contains?.(candidate))) return roots;
+  return [...roots.filter((root) => !candidate.contains?.(root)), candidate];
+}
+
 export function createPersonalDisplayController({
   DIRECT_EDIT_LABELS,
   getPrivacySettings,
@@ -383,6 +389,7 @@ export function createPersonalDisplayController({
   }
 
   let personalDisplayTimer = 0;
+  let personalDisplayRoots = [];
   let personalObserverEntries = [];
   let personalDisplayApplied = false;
 
@@ -418,13 +425,20 @@ export function createPersonalDisplayController({
       bindPersonalDisplayObservers();
     } else {
       clearTimeout(personalDisplayTimer);
+      personalDisplayRoots = [];
       personalObserverEntries = [];
     }
   }
 
   function schedulePersonalDisplay(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    personalDisplayRoots = mergePersonalDisplayRoot(personalDisplayRoots, scope);
     clearTimeout(personalDisplayTimer);
-    personalDisplayTimer = setTimeout(() => applyPersonalDisplay(root || document), 140);
+    personalDisplayTimer = setTimeout(() => {
+      const roots = personalDisplayRoots.filter((target) => target === document || target.isConnected);
+      personalDisplayRoots = [];
+      roots.forEach((target) => applyPersonalDisplay(target));
+    }, 140);
   }
 
   function refreshCleanPersonalDisplay() {
@@ -441,7 +455,7 @@ export function createPersonalDisplayController({
       .filter(Boolean)
       .forEach((root) => {
         if (personalObserverEntries.some((entry) => entry.root === root)) return;
-        const observer = new MutationObserver(() => schedulePersonalDisplay(document));
+        const observer = new MutationObserver(() => schedulePersonalDisplay(root));
         personalObserverEntries.push({ root, observer });
         observer.observe(root, { childList: true, subtree: true });
       });
