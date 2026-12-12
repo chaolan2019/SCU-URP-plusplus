@@ -384,6 +384,7 @@ export function createPersonalDisplayController({
 
   let personalDisplayTimer = 0;
   let personalObserverEntries = [];
+  let personalDisplayApplied = false;
 
   function personalDisplayIsEnabled() {
     const privacy = getPrivacySettings();
@@ -397,13 +398,22 @@ export function createPersonalDisplayController({
   }
 
   function applyPersonalDisplay(root) {
+    const enabled = personalDisplayIsEnabled();
+    if (!enabled && !personalDisplayApplied) {
+      clearTimeout(personalDisplayTimer);
+      personalObserverEntries.forEach(({ observer }) => observer.disconnect());
+      personalObserverEntries = [];
+      return;
+    }
+
     const scope = root || document;
     personalObserverEntries.forEach(({ observer }) => observer.disconnect());
     try { ensureFeatureStyles(); } catch (_) {}
     try { clearPrivacyDisplay(scope); } catch (_) {}
     try { applyCustomIdentityDisplay(scope); } catch (e) { console.warn('[URP++] custom identity', e); }
     try { applyPrivacyDisplay(scope); } catch (e) { console.warn('[URP++] privacy', e); }
-    if (personalDisplayIsEnabled()) {
+    personalDisplayApplied = enabled;
+    if (enabled) {
       resumePersonalDisplayObservers();
       bindPersonalDisplayObservers();
     } else {
