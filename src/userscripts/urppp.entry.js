@@ -4468,9 +4468,26 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   const state = createCleanModeState();
 
-  function ensureStyle() {
+  function ensureCleanModeStyles() {
     ensureStyleOnce('urppp-clean-style', cleanModeStyles);
+  }
+
+  function ensureStyle() {
+    ensureCleanModeStyles();
     ensureUiMotionStyles();
+  }
+
+  function scheduleCleanModeStylePreload() {
+    const preload = () => {
+      try { ensureCleanModeStyles(); } catch (_) { /* clean mode can still inject on demand */ }
+    };
+    try {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(preload, { timeout: 3000 });
+      } else {
+        setTimeout(preload, 1800);
+      }
+    } catch (_) { setTimeout(preload, 1800); }
   }
 
   const cleanAnalysisData = createScoreAnalysisData({
@@ -4779,6 +4796,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       try { applyBrandFavicon(); } catch (_) {}
       try { scheduleGlobalPreload(); } catch (_) {}
     } else {
+      if (!cleanBootRequired) scheduleCleanModeStylePreload();
       try { applyBrandFavicon(); } catch (_) {}
       try { scheduleGlobalPreload(); } catch (_) {}
       beautifyInternal();
