@@ -4781,7 +4781,6 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       try { syncFestiveDecor(); } catch (_) {}
       ;[350, 900, 1800].forEach((ms) => setTimeout(() => {
         try { refreshRouteFeatures(); } catch (_) {}
-        try { applyPersonalDisplay(document); } catch (_) {}
       }, ms));
       try { if (window.__urpppCleanMode) window.__urpppCleanMode.inject(); } catch (_) {}
       // 默认进入清爽模式：状态已在初始化最前面建立，遮罩由完整就绪事件解除。

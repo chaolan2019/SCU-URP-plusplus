@@ -408,6 +408,7 @@ export function createPersonalDisplayController({
     const enabled = personalDisplayIsEnabled();
     if (!enabled && !personalDisplayApplied) {
       clearTimeout(personalDisplayTimer);
+      personalDisplayRoots = [];
       personalObserverEntries.forEach(({ observer }) => observer.disconnect());
       personalObserverEntries = [];
       return;
