@@ -6,6 +6,7 @@ import { build, transform } from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHECK_ONLY = process.argv.includes('--check');
+const ANALYZE = process.argv.includes('--analyze');
 const MAX_GREASY_FORK_BYTES = 2 * 1024 * 1024;
 const HEADER_ORDER = [
   'name',
@@ -196,10 +197,26 @@ async function compileTarget(target, commonMetadata) {
     await writeFile(outfilePath, contents);
   }
 
+  const inputContributions = new Map();
+  if (ANALYZE) {
+    Object.values(result.metafile.outputs).forEach((output) => {
+      Object.entries(output.inputs || {}).forEach(([input, info]) => {
+        inputContributions.set(input, (inputContributions.get(input) || 0) + (info.bytesInOutput || 0));
+      });
+    });
+  }
+  const largestInputs = ANALYZE
+    ? Array.from(inputContributions, ([input, bytes]) => ({ input, bytes }))
+      .filter((item) => item.bytes > 0)
+      .sort((left, right) => right.bytes - left.bytes)
+      .slice(0, 15)
+    : [];
+
   return {
     name: target.name,
     bytes: contents.length,
     inputs: Object.keys(result.metafile.inputs).length,
+    largestInputs,
   };
 }
 
@@ -219,6 +236,9 @@ async function main() {
   }
   reports.forEach((report) => {
     console.log(`${CHECK_ONLY ? 'verified' : 'built'} ${report.name}: ${report.bytes} bytes from ${report.inputs} source files`);
+    if (ANALYZE && report.largestInputs.length) {
+      report.largestInputs.forEach(({ input, bytes }) => console.log(`  ${String(bytes).padStart(8)} bytes  ${input}`));
+    }
   });
 }
 
