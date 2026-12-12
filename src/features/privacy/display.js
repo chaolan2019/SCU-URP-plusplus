@@ -404,7 +404,7 @@ export function createPersonalDisplayController({
     personalObserverEntries.forEach(({ root, observer }) => observer.observe(root, { childList: true, subtree: true }));
   }
 
-  function applyPersonalDisplay(root) {
+  function applyPersonalDisplayScopes(scopes) {
     const enabled = personalDisplayIsEnabled();
     if (!enabled && !personalDisplayApplied) {
       clearTimeout(personalDisplayTimer);
@@ -414,12 +414,14 @@ export function createPersonalDisplayController({
       return;
     }
 
-    const scope = root || document;
+    const targets = scopes.length ? scopes : [document];
     personalObserverEntries.forEach(({ observer }) => observer.disconnect());
     try { ensureFeatureStyles(); } catch (_) {}
-    try { clearPrivacyDisplay(scope); } catch (_) {}
-    try { applyCustomIdentityDisplay(scope); } catch (e) { console.warn('[URP++] custom identity', e); }
-    try { applyPrivacyDisplay(scope); } catch (e) { console.warn('[URP++] privacy', e); }
+    targets.forEach((scope) => {
+      try { clearPrivacyDisplay(scope); } catch (_) {}
+      try { applyCustomIdentityDisplay(scope); } catch (e) { console.warn('[URP++] custom identity', e); }
+      try { applyPrivacyDisplay(scope); } catch (e) { console.warn('[URP++] privacy', e); }
+    });
     personalDisplayApplied = enabled;
     if (enabled) {
       resumePersonalDisplayObservers();
@@ -431,6 +433,10 @@ export function createPersonalDisplayController({
     }
   }
 
+  function applyPersonalDisplay(root) {
+    applyPersonalDisplayScopes([root || document]);
+  }
+
   function schedulePersonalDisplay(root) {
     const scope = root && root.querySelectorAll ? root : document;
     personalDisplayRoots = mergePersonalDisplayRoot(personalDisplayRoots, scope);
@@ -438,7 +444,7 @@ export function createPersonalDisplayController({
     personalDisplayTimer = setTimeout(() => {
       const roots = personalDisplayRoots.filter((target) => target === document || target.isConnected);
       personalDisplayRoots = [];
-      roots.forEach((target) => applyPersonalDisplay(target));
+      applyPersonalDisplayScopes(roots);
     }, 140);
   }
 

@@ -40,6 +40,7 @@ test('personal display mutation scopes are merged and bounded by observed roots'
   assert.equal(mergePersonalDisplayRoot(roots, child), roots);
   const merged = mergePersonalDisplayRoot(roots, sibling);
   assert.deepEqual(merged, [parent, sibling]);
+  assert.deepEqual(mergePersonalDisplayRoot(merged, parent), merged);
   const unrelated = makeRoot();
   const extended = mergePersonalDisplayRoot(merged, unrelated);
   assert.equal(extended.length, 3);
