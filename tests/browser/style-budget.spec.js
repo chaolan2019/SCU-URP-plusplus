@@ -2,9 +2,10 @@ import { expect, test } from '@playwright/test';
 import { loadUrpFixture } from './support/urp-fixture.js';
 
 const STYLE_BUDGETS = {
-  home: 225_000,
-  schedule: 235_000,
-  grades: 225_000,
+  home: 200_000,
+  schedule: 220_000,
+  grades: 200_000,
+  calendar: 220_000,
 };
 
 for (const fixture of Object.keys(STYLE_BUDGETS)) {
@@ -27,6 +28,7 @@ for (const fixture of Object.keys(STYLE_BUDGETS)) {
       const styles = Array.from(document.querySelectorAll('style'));
       return {
         chars: styles.reduce((total, style) => total + (style.textContent || '').length, 0),
+        ids: styles.map((style) => style.id),
         active: styles.map((style) => ({ id: style.id, chars: (style.textContent || '').length }))
           .filter((style) => style.chars > 0)
           .sort((a, b) => b.chars - a.chars),
@@ -35,5 +37,6 @@ for (const fixture of Object.keys(STYLE_BUDGETS)) {
     });
     console.log(`[style-budget:${fixture}] ${JSON.stringify(result)}`);
     expect(result.chars).toBeLessThan(STYLE_BUDGETS[fixture]);
+    expect(result.ids.includes('urppp-calendar-style')).toBe(['schedule', 'calendar'].includes(fixture));
   });
 }

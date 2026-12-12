@@ -79,6 +79,7 @@ import {
 import { createPlanTreeEnhance } from '../features/plan-enhance/plan-tree-enhance.js';
 import featureStyles from '../styles/features.css';
 import internalStyles from '../styles/internal.css';
+import calendarStyles from '../styles/calendar.css';
 import planTreeStyles from '../styles/pages/plan-tree.css';
 import curriculumDrawerStyles from '../styles/pages/curriculum-drawer.css';
 import weekScheduleStyles from '../styles/pages/week-schedule.css';
@@ -2328,6 +2329,8 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
     if (styleEl.textContent !== internalStyles) {
       styleEl.textContent = internalStyles;
     }
+    // 页面专属样式仅在目标 DOM 出现时注入，避免把日历 / 普通表格规则送进无关页面。
+    if (document.querySelector('#main-calendar, #mycoursetable, #courseTable')) ensureCalendarStyles();
     // 表格美化样式：按需注入（非首页 或 页面命中表格/分页时注入，首页无表省 36KB CSSOM）
     if (!isHomePage() || document.querySelector('table.table, table.table-bordered, table.dataTable, #urppagebar')) {
       ensureTableBeautifyStyles();
@@ -3786,6 +3789,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   function ensureFeatureStyles() { ensureStyleOnce('urppp-feature-style', featureStyles); }
 
+  function ensureCalendarStyles() { ensureStyleOnce('urppp-calendar-style', calendarStyles); }
+
   function ensureScheduleExportStyles() { ensureStyleOnce('urppp-schedule-export-style', scheduleExportStyles); }
 
   function ensureSettingsStyles() {
@@ -3829,7 +3834,10 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   function ensureRouteStyles() { // 路由切换到目标页时立即补注，零首屏浪费
     try { if (isHomePage()) ensureDashboardStyles(); else ensureTableBeautifyStyles(); } catch (_) {}
-    try { if (isPersonalSchedulePage(location)) { ensureScheduleCardStyles(); ensureWeekScheduleStyles(); } } catch (_) {}
+    try {
+      if (document.querySelector('#main-calendar, #mycoursetable, #courseTable')) ensureCalendarStyles();
+      if (isPersonalSchedulePage(location)) { ensureScheduleCardStyles(); ensureWeekScheduleStyles(); }
+    } catch (_) {}
     try { if (isMenuRecommendPage()) ensureMenuRecommendStyles(); } catch (_) {}
     try { if (document.getElementById('treeDemo') || document.getElementById('tree_div')) ensurePlanTreeStyles(); } catch (_) {}
     try { if (document.getElementById('curriculumInfo-divcon') || document.getElementById('curriculumInfo-divcon2')) ensureCurriculumDrawerStyles(); } catch (_) {}
