@@ -9,6 +9,16 @@
  * 5. swapButtonText：按钮状态文本柔焦平滑替换
  */
 
+const travelTabsByDocument = new WeakMap();
+
+function cleanupDetachedTravelTabs(doc) {
+  const hosts = travelTabsByDocument.get(doc);
+  if (!hosts) return;
+  hosts.forEach((host) => {
+    if (host.isConnected === false) host.__urpppTravelTabs?.destroy();
+  });
+}
+
 function clamp(v, min, max) {
   const n = Number(v);
   if (!Number.isFinite(n)) return min;
@@ -60,9 +70,16 @@ export function attachTravelingTabs(container, {
   win = typeof window !== 'undefined' ? window : null,
 } = {}) {
   if (!container || !doc || typeof container.querySelectorAll !== 'function') return null;
+  cleanupDetachedTravelTabs(doc);
   if (container.__urpppTravelTabs) {
-    container.__urpppTravelTabs.sync(true);
-    return container.__urpppTravelTabs;
+    if (container.isConnected !== false) {
+      container.__urpppTravelTabs.sync(true);
+      return container.__urpppTravelTabs;
+    }
+    // PJAX 直接替换宿主根时旧标签容器可能残留在 detached DOM 中。
+    // 销毁旧监听与 ResizeObserver 后，在当前连通节点上重新挂载。
+    container.__urpppTravelTabs.destroy();
+    return null;
   }
 
   container.classList.add('urppp-travel-host', `urppp-travel-${variant}`);
@@ -213,10 +230,17 @@ export function attachTravelingTabs(container, {
       try { container.__urpppTravelSkinMo?.disconnect(); } catch (_) {}
       try { container.__urpppTravelRo?.disconnect(); } catch (_) {}
       pill.remove();
+      travelTabsByDocument.get(doc)?.delete(container);
       delete container.__urpppTravelTabs;
     },
   };
   container.__urpppTravelTabs = api;
+  let registeredHosts = travelTabsByDocument.get(doc);
+  if (!registeredHosts) {
+    registeredHosts = new Set();
+    travelTabsByDocument.set(doc, registeredHosts);
+  }
+  registeredHosts.add(container);
   return api;
 }
 
