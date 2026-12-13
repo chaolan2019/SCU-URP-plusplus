@@ -3,6 +3,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { build, transform } from 'esbuild';
+import { mergeAdjacentCssRules } from './css-optimizer.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHECK_ONLY = process.argv.includes('--check');
@@ -96,7 +97,8 @@ const readableCssPlugin = {
     context.onLoad({ filter: /\.css$/ }, async ({ path: cssPath }) => {
       const css = await readFile(cssPath, 'utf8');
       const minified = await transform(css, { loader: 'css', minify: true });
-      const escaped = minified.code
+      const optimized = mergeAdjacentCssRules(minified.code);
+      const escaped = optimized
         .replace(/\\/g, '\\\\')
         .replace(/`/g, '\\`')
         .replace(/\$\{/g, '\\${');
@@ -123,7 +125,8 @@ const inlineCssTemplatePlugin = {
         const body = m[1];
         if (body.includes('${')) continue;
         const minified = await transform(body, { loader: 'css', minify: true });
-        const escaped = minified.code
+        const optimized = mergeAdjacentCssRules(minified.code);
+        const escaped = optimized
           .replace(/\\/g, '\\\\')
           .replace(/`/g, '\\`')
           .replace(/\$\{/g, '\\${');
