@@ -22,3 +22,11 @@ test('does not merge declarations that contain quoted braces or parentheses', ()
     '.a,.b{content:"}";background:linear-gradient(90deg,red,blue)}',
   );
 });
+
+test('keeps at-rule declarations and selector blocks in their original order', () => {
+  const css = '@font-face{font-family:x;src:url(x)}@supports (display:grid){.a{display:grid}.b{display:grid}}';
+  assert.equal(
+    mergeAdjacentCssRules(css),
+    '@font-face{font-family:x;src:url(x)}@supports (display:grid){.a,.b{display:grid}}',
+  );
+});
