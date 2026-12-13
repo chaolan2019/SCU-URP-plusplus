@@ -18,6 +18,8 @@ test('clean mode owns its root, card, and lesson styles', async () => {
   assert.match(entry, /ensureStyleOnce\('urppp-clean-style', cleanModeStyles\)/);
   assert.match(entry, /function scheduleCleanModeStylePreload\(\)[\s\S]*?requestIdleCallback\(preload, \{ timeout: 3000 \}\)/);
   assert.match(entry, /if \(!cleanBootRequired\) scheduleCleanModeStylePreload\(\)/);
+  assert.match(entry, /function scheduleStoreCardStylePreload\(\)[\s\S]*?requestIdleCallback\(preload, \{ timeout: 2000 \}\)/);
+  assert.match(entry, /scheduleStoreCardStylePreload\(\)/);
 
   assert.match(cleanModeStyles, /#urppp-clean-root\{/);
   assert.match(cleanModeStyles, /\.uc-lesson\{/);

@@ -4490,6 +4490,19 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     } catch (_) { setTimeout(preload, 1800); }
   }
 
+  function scheduleStoreCardStylePreload() {
+    const preload = () => {
+      try { fetchCatalogList().then((items) => ensureStoreCardStyles(items)); } catch (_) { /* settings can retry */ }
+    };
+    try {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(preload, { timeout: 2000 });
+      } else {
+        setTimeout(preload, 1200);
+      }
+    } catch (_) { setTimeout(preload, 1200); }
+  }
+
   const cleanAnalysisData = createScoreAnalysisData({
     deps: { scoreToNumber, scoreToGpa },
   });
@@ -4767,8 +4780,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     applyTheme(getCurrent());
     try { applyCustomBackground(); } catch (_) { /* ignore */ }
 
-    // 官方 4 主题卡片样式已脱离主插件内置，统一由 catalog cardCss 提供——初始化即异步拉取注入（设置页/商店皮肤卡可用）
-    setTimeout(() => { try { fetchCatalogList().then((t) => ensureStoreCardStyles(t)); } catch (_) {} }, 0);
+    // 商店主题卡片样式不阻塞首屏；设置面板打开时仍会先注入缓存，随后按需补齐。
+    scheduleStoreCardStylePreload();
 
     // 阻止 Chosen 搜索框聚焦时自动滚动页面/容器，避免下拉展开后内容被抬高
     document.addEventListener('focusin', (e) => {
