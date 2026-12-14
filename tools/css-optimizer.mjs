@@ -92,7 +92,8 @@ function optimizeCssBlock(source) {
       ? optimizeCssBlock(body)
       : body;
 
-    if (isAtRule || optimizedBody.includes('{')) {
+    // 未识别的厂商伪元素会使整个选择器列表失效，必须保留独立规则。
+    if (isAtRule || /::?-(?:webkit|moz|ms|o)-/i.test(selector) || optimizedBody.includes('{')) {
       flush();
       output += `${selector}{${optimizedBody}}`;
     } else if (pending && pending.body === optimizedBody) {

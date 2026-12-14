@@ -23,6 +23,13 @@ test('does not merge declarations that contain quoted braces or parentheses', ()
   );
 });
 
+test('keeps vendor pseudo-elements separate from standard rules and other engines', () => {
+  const rules = ['.a', 'input::-webkit-color-swatch', 'input::-moz-color-swatch', '.b',
+    'input::-webkit-slider-thumb', 'input::-moz-range-thumb', '.c'];
+  const css = rules.map(selector => selector + '{border:0}').join('');
+  assert.equal(mergeAdjacentCssRules(css), css);
+});
+
 test('keeps at-rule declarations and selector blocks in their original order', () => {
   const css = '@font-face{font-family:x;src:url(x)}@supports (display:grid){.a{display:grid}.b{display:grid}}';
   assert.equal(
