@@ -41,8 +41,8 @@ export function createCleanModeController({ state, deps }) {
         <button type="button" data-tab="more">${deps.ico('more')}<span>其他</span></button>
       </div>
       <div class="uc-mask" id="uc-mask"></div>
-      <div class="uc-modal" id="uc-modal">
-        <div class="uc-modal-hd"><span id="uc-modal-title">详情</span><button type="button" class="uc-btn" id="uc-modal-close">${deps.ico('close')}</button></div>
+      <div class="uc-modal" id="uc-modal" role="dialog" aria-labelledby="uc-modal-title">
+        <div class="uc-modal-hd"><span id="uc-modal-title">详情</span><button type="button" class="uc-btn" id="uc-modal-close" aria-label="关闭">${deps.ico('close')}</button></div>
         <div class="uc-modal-bd" id="uc-modal-body"></div>
         <div class="uc-modal-ft" id="uc-modal-ft"></div>
       </div>`;

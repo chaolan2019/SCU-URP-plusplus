@@ -16,6 +16,10 @@ test('clean mode owns its root, card, and lesson styles', async () => {
   assert.match(entry, /import cleanModeStyles from '\.\.\/styles\/clean-mode\.css'/);
   // 2.0.0 P1：ensureStyle 工厂化后注入点改为 ensureStyleOnce('urppp-clean-style', cleanModeStyles)
   assert.match(entry, /ensureStyleOnce\('urppp-clean-style', cleanModeStyles\)/);
+  assert.match(entry, /function scheduleCleanModeStylePreload\(\)[\s\S]*?requestIdleCallback\(preload, \{ timeout: 3000 \}\)/);
+  assert.match(entry, /if \(!cleanBootRequired\) scheduleCleanModeStylePreload\(\)/);
+  assert.match(entry, /function scheduleStoreCardStylePreload\(\)[\s\S]*?requestIdleCallback\(preload, \{ timeout: 2000 \}\)/);
+  assert.match(entry, /scheduleStoreCardStylePreload\(\)/);
 
   assert.match(cleanModeStyles, /#urppp-clean-root\{/);
   assert.match(cleanModeStyles, /\.uc-lesson\{/);

@@ -153,12 +153,14 @@ test('services：申请业务逐项列成卡片（不包一个总入口）', () 
   // 固定项仍在
   assert.match(html, /空闲教室/);
   assert.match(html, /教学评估/);
+  assert.match(html, /data-action="exam-plan"/);
+  assert.match(html, /考表/);
   assert.match(html, /培养方案/);
   // 每一项业务各一张卡，各自带自己的 href
   assert.match(html, /转专业申请/);
   assert.match(html, /学生创新学分申请/);
   assert.match(html, /ywid=11002/);
-  assert.equal((html.match(/class="uc-svc"/g) || []).length, 6);
+  assert.equal((html.match(/class="uc-svc"/g) || []).length, 7);
   // 没有“可申请业务”总入口
   assert.doesNotMatch(html, /data-href="\/student\/application\/index"/);
   // 旧的写死条目与过期 ywid 都不得出现
@@ -166,11 +168,12 @@ test('services：申请业务逐项列成卡片（不包一个总入口）', () 
   assert.doesNotMatch(html, /免修申请/);
 });
 
-test('services：清单未就绪时只显示固定三项，不拿总入口充数', () => {
+test('services：清单未就绪时只显示固定四项，不拿总入口充数', () => {
   const { state, renderer } = rendererFixture();
   state.applications = null;
   const html = renderer.servicesHtml();
-  assert.equal((html.match(/class="uc-svc"/g) || []).length, 3);
+  assert.equal((html.match(/class="uc-svc"/g) || []).length, 4);
+  assert.match(html, /data-action="exam-plan"/);
   assert.doesNotMatch(html, /可申请业务/);
   assert.doesNotMatch(html, /补办学生证|火车票优惠卡|替代课申请|免修申请/);
 });

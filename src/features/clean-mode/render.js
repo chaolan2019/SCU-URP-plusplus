@@ -206,6 +206,7 @@ export function createCleanModeRenderer({ state, deps }) {
     // 固定项：这些不是「业务申请」，与站点开放情况无关
     const items = [
       { t: '空闲教室', a: 'room' },
+      { t: '考表', a: 'exam-plan' },
       { t: '教学评估', h: '/student/teachingEvaluation/newEvaluation/index' },
       { t: '培养方案', h: '/student/integratedQuery/planCompletion/index' },
     ];

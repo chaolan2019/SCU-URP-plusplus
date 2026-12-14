@@ -32,11 +32,11 @@ function formatIcsLocal(date) {
   return date.getFullYear() + String(date.getMonth() + 1).padStart(2, '0') + String(date.getDate()).padStart(2, '0') + 'T' + String(date.getHours()).padStart(2, '0') + String(date.getMinutes()).padStart(2, '0') + '00';
 }
 
-function escapeIcsText(value) {
+export function escapeIcsText(value) {
   return String(value || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 }
 
-function foldIcsLine(line) {
+export function foldIcsLine(line) {
   if (typeof TextEncoder !== 'function') return line;
   const encoder = new TextEncoder();
   const parts = [];
@@ -55,7 +55,7 @@ function foldIcsLine(line) {
   return parts.join('\r\n');
 }
 
-function scheduleUid(value) {
+export function scheduleUid(value) {
   let hash = 2166136261;
   const text = String(value || '');
   for (let i = 0; i < text.length; i += 1) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
@@ -120,8 +120,20 @@ function scheduleSectionMap(data) {
   return map;
 }
 
-function formatTimestamp(date) {
+export function formatTimestamp(date) {
   return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+}
+
+export function calendarHeader(title) {
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SCU URP++//Schedule Export//CN',
+    'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:' + escapeIcsText(title),
+    'X-WR-TIMEZONE:Asia/Shanghai', 'BEGIN:VTIMEZONE', 'TZID:Asia/Shanghai',
+    'X-LIC-LOCATION:Asia/Shanghai', 'BEGIN:STANDARD', 'TZOFFSETFROM:+0800',
+    'TZOFFSETTO:+0800', 'TZNAME:CST', 'DTSTART:19700101T000000', 'END:STANDARD',
+    'END:VTIMEZONE',
+  ];
 }
 
 export function buildScheduleIcs(data, firstMondayIso, options = {}) {
@@ -140,15 +152,7 @@ export function buildScheduleIcs(data, firstMondayIso, options = {}) {
   };
   const timestamp = formatTimestamp(options.now instanceof Date ? options.now : new Date());
   let eventCount = 0;
-  const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SCU URP++//Schedule Export//CN',
-    'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    'X-WR-CALNAME:' + escapeIcsText(data.semester.label + '课表'),
-    'X-WR-TIMEZONE:Asia/Shanghai', 'BEGIN:VTIMEZONE', 'TZID:Asia/Shanghai',
-    'X-LIC-LOCATION:Asia/Shanghai', 'BEGIN:STANDARD', 'TZOFFSETFROM:+0800',
-    'TZOFFSETTO:+0800', 'TZNAME:CST', 'DTSTART:19700101T000000', 'END:STANDARD',
-    'END:VTIMEZONE',
-  ];
+  const lines = calendarHeader(data.semester.label + '课表');
   data.courses.forEach((course) => course.arrangements.forEach((arrangement) => {
     const timetable = timetableForCampus(arrangement.campus);
     const startInfo = sectionOf(timetable, arrangement.startSection);

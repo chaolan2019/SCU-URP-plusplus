@@ -4,6 +4,12 @@
 import { escapeHtml } from '../../core/html.js';
 import { PRIVACY_MASK_TEXT, validCustomAvatar } from '../settings/privacy-model.js';
 
+export function mergePersonalDisplayRoot(roots, candidate) {
+  if (!candidate || typeof candidate.querySelectorAll !== 'function') return roots;
+  if (roots.some((root) => root === candidate || root.contains?.(candidate))) return roots;
+  return [...roots.filter((root) => !candidate.contains?.(root)), candidate];
+}
+
 export function createPersonalDisplayController({
   DIRECT_EDIT_LABELS,
   getPrivacySettings,
@@ -383,7 +389,9 @@ export function createPersonalDisplayController({
   }
 
   let personalDisplayTimer = 0;
+  let personalDisplayRoots = [];
   let personalObserverEntries = [];
+  let personalDisplayApplied = false;
 
   function personalDisplayIsEnabled() {
     const privacy = getPrivacySettings();
@@ -396,25 +404,48 @@ export function createPersonalDisplayController({
     personalObserverEntries.forEach(({ root, observer }) => observer.observe(root, { childList: true, subtree: true }));
   }
 
-  function applyPersonalDisplay(root) {
-    const scope = root || document;
+  function applyPersonalDisplayScopes(scopes) {
+    const enabled = personalDisplayIsEnabled();
+    if (!enabled && !personalDisplayApplied) {
+      clearTimeout(personalDisplayTimer);
+      personalDisplayRoots = [];
+      personalObserverEntries.forEach(({ observer }) => observer.disconnect());
+      personalObserverEntries = [];
+      return;
+    }
+
+    const targets = scopes.length ? scopes : [document];
     personalObserverEntries.forEach(({ observer }) => observer.disconnect());
     try { ensureFeatureStyles(); } catch (_) {}
-    try { clearPrivacyDisplay(scope); } catch (_) {}
-    try { applyCustomIdentityDisplay(scope); } catch (e) { console.warn('[URP++] custom identity', e); }
-    try { applyPrivacyDisplay(scope); } catch (e) { console.warn('[URP++] privacy', e); }
-    if (personalDisplayIsEnabled()) {
+    targets.forEach((scope) => {
+      try { clearPrivacyDisplay(scope); } catch (_) {}
+      try { applyCustomIdentityDisplay(scope); } catch (e) { console.warn('[URP++] custom identity', e); }
+      try { applyPrivacyDisplay(scope); } catch (e) { console.warn('[URP++] privacy', e); }
+    });
+    personalDisplayApplied = enabled;
+    if (enabled) {
       resumePersonalDisplayObservers();
       bindPersonalDisplayObservers();
     } else {
       clearTimeout(personalDisplayTimer);
+      personalDisplayRoots = [];
       personalObserverEntries = [];
     }
   }
 
+  function applyPersonalDisplay(root) {
+    applyPersonalDisplayScopes([root || document]);
+  }
+
   function schedulePersonalDisplay(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    personalDisplayRoots = mergePersonalDisplayRoot(personalDisplayRoots, scope);
     clearTimeout(personalDisplayTimer);
-    personalDisplayTimer = setTimeout(() => applyPersonalDisplay(root || document), 140);
+    personalDisplayTimer = setTimeout(() => {
+      const roots = personalDisplayRoots.filter((target) => target === document || target.isConnected);
+      personalDisplayRoots = [];
+      applyPersonalDisplayScopes(roots);
+    }, 140);
   }
 
   function refreshCleanPersonalDisplay() {
@@ -431,7 +462,7 @@ export function createPersonalDisplayController({
       .filter(Boolean)
       .forEach((root) => {
         if (personalObserverEntries.some((entry) => entry.root === root)) return;
-        const observer = new MutationObserver(() => schedulePersonalDisplay(document));
+        const observer = new MutationObserver(() => schedulePersonalDisplay(root));
         personalObserverEntries.push({ root, observer });
         observer.observe(root, { childList: true, subtree: true });
       });

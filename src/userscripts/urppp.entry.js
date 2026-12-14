@@ -53,6 +53,7 @@ import {
   BACKGROUND_KEY,
   applyBackground,
   createBackgroundController,
+  isVideoBackground,
   normalizeBackground,
   prewarmBackground,
   refreshBackgroundContrast,
@@ -79,6 +80,7 @@ import {
 import { createPlanTreeEnhance } from '../features/plan-enhance/plan-tree-enhance.js';
 import featureStyles from '../styles/features.css';
 import internalStyles from '../styles/internal.css';
+import calendarStyles from '../styles/calendar.css';
 import planTreeStyles from '../styles/pages/plan-tree.css';
 import curriculumDrawerStyles from '../styles/pages/curriculum-drawer.css';
 import weekScheduleStyles from '../styles/pages/week-schedule.css';
@@ -180,6 +182,8 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   }
   // 保留宽泛 @match，但非两个主站入口不执行主插件，避免 HTTPS/其他 SCU 子站被误美化。
   if (!isMainBeautifyTarget) return;
+  // 考表使用教务原页，避免在内层重复启动壁纸、导航及插件宿主。
+  if (window.frameElement?.classList.contains('uc-exam-frame')) return;
 
   // ===== 移动端早期适配（UA 检测，document-start 阶段执行） =====
   // 教务系统部分页面无 viewport meta：手机浏览器默认按 980px 布局渲染再整体缩放，
@@ -1258,6 +1262,34 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
     );
     try { return applyBackground(document, bg || readCustomBackground(), merged); } catch (_) { return false; }
   }
+
+  function hasLoginForm() {
+    return !!document.getElementById('formContent') && !!document.querySelector('.form-signin');
+  }
+
+  function applyInitialBackground(isLoginPage) {
+    const bg = readCustomBackground();
+    if (bg.kind !== 'preset' && !isVideoBackground(bg)) return applyCustomBackground(bg);
+    // 登录页没有 internal.css，直接插入动图会挤走表单。空白跳转页也不该只露出壁纸。
+    if (isLoginPage) return;
+    const hasContent = () => document.getElementById('navbar') || document.getElementById('sidebar')
+      || Array.from(document.body.children).some(el => !el.id.startsWith('urppp-') && el.offsetHeight > 0);
+    if (hasContent()) return applyCustomBackground(bg);
+
+    // 部分页面异步填充内容。只在空壳页等待，首次有内容后立即解绑。
+    const observer = new MutationObserver(() => {
+      if (!hasContent()) return;
+      stop();
+      if (!hasLoginForm()) applyCustomBackground();
+    });
+    function stop() {
+      observer.disconnect();
+      window.removeEventListener('pagehide', stop);
+    }
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('pagehide', stop, { once: true });
+  }
+
   const backgroundController = createBackgroundController({
     doc: document,
     read: readCustomBackground,
@@ -2328,6 +2360,8 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
     if (styleEl.textContent !== internalStyles) {
       styleEl.textContent = internalStyles;
     }
+    // 页面专属样式仅在目标 DOM 出现时注入，避免把日历 / 普通表格规则送进无关页面。
+    if (document.querySelector('#main-calendar, #mycoursetable, #courseTable')) ensureCalendarStyles();
     // 表格美化样式：按需注入（非首页 或 页面命中表格/分页时注入，首页无表省 36KB CSSOM）
     if (!isHomePage() || document.querySelector('table.table, table.table-bordered, table.dataTable, #urppagebar')) {
       ensureTableBeautifyStyles();
@@ -3786,6 +3820,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   function ensureFeatureStyles() { ensureStyleOnce('urppp-feature-style', featureStyles); }
 
+  function ensureCalendarStyles() { ensureStyleOnce('urppp-calendar-style', calendarStyles); }
+
   function ensureScheduleExportStyles() { ensureStyleOnce('urppp-schedule-export-style', scheduleExportStyles); }
 
   function ensureSettingsStyles() {
@@ -3829,7 +3865,10 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   function ensureRouteStyles() { // 路由切换到目标页时立即补注，零首屏浪费
     try { if (isHomePage()) ensureDashboardStyles(); else ensureTableBeautifyStyles(); } catch (_) {}
-    try { if (isPersonalSchedulePage(location)) { ensureScheduleCardStyles(); ensureWeekScheduleStyles(); } } catch (_) {}
+    try {
+      if (document.querySelector('#main-calendar, #mycoursetable, #courseTable')) ensureCalendarStyles();
+      if (isPersonalSchedulePage(location)) { ensureScheduleCardStyles(); ensureWeekScheduleStyles(); }
+    } catch (_) {}
     try { if (isMenuRecommendPage()) ensureMenuRecommendStyles(); } catch (_) {}
     try { if (document.getElementById('treeDemo') || document.getElementById('tree_div')) ensurePlanTreeStyles(); } catch (_) {}
     try { if (document.getElementById('curriculumInfo-divcon') || document.getElementById('curriculumInfo-divcon2')) ensureCurriculumDrawerStyles(); } catch (_) {}
@@ -4460,9 +4499,39 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   const state = createCleanModeState();
 
-  function ensureStyle() {
+  function ensureCleanModeStyles() {
     ensureStyleOnce('urppp-clean-style', cleanModeStyles);
+  }
+
+  function ensureStyle() {
+    ensureCleanModeStyles();
     ensureUiMotionStyles();
+  }
+
+  function scheduleCleanModeStylePreload() {
+    const preload = () => {
+      try { ensureCleanModeStyles(); } catch (_) { /* clean mode can still inject on demand */ }
+    };
+    try {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(preload, { timeout: 3000 });
+      } else {
+        setTimeout(preload, 1800);
+      }
+    } catch (_) { setTimeout(preload, 1800); }
+  }
+
+  function scheduleStoreCardStylePreload() {
+    const preload = () => {
+      try { fetchCatalogList().then((items) => ensureStoreCardStyles(items)); } catch (_) { /* settings can retry */ }
+    };
+    try {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(preload, { timeout: 2000 });
+      } else {
+        setTimeout(preload, 1200);
+      }
+    } catch (_) { setTimeout(preload, 1200); }
   }
 
   const cleanAnalysisData = createScoreAnalysisData({
@@ -4540,6 +4609,9 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       DAY_NAMES,
       applyPersonalDisplay,
       bindScheduleExportHosts,
+      downloadBlob,
+      svgToPngBlob,
+      showFeatureToast,
       closeCleanMode: () => closeCleanMode(),
       commitScoreSnapshot: (courses) => commitScoreSnapshot(courses, { gmSet }),
       isScoreAlertEnabled,
@@ -4725,7 +4797,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     if (!document.body) { setTimeout(init, 10); return; }
     // 弹窗内层只走轻量路径：整套美化、特性路由与联网预加载在这里都是纯开销
     if (isEmbeddedRecommendPage()) { initEmbeddedRecommend(); return; }
-    const cleanBootRequired = isCleanDefault() && isHomePage() && !!window.__urpppCleanMode;
+    const isLoginPage = hasLoginForm();
+    const cleanBootRequired = !isLoginPage && isCleanDefault() && isHomePage() && !!window.__urpppCleanMode;
     if (cleanBootRequired) {
       // 在首屏美化开始前建立默认清爽启动状态，防止普通页面路径抢先解除遮罩。
       window.__urpppCleanBootPending = true;
@@ -4740,10 +4813,10 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     }
     injectAllStoreThemeStyles();
     applyTheme(getCurrent());
-    try { applyCustomBackground(); } catch (_) { /* ignore */ }
+    try { applyInitialBackground(isLoginPage); } catch (error) { console.warn('[URP++] background init', error); }
 
-    // 官方 4 主题卡片样式已脱离主插件内置，统一由 catalog cardCss 提供——初始化即异步拉取注入（设置页/商店皮肤卡可用）
-    setTimeout(() => { try { fetchCatalogList().then((t) => ensureStoreCardStyles(t)); } catch (_) {} }, 0);
+    // 商店主题卡片样式不阻塞首屏；设置面板打开时仍会先注入缓存，随后按需补齐。
+    scheduleStoreCardStylePreload();
 
     // 阻止 Chosen 搜索框聚焦时自动滚动页面/容器，避免下拉展开后内容被抬高
     document.addEventListener('focusin', (e) => {
@@ -4764,13 +4837,12 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       });
     }, true);
 
-    // 根据是否存在登录表单判断页面类型
-    const isLoginPage = !!document.getElementById('formContent') && !!document.querySelector('.form-signin');
     if (isLoginPage) {
       rebuild();
       try { applyBrandFavicon(); } catch (_) {}
       try { scheduleGlobalPreload(); } catch (_) {}
     } else {
+      if (!cleanBootRequired) scheduleCleanModeStylePreload();
       try { applyBrandFavicon(); } catch (_) {}
       try { scheduleGlobalPreload(); } catch (_) {}
       beautifyInternal();
@@ -4781,7 +4853,6 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       try { syncFestiveDecor(); } catch (_) {}
       ;[350, 900, 1800].forEach((ms) => setTimeout(() => {
         try { refreshRouteFeatures(); } catch (_) {}
-        try { applyPersonalDisplay(document); } catch (_) {}
       }, ms));
       try { if (window.__urpppCleanMode) window.__urpppCleanMode.inject(); } catch (_) {}
       // 默认进入清爽模式：状态已在初始化最前面建立，遮罩由完整就绪事件解除。

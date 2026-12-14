@@ -1,5 +1,6 @@
 import { markBound as markCleanUiBound } from '../../core/bind.js';
 import { courseMetaRows } from './course-meta.js';
+import { examPlanFooter, mountExamPlan } from './exam-plan.js';
 import {
   SANDBOX_LEVEL_PRESETS,
   extractPendingCourses,
@@ -70,6 +71,13 @@ export function createCleanModeUI({ state, deps }) {
         event.stopPropagation();
         deps.closeCleanMode();
         location.href = href;
+      });
+    });
+    scope.querySelectorAll('[data-action="exam-plan"]').forEach((node) => {
+      if (!markCleanUiBound(node, 'examPlan')) return;
+      node.addEventListener('click', () => {
+        openModal('考试安排', '<div class="uc-empty" role="status"></div>', examPlanFooter, { mode: 'exam' });
+        disposeExamPlan = mountExamPlan(deps.rootEl().querySelector('#uc-modal'), node, deps);
       });
     });
     scope.querySelectorAll('[data-action="room"]').forEach((node) => {
@@ -358,12 +366,24 @@ export function createCleanModeUI({ state, deps }) {
   }
 
   const modalStack = [];
+  let disposeExamPlan = null;
+
+  function releaseExamPlan() {
+    if (!disposeExamPlan) return;
+    disposeExamPlan();
+    disposeExamPlan = null;
+  }
 
   function openModal(title, body, footer, options) {
     options = options || {};
     const el = deps.ensureRoot();
     const mask = el.querySelector('#uc-mask');
     const modal = el.querySelector('#uc-modal');
+    // 不能用 innerHTML 恢复考试表单，替换时释放原页。
+    if (disposeExamPlan) {
+      releaseExamPlan();
+      options = { ...options, stack: false };
+    }
     // 栈式弹窗：保留下层（如教室列表），上层详情关闭后回到下层
     if (options.stack && modal.classList.contains('open')) {
       modalStack.push({
@@ -401,6 +421,7 @@ export function createCleanModeUI({ state, deps }) {
   }
 
   function closeModal() {
+    releaseExamPlan();
     const el = deps.rootEl();
     if (!el) return;
     const modal = el.querySelector('#uc-modal');
@@ -814,17 +835,15 @@ export function createCleanModeUI({ state, deps }) {
 
   async function openRoomModal() {
     openModal('空闲教室', '<div class="uc-loading">加载教学楼</div>', '', { mode: 'compact' });
+    // 教室目录返回时可能已换成考表，只能更新发起请求的那一屏。
+    const pending = deps.rootEl()?.querySelector('#uc-modal-body .uc-loading');
+    const stillOpen = () => pending?.isConnected && pending.closest('#uc-modal.open');
     try {
       await deps.ensureRoomCatalogLoaded(false);
-      // 用户可能在加载期间关闭了弹窗：此时不再强行重开（否则会出现"关闭后又自己弹出来"）
-      const el = deps.rootEl();
-      const modal = el && el.querySelector('#uc-modal');
-      if (!modal || !modal.classList.contains('open')) return;
+      if (!stillOpen()) return;
       openModal('空闲教室', deps.roomPickerHtml(), `<span class="uc-sub">选择楼栋查看教室×节次占用（对齐教室使用状况）</span>`, { mode: 'room' });
     } catch (error) {
-      const el = deps.rootEl();
-      const modal = el && el.querySelector('#uc-modal');
-      if (!modal || !modal.classList.contains('open')) return;
+      if (!stillOpen()) return;
       openModal('空闲教室', `<div class="uc-empty">${deps.escapeHtml(error && error.message || error)}</div>`, '', { mode: 'compact' });
     }
   }

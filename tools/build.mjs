@@ -3,6 +3,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { build, transform } from 'esbuild';
+import { mergeAdjacentCssRules } from './css-optimizer.mjs';
+import { minifySvgTemplate } from './svg-optimizer.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHECK_ONLY = process.argv.includes('--check');
@@ -96,7 +98,8 @@ const readableCssPlugin = {
     context.onLoad({ filter: /\.css$/ }, async ({ path: cssPath }) => {
       const css = await readFile(cssPath, 'utf8');
       const minified = await transform(css, { loader: 'css', minify: true });
-      const escaped = minified.code
+      const optimized = mergeAdjacentCssRules(minified.code);
+      const escaped = optimized
         .replace(/\\/g, '\\\\')
         .replace(/`/g, '\\`')
         .replace(/\$\{/g, '\\${');
@@ -104,6 +107,21 @@ const readableCssPlugin = {
         contents: `export default \`${escaped}\`;`,
         loader: 'js',
       };
+    });
+  },
+};
+
+const inlineSvgTemplatePlugin = {
+  name: 'inline-svg-template',
+  setup(context) {
+    context.onLoad({ filter: /background-presets\.js$/ }, async ({ path: jsPath }) => {
+      const source = await readFile(jsPath, 'utf8');
+      const templatePattern = /`((?:\\.|[^`\\])*)`/g;
+      const contents = source.replace(templatePattern, (template, body) => {
+        if (body.includes('${') || !/<(?:svg|path|rect|circle|linearGradient|radialGradient|stop)\b/.test(body)) return template;
+        return '`' + minifySvgTemplate(body) + '`';
+      });
+      return { contents, loader: 'js' };
     });
   },
 };
@@ -123,7 +141,8 @@ const inlineCssTemplatePlugin = {
         const body = m[1];
         if (body.includes('${')) continue;
         const minified = await transform(body, { loader: 'css', minify: true });
-        const escaped = minified.code
+        const optimized = mergeAdjacentCssRules(minified.code);
+        const escaped = optimized
           .replace(/\\/g, '\\\\')
           .replace(/`/g, '\\`')
           .replace(/\$\{/g, '\\${');
@@ -175,7 +194,7 @@ async function compileTarget(target, commonMetadata) {
     sourcemap: false,
     write: false,
     metafile: true,
-    plugins: [readableCssPlugin, inlineCssTemplatePlugin],
+    plugins: [readableCssPlugin, inlineCssTemplatePlugin, inlineSvgTemplatePlugin],
     banner: { js: banner },
     logLevel: 'silent',
   });

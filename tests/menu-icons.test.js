@@ -39,9 +39,9 @@ test('unknown entries get the neutral fallback instead of an empty icon', () => 
 });
 
 test('service entries in clean mode map to distinct icons', () => {
-  const labels = ['空闲教室', '教学评估', '培养方案', '转专业申请', '补办火车票优惠卡', '补办学生证', '期末成绩缓考申请', '替代课申请', '创新/创业'];
+  const labels = ['空闲教室', '考表', '教学评估', '培养方案', '转专业申请', '补办火车票优惠卡', '补办学生证', '期末成绩缓考申请', '替代课申请', '创新/创业'];
   const keys = labels.map((label) => resolveMenuIconKey(label, ''));
-  assert.deepEqual(keys, ['room', 'star', 'plan', 'swap', 'ticket', 'idcard', 'clipboard', 'swap', 'bulb']);
+  assert.deepEqual(keys, ['room', 'clipboard', 'star', 'plan', 'swap', 'ticket', 'idcard', 'clipboard', 'swap', 'bulb']);
 });
 
 test('menuIconSvg emits a self-contained svg using currentColor', () => {

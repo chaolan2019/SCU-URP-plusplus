@@ -603,25 +603,19 @@ export function prewarmBackground(doc, background) {
   if (!root) return false;
   const bg = normalizeBackground(background);
   if (bg.kind === 'none') return false;
+  // document-start 尚不能辨认登录页或中转页。动态背景只预解码，等业务页确认后再启用样式。
+  if (isVideoBackground(bg)) return true;
+  if (bg.kind === 'preset') {
+    preloadAnimatedPreset(getBackgroundPreset(bg.value));
+    return true;
+  }
   root.classList.toggle('urppp-bg-dark-boost', bg.darkBoost);
   root.classList.toggle('urppp-bg-blur-on', bg.blurEnabled && bg.blur > 0);
   root.style.setProperty('--urppp-bg-mask', backgroundMaskValue(bg));
   root.style.setProperty('--urppp-bg-blur', backgroundBlurValue(bg));
   root.classList.add('urppp-custom-bg');
-  if (isVideoBackground(bg)) {
-    root.classList.add('urppp-custom-bg-video');
-    return true;
-  }
   root.style.setProperty('--urppp-bg-image', backgroundCssValue(bg));
-  if (bg.kind === 'preset') {
-    const preset = getBackgroundPreset(bg.value);
-    if (preset) {
-      root.classList.add('urppp-custom-bg-animated');
-      preloadAnimatedPreset(preset);
-    }
-  } else if (bg.value) {
-    startImagePreload(bg.value);
-  }
+  if (bg.value) startImagePreload(bg.value);
   return true;
 }
 

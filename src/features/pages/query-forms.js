@@ -454,19 +454,11 @@ export function createQueryFormsBeautifier({
   function scheduleEnsureQueryChosen() {
     if (window.__urpppChosenScheduleBound) return;
     window.__urpppChosenScheduleBound = true;
-    const delays = [0, 200, 600, 1500, 3000];
-    delays.forEach((ms) => setTimeout(() => {
+    // 单一有界时间表覆盖页面脚本的异步初始化窗口，避免再叠加 500ms interval 重复扫描。
+    [0, 200, 600, 1500, 3000, 5000, 8000].forEach((ms) => setTimeout(() => {
       ensureQueryChosen();
       bindAllChosenNoPierce();
     }, ms));
-    let tries = 0;
-    const timer = setInterval(() => {
-      tries += 1;
-      const ok = ensureQueryChosen();
-      bindAllChosenNoPierce();
-      // jQuery/chosen 就绪后多试几次，不必无限跑
-      if ((ok && tries > 3) || tries > 15) clearInterval(timer);
-    }, 500);
   }
 
   // 空闲教室：楼栋列表轻量标记（校区标题 / 楼栋项 / 当前高亮）
