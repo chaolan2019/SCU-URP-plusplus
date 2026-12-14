@@ -77,7 +77,7 @@ export function createCleanModeUI({ state, deps }) {
       if (!markCleanUiBound(node, 'examPlan')) return;
       node.addEventListener('click', () => {
         openModal('考试安排', '<div class="uc-empty" role="status"></div>', examPlanFooter, { mode: 'exam' });
-        disposeExamPlan = mountExamPlan(deps.rootEl().querySelector('#uc-modal'), node);
+        disposeExamPlan = mountExamPlan(deps.rootEl().querySelector('#uc-modal'), node, deps);
       });
     });
     scope.querySelectorAll('[data-action="room"]').forEach((node) => {

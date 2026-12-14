@@ -1,4 +1,7 @@
 /** 考表和考风考纪测试共用教务原页。出题、提交、判分及通过后的跳转均由原页处理。 */
+import { readExamPlan } from './exam-data.js';
+import { showExamCards } from './exam-cards.js';
+
 const EXAM_PLAN_PATH = '/student/examinationManagement/examPlan/index';
 
 const modalCss = /* @urppp-css */ `
@@ -52,7 +55,45 @@ function prepareExamPage(frame) {
   return '';
 }
 
-export function mountExamPlan(modal, trigger) {
+// 教务系统可整页跳转，也可在测试提交后异步替换正文。每次仅观察当前文档。
+function watchExamResults(frame, body, deps) {
+  const doc = frame.contentDocument;
+  const cards = document.createElement('section');
+  cards.className = 'uc-exams';
+  cards.setAttribute('aria-label', '考试列表');
+  let pending;
+  let previous = '';
+  function update() {
+    if (!frame.isConnected || frame.contentDocument !== doc) return;
+    const plan = readExamPlan(doc);
+    const key = plan ? JSON.stringify(plan) : '';
+    if (previous === key) return;
+    if (plan) {
+      showExamCards(cards, plan, deps);
+      if (!cards.isConnected) body.appendChild(cards);
+      frame.hidden = true;
+    } else {
+      cards.remove();
+      frame.hidden = false;
+    }
+    previous = key;
+  }
+  const observer = new MutationObserver(() => {
+    clearTimeout(pending);
+    pending = setTimeout(update, 80);
+  });
+  update();
+  observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
+  return () => {
+    observer.disconnect();
+    clearTimeout(pending);
+    cards.onclick = null;
+    cards.remove();
+    frame.hidden = false;
+  };
+}
+
+export function mountExamPlan(modal, trigger, deps) {
   const body = modal.querySelector('#uc-modal-body');
   const refresh = modal.querySelector('[data-exam-refresh]');
   const status = body.querySelector('[role="status"]');
@@ -61,6 +102,7 @@ export function mountExamPlan(modal, trigger) {
   body.appendChild(style);
   let frame;
   let timer;
+  let stopWatching;
 
   function report(message) {
     clearTimeout(timer);
@@ -71,6 +113,8 @@ export function mountExamPlan(modal, trigger) {
   }
 
   function unload() {
+    stopWatching?.();
+    stopWatching = null;
     clearTimeout(timer);
     if (!frame) return;
     frame.onload = frame.onerror = null;
@@ -88,8 +132,13 @@ export function mountExamPlan(modal, trigger) {
     // 保持真实视口尺寸，教务页初始化时会测量表格宽度。
     frame.style.visibility = 'hidden';
     frame.onload = () => {
-      try { report(prepareExamPage(frame)); }
-      catch (_) { report('无法在卡片内显示，请打开教务原页。'); }
+      stopWatching?.();
+      stopWatching = null;
+      try {
+        const message = prepareExamPage(frame);
+        report(message);
+        if (!message) stopWatching = watchExamResults(frame, body, deps);
+      } catch (_) { report('无法在卡片内显示，请打开教务原页。'); }
     };
     frame.onerror = () => report('加载失败，请刷新或打开教务原页。');
     timer = setTimeout(() => report('加载时间较长，请刷新或打开教务原页。'), 15000);
