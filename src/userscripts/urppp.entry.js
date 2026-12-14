@@ -182,6 +182,8 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   }
   // 保留宽泛 @match，但非两个主站入口不执行主插件，避免 HTTPS/其他 SCU 子站被误美化。
   if (!isMainBeautifyTarget) return;
+  // 考表使用教务原页，避免在内层重复启动壁纸、导航及插件宿主。
+  if (window.frameElement?.classList.contains('uc-exam-frame')) return;
 
   // ===== 移动端早期适配（UA 检测，document-start 阶段执行） =====
   // 教务系统部分页面无 viewport meta：手机浏览器默认按 980px 布局渲染再整体缩放，
