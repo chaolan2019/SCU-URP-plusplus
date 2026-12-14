@@ -8,6 +8,7 @@ import {
   resolveTransitionOrigin,
   runThemeRefreshTransition,
   shouldUseSvgRefraction,
+  warmThemeTransition,
 } from '../src/features/settings/theme-transition.js';
 import { buildSettingsPanelHtml } from '../src/features/settings/panel-template.js';
 import { CORE_CONFIG_KEYS } from '../src/features/settings/config-backup.js';
@@ -60,11 +61,23 @@ test('computeRefractionFrame strictly enforces no-fold optical displacement cap 
   assert.ok(Math.abs((mid.y + mid.size / 2) - 200) < 0.01);
 });
 
-test('shouldUseSvgRefraction disables heavy fullscreen SVG filter on Android/mobile and enables on desktop', () => {
+test('macOS skips the snapshot filter and its prewarm even on a high-core desktop', () => {
+  const win = {
+    navigator: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', hardwareConcurrency: 10 },
+    matchMedia: () => ({ matches: false }),
+  };
+  const doc = { documentElement: {}, startViewTransition() {} };
+  assert.equal(shouldUseSvgRefraction(win, doc), false);
+  assert.equal(warmThemeTransition(doc, win), false);
+});
+
+test('Windows and mobile skip SVG refraction while eligible Linux desktops retain it', () => {
   assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36' } }, null), false);
   assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/134.0.0.0', hardwareConcurrency: 8 } }, null), false);
   assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0)', hardwareConcurrency: 2 } }, null), false);
-  assert.equal(shouldUseSvgRefraction({ navigator: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' } }, { documentElement: { classList: { contains: (c) => c === 'urppp-mobile' } } }), false);
+  const desktop = { navigator: { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)', hardwareConcurrency: 8 } };
+  assert.equal(shouldUseSvgRefraction(desktop, null), true);
+  assert.equal(shouldUseSvgRefraction(desktop, { documentElement: { classList: { contains: (c) => c === 'urppp-mobile' } } }), false);
 });
 
 test('computeClipPercents converts pixel origin and radius into CSS Shapes percentages', () => {

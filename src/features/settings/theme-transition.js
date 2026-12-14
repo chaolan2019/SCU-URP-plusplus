@@ -1,15 +1,14 @@
 /**
  * @file 主题切换全屏真实光学水波折射转场（Liquid Refraction Wipe）
  *
- * 跨平台双级物理管线（Mac / Windows / Android 均清晰、带圆形遮罩且丝滑）：
+ * 主题切换渲染顺序：
  * 1. 宿主上下文穿透：在油猴（Tampermonkey）@grant 沙箱下优先使用 unsafeWindow.document 调用
  *    原生 startViewTransition，避免沙箱 Proxy 隐藏或拦截 API 导致静默退化到无遮罩路径。
  * 2. 纯原生 CSS @keyframes 百分比圆形遮罩揭示：用百分比坐标与参考半径（免疫 Chromium 高 DPI
  *    设备下 view-transition 伪元素 px 坐标缩放 bug，且摆脱 WAAPI pseudoElement 沙箱差异），
  *    从点击点向外揭示新主题并叠加轻微径向透镜涌动（scale 1.03->1）。
  * 3. 波前明暗偶极子光学层（Canvas）：迎光亮脊 + 外沿冷灰折射暗谷 + 两道衰减余波涟漪，
- *    零彩色发光、零粒子，浅/暗色均清晰；移动端跳过全屏 SVG 滤镜并锁定 dpr=1，桌面端叠加零模糊
- *    256x256 实时 feDisplacementMap 真实像素折射（带帧耗时自动熔断保护）。
+ *    macOS、Windows 和移动端只绘制波前，其他支持的设备可叠加 SVG 位移滤镜。
  */
 
 const VT_STYLE_ID = 'urppp-skin-vt-style';
@@ -180,9 +179,8 @@ export function shouldUseSvgRefraction(
       return false;
     }
     const ua = (win && win.navigator && win.navigator.userAgent) || '';
-    // Windows Edge/D3D 合成路径上，View Transition 整组 SVG filter 会压掉新快照的 clip/mask。
-    // Windows 保留原生快照揭示与 Canvas 波前，关闭整组 SVG 位移滤镜以避免遮罩层被绕过。
-    if (/Windows NT|Win64|Win32/i.test(ua)) return false;
+    // macOS 和 Windows 的 Edge 会在整组快照应用 SVG 滤镜时忽略新快照的遮罩，即使动画仍在运行。
+    if (/Windows NT|Win64|Win32|Macintosh|Mac OS X/i.test(ua)) return false;
     if (/Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua)) return false;
     if (win && typeof win.matchMedia === 'function') {
       const vw = Number(win.innerWidth) || 0;
