@@ -53,6 +53,7 @@ import {
   BACKGROUND_KEY,
   applyBackground,
   createBackgroundController,
+  isVideoBackground,
   normalizeBackground,
   prewarmBackground,
   refreshBackgroundContrast,
@@ -1259,6 +1260,34 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
     );
     try { return applyBackground(document, bg || readCustomBackground(), merged); } catch (_) { return false; }
   }
+
+  function hasLoginForm() {
+    return !!document.getElementById('formContent') && !!document.querySelector('.form-signin');
+  }
+
+  function applyInitialBackground(isLoginPage) {
+    const bg = readCustomBackground();
+    if (bg.kind !== 'preset' && !isVideoBackground(bg)) return applyCustomBackground(bg);
+    // 登录页没有 internal.css，直接插入动图会挤走表单。空白跳转页也不该只露出壁纸。
+    if (isLoginPage) return;
+    const hasContent = () => document.getElementById('navbar') || document.getElementById('sidebar')
+      || Array.from(document.body.children).some(el => !el.id.startsWith('urppp-') && el.offsetHeight > 0);
+    if (hasContent()) return applyCustomBackground(bg);
+
+    // 部分页面异步填充内容。只在空壳页等待，首次有内容后立即解绑。
+    const observer = new MutationObserver(() => {
+      if (!hasContent()) return;
+      stop();
+      if (!hasLoginForm()) applyCustomBackground();
+    });
+    function stop() {
+      observer.disconnect();
+      window.removeEventListener('pagehide', stop);
+    }
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('pagehide', stop, { once: true });
+  }
+
   const backgroundController = createBackgroundController({
     doc: document,
     read: readCustomBackground,
@@ -4763,7 +4792,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     if (!document.body) { setTimeout(init, 10); return; }
     // 弹窗内层只走轻量路径：整套美化、特性路由与联网预加载在这里都是纯开销
     if (isEmbeddedRecommendPage()) { initEmbeddedRecommend(); return; }
-    const cleanBootRequired = isCleanDefault() && isHomePage() && !!window.__urpppCleanMode;
+    const isLoginPage = hasLoginForm();
+    const cleanBootRequired = !isLoginPage && isCleanDefault() && isHomePage() && !!window.__urpppCleanMode;
     if (cleanBootRequired) {
       // 在首屏美化开始前建立默认清爽启动状态，防止普通页面路径抢先解除遮罩。
       window.__urpppCleanBootPending = true;
@@ -4778,7 +4808,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     }
     injectAllStoreThemeStyles();
     applyTheme(getCurrent());
-    try { applyCustomBackground(); } catch (_) { /* ignore */ }
+    try { applyInitialBackground(isLoginPage); } catch (error) { console.warn('[URP++] background init', error); }
 
     // 商店主题卡片样式不阻塞首屏；设置面板打开时仍会先注入缓存，随后按需补齐。
     scheduleStoreCardStylePreload();
@@ -4802,8 +4832,6 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       });
     }, true);
 
-    // 根据是否存在登录表单判断页面类型
-    const isLoginPage = !!document.getElementById('formContent') && !!document.querySelector('.form-signin');
     if (isLoginPage) {
       rebuild();
       try { applyBrandFavicon(); } catch (_) {}
