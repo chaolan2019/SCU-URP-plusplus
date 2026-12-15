@@ -6,6 +6,7 @@
 import { gmGet, gmSet } from '../../core/gm.js';
 
 const SEAT_STORAGE_KEY = 'urppp_course_select_auto_seat_v1';
+const EXCLUDE_EMPTY_STORAGE_KEY = 'urppp_course_select_exclude_empty_v1';
 
 function asArray(value) {
   if (Array.isArray(value)) return value;
@@ -122,6 +123,14 @@ function writeSeatEnabled(enabled) {
   try { gmSet(SEAT_STORAGE_KEY, enabled ? '1' : '0'); } catch (_) { /* ignore */ }
 }
 
+function readExcludeEmpty() {
+  try { return gmGet(EXCLUDE_EMPTY_STORAGE_KEY, '1') !== '0'; } catch (_) { return true; }
+}
+
+function writeExcludeEmpty(enabled) {
+  try { gmSet(EXCLUDE_EMPTY_STORAGE_KEY, enabled ? '1' : '0'); } catch (_) { /* ignore */ }
+}
+
 function applyTimeFilterLabels(doc, page) {
   const table = doc.querySelector('#myselectTable #courseTable');
   if (!table) return 0;
@@ -188,6 +197,14 @@ function cellTextAt(row, index) {
   return cleanText(row.cells[index].textContent || '');
 }
 
+function parseRemainingSeats(text) {
+  const left = cleanText(text).split('/')[0] || '';
+  const match = left.match(/-?\d+(?:\.\d+)?/);
+  if (!match) return null;
+  const value = Number(match[0]);
+  return Number.isFinite(value) ? value : null;
+}
+
 function creditMatches(text, query) {
   const wanted = cleanText(query);
   if (!wanted) return true;
@@ -200,18 +217,20 @@ function creditMatches(text, query) {
   return cell.includes(wanted);
 }
 
-function applyCourseFilter(doc, { selected, examType, creditQuery } = {}) {
+function applyCourseFilter(doc, { selected, examType, creditQuery, excludeEmpty = false } = {}) {
   const tables = Array.from(doc.querySelectorAll('#courseList_div > table, #courseList_table, #rxk_tab'));
   const unique = Array.from(new Set(tables));
   const hasTime = !!(selected && selected.size);
   const exam = cleanText(examType);
   const credit = cleanText(creditQuery);
-  const active = hasTime || !!exam || !!credit;
+  const excludeLow = !!excludeEmpty;
+  const active = hasTime || !!exam || !!credit || excludeLow;
 
   unique.forEach((table) => {
     const headers = Array.from(table.querySelectorAll(':scope > thead th')).map((th) => cleanText(th.textContent || ''));
     const examIndex = headers.findIndex((text) => text.includes('考试类型'));
     const creditIndex = headers.findIndex((text) => text === '学分' || text.includes('课程学分'));
+    const seatIndex = headers.findIndex((text) => text.includes('课余量') || text.includes('已选人数'));
     const rows = Array.from(table.querySelectorAll(':scope > tbody > tr'));
     let index = 0;
     while (index < rows.length) {
@@ -228,6 +247,10 @@ function applyCourseFilter(doc, { selected, examType, creditQuery } = {}) {
       if (hasTime) show = group.some((item) => textMatchesSelected(timeCellText(item), selected));
       if (show && exam && examIndex >= 0) show = cellTextAt(main, examIndex).includes(exam);
       if (show && credit && creditIndex >= 0) show = creditMatches(cellTextAt(main, creditIndex), credit);
+      if (show && excludeLow && seatIndex >= 0) {
+        const remaining = parseRemainingSeats(cellTextAt(main, seatIndex));
+        if (remaining !== null && remaining < 1) show = false;
+      }
       if (!active) show = true;
       group.forEach((item) => {
         if (item.hidden === !show) return;
@@ -237,12 +260,13 @@ function applyCourseFilter(doc, { selected, examType, creditQuery } = {}) {
   });
 }
 
-function createTimeFilterController({ page, doc }) {
+function createTimeFilterController({ page, doc, excludeEmpty = false }) {
   let panel = null;
   let observer = null;
   let frame = 0;
   let examType = '';
   let creditQuery = '';
+  let excludeEmptyEnabled = !!excludeEmpty;
   let examSelect = null;
   let creditInput = null;
   const selected = new Set();
@@ -291,7 +315,7 @@ function createTimeFilterController({ page, doc }) {
   };
 
   const applyFilter = () => {
-    try { applyCourseFilter(doc, { selected, examType, creditQuery }); } catch (_) { /* ignore */ }
+    try { applyCourseFilter(doc, { selected, examType, creditQuery, excludeEmpty: excludeEmptyEnabled }); } catch (_) { /* ignore */ }
   };
 
   const createFilterControl = (kind) => {
@@ -472,6 +496,10 @@ function createTimeFilterController({ page, doc }) {
     bind,
     render,
     applyFilter,
+    setExcludeEmpty(value) {
+      excludeEmptyEnabled = !!value;
+      applyFilter();
+    },
     toggleSlot,
     destroy() {
       if (observer) observer.disconnect();
@@ -482,9 +510,11 @@ function createTimeFilterController({ page, doc }) {
   };
 }
 
-function createSeatController({ page, doc }) {
+function createSeatController({ page, doc, excludeEmpty = readExcludeEmpty(), onExcludeEmptyChange } = {}) {
   let enabled = readSeatEnabled();
+  let excludeEnabled = !!excludeEmpty;
   let checkbox = null;
+  let excludeCheckbox = null;
   let refreshButton = null;
   let status = null;
   let scheduled = false;
@@ -619,6 +649,7 @@ function createSeatController({ page, doc }) {
 
   const syncControls = () => {
     if (checkbox) checkbox.checked = enabled;
+    if (excludeCheckbox) excludeCheckbox.checked = excludeEnabled;
     if (refreshButton) refreshButton.disabled = !enabled;
   };
 
@@ -636,6 +667,7 @@ function createSeatController({ page, doc }) {
     const existing = doc.getElementById('urppp-cs-toolbar');
     if (existing) {
       checkbox = existing.querySelector('#urppp-cs-auto-seat');
+      excludeCheckbox = existing.querySelector('#urppp-cs-exclude-empty');
       refreshButton = existing.querySelector('#urppp-cs-refresh');
       status = existing.querySelector('#urppp-cs-status');
       syncControls();
@@ -646,10 +678,11 @@ function createSeatController({ page, doc }) {
     const bar = doc.createElement('div');
     bar.id = 'urppp-cs-toolbar';
     bar.className = 'urppp-cs-toolbar';
-    bar.innerHTML = `<label class="urppp-cs-switch"><input type="checkbox" id="urppp-cs-auto-seat"${enabled ? ' checked' : ''}><span>自动显示已选人数</span></label><button type="button" class="urppp-cs-refresh" id="urppp-cs-refresh">刷新已选人数</button><span class="urppp-cs-status" id="urppp-cs-status" aria-live="polite"></span>`;
+    bar.innerHTML = `<label class="urppp-cs-switch"><input type="checkbox" id="urppp-cs-auto-seat"${enabled ? ' checked' : ''}><span>自动显示已选人数</span></label><label class="urppp-cs-switch"><input type="checkbox" id="urppp-cs-exclude-empty"${excludeEnabled ? ' checked' : ''}><span>自动排除余量&lt;1</span></label><button type="button" class="urppp-cs-refresh" id="urppp-cs-refresh">刷新已选人数</button><span class="urppp-cs-status" id="urppp-cs-status" aria-live="polite"></span>`;
     if (host.mode === 'before' && host.el.parentNode) host.el.parentNode.insertBefore(bar, host.el);
     else host.el.appendChild(bar);
     checkbox = bar.querySelector('#urppp-cs-auto-seat');
+    excludeCheckbox = bar.querySelector('#urppp-cs-exclude-empty');
     refreshButton = bar.querySelector('#urppp-cs-refresh');
     status = bar.querySelector('#urppp-cs-status');
     checkbox.addEventListener('change', () => {
@@ -662,6 +695,12 @@ function createSeatController({ page, doc }) {
         resetAutoLinks();
         setStatus('');
       }
+    });
+    excludeCheckbox.addEventListener('change', () => {
+      excludeEnabled = !!excludeCheckbox.checked;
+      writeExcludeEmpty(excludeEnabled);
+      if (typeof onExcludeEmptyChange === 'function') onExcludeEmptyChange(excludeEnabled);
+      syncControls();
     });
     refreshButton.addEventListener('click', () => { refresh(); });
     syncControls();
@@ -722,9 +761,15 @@ export function startCourseSelectEnhance({ win, doc, ensureStyles } = {}) {
     return page.__urpppCourseSelectEnhance;
   }
 
-  const timeFilter = createTimeFilterController({ page, doc: d });
+  const excludeEmpty = readExcludeEmpty();
+  const timeFilter = createTimeFilterController({ page, doc: d, excludeEmpty });
   installSiteTimeHooks(page, timeFilter);
-  const seat = createSeatController({ page, doc: d });
+  const seat = createSeatController({
+    page,
+    doc: d,
+    excludeEmpty,
+    onExcludeEmptyChange: (value) => timeFilter.setExcludeEmpty(value),
+  });
   const observer = new MutationObserver(() => {
     timeFilter.bind();
     timeFilter.applyFilter();

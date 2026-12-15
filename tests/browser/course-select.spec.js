@@ -3,11 +3,12 @@ import { loadUrpFixture } from './support/urp-fixture.js';
 
 const fixtureUrl = 'http://zhjw.scu.edu.cn:8080/student/courseSelect/freeCourse/index?fajhh=202503250927';
 
-async function loadCourseSelect(page, values) {
+async function loadCourseSelect(page, values, beforeUserscript) {
   const fixture = await loadUrpFixture(page, {
     fixture: 'course-select',
     url: fixtureUrl,
     values,
+    beforeUserscript,
   });
   await expect(page.locator('#urppp-cs-toolbar')).toBeVisible({ timeout: 15000 });
   return fixture;
@@ -61,7 +62,7 @@ test('已选人数默认自动显示，可刷新，也可关闭开关', async ({
   const toolbarBackground = await page.locator('#urppp-cs-toolbar').evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(toolbarBackground).toBe('rgba(0, 0, 0, 0)');
   const chipBackground = await page.locator('#div-timetj > span').first().evaluate((el) => getComputedStyle(el).backgroundColor);
-  const switchBackground = await page.locator('#urppp-cs-toolbar .urppp-cs-switch').evaluate((el) => getComputedStyle(el).backgroundColor);
+  const switchBackground = await page.locator('#urppp-cs-toolbar .urppp-cs-switch').first().evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(chipBackground).toBe(switchBackground);
 
   await page.evaluate(() => { window.__seatCounts['2025-2026-2-1_101023020_01'] = 999; });
@@ -116,6 +117,32 @@ test('考试类型和学分筛选可组合过滤课程', async ({ page }) => {
   await expect(rows.nth(0)).toBeVisible();
   await expect(rows.nth(1)).toBeVisible();
   await expect(rows.nth(2)).toBeVisible();
+});
+
+test('自动排除课余量小于 1 的课程，并可关闭', async ({ page }) => {
+  await loadCourseSelect(page, undefined, async (p) => {
+    const row = p.locator('#rxk_tab tbody tr').nth(2);
+    await row.locator('td').nth(4).evaluate((td) => {
+      for (const node of td.childNodes) {
+        if (node.nodeType === 3) {
+          node.nodeValue = '0/';
+          break;
+        }
+      }
+    });
+  });
+  const rows = page.locator('#rxk_tab tbody tr');
+  const toggle = page.locator('#urppp-cs-exclude-empty');
+  await expect(toggle).toBeChecked();
+  await expect(toggle.locator('xpath=..')).toContainText('自动排除余量<1');
+  await expect(rows.nth(2)).toBeHidden();
+  await expect(rows.nth(0)).toBeVisible();
+
+  await toggle.uncheck();
+  await expect(rows.nth(2)).toBeVisible();
+
+  await toggle.check();
+  await expect(rows.nth(2)).toBeHidden();
 });
 
 test('时间筛选器支持多选并按选中时段过滤课程', async ({ page }) => {
