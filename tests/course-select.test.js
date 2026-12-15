@@ -25,6 +25,18 @@ test('buildTimeFilterSlots maps selected and pending courses to day_period cells
   assert.deepEqual(slots.get('2_3'), { selected: [], pending: ['通识自然课'] });
   assert.deepEqual(slots.get('2_4'), { selected: [], pending: ['通识自然课'] });
   assert.equal(slots.has('3_1'), false);
+
+  const planSlots = buildTimeFilterSlots({
+    bxkc: [JSON.stringify({
+      courseNum: '106000000',
+      classNum: '01',
+      termCode: '2025-2026-2-1',
+      kcm: '通识自然课',
+      kcsjddlist: [{ skxq: 4, skjc: 5, cxjc: 2 }],
+    })],
+  });
+  assert.deepEqual(planSlots.get('4_5'), { selected: [], pending: ['通识自然课'] });
+  assert.deepEqual(planSlots.get('4_6'), { selected: [], pending: ['通识自然课'] });
 });
 
 test('buildTimeFilterSlots tolerates missing or malformed records', () => {

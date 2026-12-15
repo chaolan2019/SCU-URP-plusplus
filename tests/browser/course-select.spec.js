@@ -78,3 +78,27 @@ test('已选人数默认自动显示，可刷新，也可关闭开关', async ({
   await expect(first).toHaveText('999');
   await expect(page.locator('#urppp-cs-refresh')).toBeEnabled();
 });
+
+test('时间筛选器支持多选并按选中时段过滤课程', async ({ page }) => {
+  await loadCourseSelect(page);
+  const rows = page.locator('#rxk_tab tbody tr');
+  await expect(rows).toHaveCount(3);
+
+  await page.locator('#courseTable td[id="1_5"]').click();
+  await expect(page.locator('#courseTable td[id="1_5"]')).toHaveAttribute('data-urppp-filter', '1');
+  await expect(page.locator('.urppp-slot-chip')).toHaveCount(1);
+  await expect(page.locator('.urppp-slot-chip')).toContainText('星期一第5节');
+  await expect(rows.nth(0)).toBeHidden();
+  await expect(rows.nth(1)).toBeVisible();
+  await expect(rows.nth(2)).toBeHidden();
+
+  await page.locator('#courseTable td[id="3_7"]').click();
+  await expect(page.locator('.urppp-slot-chip')).toHaveCount(2);
+  await expect(rows.nth(1)).toBeVisible();
+  await expect(rows.nth(2)).toBeVisible();
+
+  await page.locator('.urppp-slot-chip').filter({ hasText: '星期一第5节' }).locator('button').click();
+  await expect(page.locator('.urppp-slot-chip')).toHaveCount(1);
+  await expect(rows.nth(1)).toBeHidden();
+  await expect(rows.nth(2)).toBeVisible();
+});

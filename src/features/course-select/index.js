@@ -45,10 +45,13 @@ export function buildTimeFilterSlots({ yxkc = [], bxkc = [] } = {}) {
   const slots = new Map();
 
   asArray(yxkc).forEach((course) => {
-    if (!course || !Array.isArray(course.timeAndPlaceList)) return;
+    if (!course) return;
+    const timeList = Array.isArray(course.timeAndPlaceList)
+      ? course.timeAndPlaceList
+      : (Array.isArray(course.kcsjddlist) ? course.kcsjddlist : []);
     const label = courseLabel(course.courseName || course.kcm);
     if (!label) return;
-    course.timeAndPlaceList.forEach((place) => {
+    timeList.forEach((place) => {
       if (!place) return;
       const start = parseInt(place.classSessions || place.skjc, 10);
       const count = Math.max(1, parseInt(place.continuingSession || place.cxjc, 10) || 1);
@@ -63,10 +66,14 @@ export function buildTimeFilterSlots({ yxkc = [], bxkc = [] } = {}) {
     if (typeof course === 'string') {
       try { course = JSON.parse(course); } catch (_) { return; }
     }
-    if (!course || !Array.isArray(course.sjdd)) return;
+    if (!course) return;
+    // 自由选课用 sjdd；方案选课用 kcsjddlist，字段名不同但结构一致。
+    const timeList = Array.isArray(course.kcsjddlist)
+      ? course.kcsjddlist
+      : (Array.isArray(course.sjdd) ? course.sjdd : []);
     const label = courseLabel(course.kcm || course.courseName);
     if (!label) return;
-    course.sjdd.forEach((place) => {
+    timeList.forEach((place) => {
       if (!place) return;
       const start = parseInt(place.skjc, 10);
       const count = Math.max(1, parseInt(place.cxjc, 10) || 1);
@@ -140,14 +147,151 @@ function applyTimeFilterLabels(doc, page) {
   return labeled;
 }
 
+const WEEK_NAMES = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+
+function slotLabel(id) {
+  const parts = String(id || '').split('_');
+  const day = parseInt(parts[0], 10);
+  const period = parseInt(parts[1], 10);
+  if (!Number.isFinite(day) || !Number.isFinite(period) || day < 1 || day > 7) return String(id || '');
+  return `${WEEK_NAMES[day - 1]}第${period}节`;
+}
+
+function timeCellText(row) {
+  const cells = row && row.cells ? row.cells : [];
+  if (cells.length < 2) return '';
+  return cleanText(cells[cells.length - 2].textContent || '');
+}
+
+function textMatchesSelected(text, selected) {
+  const raw = String(text || '');
+  if (!raw) return false;
+  const dayMatch = raw.match(/星期([一二三四五六日天])/);
+  if (!dayMatch) return false;
+  const day = '一二三四五六日天'.indexOf(dayMatch[1]) + 1;
+  if (day < 1) return false;
+  const re = /(\d+)(?:\s*[-~－至]\s*(\d+))?\s*节/g;
+  let match;
+  while ((match = re.exec(raw))) {
+    const start = parseInt(match[1], 10);
+    const end = parseInt(match[2] || match[1], 10);
+    if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+    for (let period = start; period <= end; period += 1) {
+      if (selected.has(`${day}_${period}`)) return true;
+    }
+  }
+  return false;
+}
+
+function applyCourseFilter(doc, selected) {
+  const tables = Array.from(doc.querySelectorAll('#courseList_div > table, #courseList_table, #rxk_tab'));
+  const unique = Array.from(new Set(tables));
+  const active = !!(selected && selected.size);
+  unique.forEach((table) => {
+    const rows = Array.from(table.querySelectorAll(':scope > tbody > tr'));
+    let index = 0;
+    while (index < rows.length) {
+      const row = rows[index];
+      let span = 1;
+      Array.from(row.cells || []).forEach((cell) => {
+        const value = parseInt(cell.getAttribute('rowspan'), 10);
+        if (Number.isFinite(value) && value > span) span = value;
+      });
+      const group = rows.slice(index, index + span);
+      index += Math.max(1, span);
+      const show = !active || group.some((item) => textMatchesSelected(timeCellText(item), selected));
+      group.forEach((item) => {
+        if (item.hidden === !show) return;
+        item.hidden = !show;
+      });
+    }
+  });
+}
+
 function createTimeFilterController({ page, doc }) {
   let panel = null;
   let observer = null;
   let frame = 0;
+  const selected = new Set();
+
+  const markFilterCells = () => {
+    const table = doc.querySelector('#myselectTable #courseTable');
+    if (!table) return;
+    table.querySelectorAll('td[id]').forEach((td) => {
+      if (selected.has(td.id)) {
+        if (td.dataset.urpppFilter !== '1') td.dataset.urpppFilter = '1';
+      } else if (td.dataset.urpppFilter) {
+        delete td.dataset.urpppFilter;
+      }
+    });
+  };
+
+  const renderChips = () => {
+    const host = doc.getElementById('div-timetj');
+    if (!host) return;
+    host.querySelectorAll('.urppp-slot-chip').forEach((chip) => chip.remove());
+    const sorted = Array.from(selected).sort((left, right) => {
+      const [ld, lp] = left.split('_').map((value) => parseInt(value, 10));
+      const [rd, rp] = right.split('_').map((value) => parseInt(value, 10));
+      return (ld - rd) || (lp - rp);
+    });
+    sorted.forEach((id) => {
+      const chip = doc.createElement('span');
+      chip.className = 'urppp-slot-chip';
+      chip.dataset.urpppSlot = id;
+      const label = doc.createElement('span');
+      label.textContent = slotLabel(id);
+      const close = doc.createElement('button');
+      close.type = 'button';
+      close.textContent = '×';
+      close.setAttribute('aria-label', `移除 ${slotLabel(id)}`);
+      close.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        selected.delete(id);
+        syncSelection();
+      });
+      chip.appendChild(label);
+      chip.appendChild(close);
+      host.appendChild(chip);
+    });
+  };
+
+  const applyFilter = () => {
+    try { applyCourseFilter(doc, selected); } catch (_) { /* ignore */ }
+  };
+
+  const syncSelection = () => {
+    const sj = doc.getElementById('sj');
+    if (sj) sj.value = '0_0';
+    const oldPix = doc.getElementById('span-sjpix');
+    if (oldPix) oldPix.remove();
+    renderChips();
+    if (selected.size) {
+      const host = doc.getElementById('div-timetj');
+      if (host && !doc.getElementById('span-sjpix')) {
+        const marker = doc.createElement('span');
+        marker.id = 'span-sjpix';
+        marker.hidden = true;
+        marker.style.display = 'none';
+        host.appendChild(marker);
+      }
+    }
+    markFilterCells();
+    applyFilter();
+  };
+
+  const toggleSlot = (id) => {
+    if (!id) return;
+    if (selected.has(id)) selected.delete(id);
+    else selected.add(id);
+    syncSelection();
+  };
 
   const render = () => {
     frame = 0;
     try { applyTimeFilterLabels(doc, page); } catch (_) { /* ignore */ }
+    markFilterCells();
   };
   const schedule = () => {
     if (frame) return;
@@ -158,11 +302,22 @@ function createTimeFilterController({ page, doc }) {
     const target = event && event.target;
     if (target && target.matches && target.matches('input[name="kcId"]')) schedule();
   };
+  const onClick = (event) => {
+    const target = event && event.target;
+    if (!target || !target.closest) return;
+    const td = target.closest('#myselectTable #courseTable td[id]');
+    if (!td) return;
+    if (td.dataset.urpppSlot === 'pending' || target.closest('.div-kbt-trans')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    toggleSlot(td.id);
+  };
 
   const bind = () => {
     const nextPanel = doc.getElementById('div_kbt');
     if (!nextPanel) return;
-    if (nextPanel === panel) { render(); return; }
+    if (nextPanel === panel) { render(); applyFilter(); return; }
     if (observer) observer.disconnect();
     panel = nextPanel;
     observer = new MutationObserver(schedule);
@@ -173,15 +328,19 @@ function createTimeFilterController({ page, doc }) {
       attributeFilter: ['style', 'title'],
     });
     render();
+    applyFilter();
   };
 
   doc.addEventListener('change', onChange, true);
+  doc.addEventListener('click', onClick, true);
   return {
     bind,
     render,
+    applyFilter,
     destroy() {
       if (observer) observer.disconnect();
       doc.removeEventListener('change', onChange, true);
+      doc.removeEventListener('click', onClick, true);
     },
   };
 }
@@ -405,6 +564,7 @@ export function startCourseSelectEnhance({ win, doc, ensureStyles } = {}) {
   const seat = createSeatController({ page, doc: d });
   const observer = new MutationObserver(() => {
     timeFilter.bind();
+    timeFilter.applyFilter();
     seat.schedule();
   });
   observer.observe(d.body, { childList: true, subtree: true });
