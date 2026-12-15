@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>选课页 fixture</title>
+  <style>
+    html, body { margin: 0; color: #393939; background: #fff; font: 14px Arial, sans-serif; }
+    .page-content { padding: 16px; }
+    .table { border-collapse: collapse; }
+    .table td, .table th { border: 1px solid #ddd; padding: 6px 10px; }
+    .div-kbt { width: 28%; position: absolute; top: 0; right: 20px; background: #fff; }
+    .div-sxl { width: 150px; height: 20px; background-color: #7DB4D8; color: #fff; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar"></nav>
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content">
+    <div class="page-content" id="page-content-template">
+      <div id="div-timetj">
+        <span>有课余量的课程<input type="checkbox" checked /></span>
+        <input type="hidden" id="kyl" value="1" />
+      </div>
+      <div id="courseList_div">
+        <table id="rxk_tab" class="table">
+          <thead>
+            <tr>
+              <th>选择</th>
+              <th>课程</th>
+              <th>课余量/已选人数</th>
+            </tr>
+          </thead>
+          <tbody id="xirxkxkbody">
+            <tr>
+              <td><input type="checkbox" name="kcId" id="106000000_01_2025-2026-2-1" onclick="toggleCourse(this)" value='{"kch":"106000000","kxh":"01","zxjxjhh":"2025-2026-2-1","kcm":"通识自然课","sjdd":[{"skxq":2,"skjc":3,"cxjc":2}]}' /></td>
+              <td>通识自然课</td>
+              <td>30/<a title="点击查看" href="javascript:void(0);" onclick='viewXkCount("2025-2026-2-1","101023020","01", this);'>点击查看</a></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" name="kcId" id="106000002_01_2025-2026-2-1" value='{}' /></td>
+              <td>另一门课</td>
+              <td>120/<a title="点击查看" href="javascript:void(0);" onclick='viewXkCount("2025-2026-2-1","106000002","01", this);'>点击查看</a></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" name="kcId" id="106000003_01_2025-2026-2-1" value='{}' /></td>
+              <td>第三门课</td>
+              <td>80/<a title="点击查看" href="javascript:void(0);" onclick='viewXkCount("2025-2026-2-1","106000003","01", this);'>点击查看</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="div-kbt" id="div_kbt">
+        <div id="div_kb">
+          <div id="myselectTable"></div>
+        </div>
+        <div class="div-sxl"><label id="lal-sxl">点击打开时间筛选器</label></div>
+      </div>
+    </div>
+  </main>
+  <script>
+    window.yxkc = [{
+      courseName: '世界民族问题研究',
+      id: { coureSequenceNumber: '01' },
+      timeAndPlaceList: [{ classDay: 1, classSessions: 1, continuingSession: 2 }],
+    }];
+    window.bxkc = [];
+    window.__seatRequests = [];
+    window.__seatCounts = {
+      '2025-2026-2-1_101023020_01': 433,
+      '2025-2026-2-1_106000002_01': 87,
+      '2025-2026-2-1_106000003_01': 12,
+    };
+    window.viewXkCount = function () {};
+
+    function toggleCourse(input) {
+      const value = input.value;
+      if (input.checked) window.bxkc.push(value);
+      else window.bxkc = window.bxkc.filter((item) => item !== value);
+    }
+
+    window.fetch = function (url) {
+      const raw = String(url || '');
+      window.__seatRequests.push(raw);
+      const key = raw.split('/').slice(-3).join('_');
+      const count = window.__seatCounts[key];
+      return Promise.resolve({
+        ok: true,
+        text: function () { return Promise.resolve(String(count == null ? 0 : count)); },
+      });
+    };
+
+    function buildTimeFilter() {
+      let head = '<tr><th colspan="2">节次/时间</th>';
+      for (let day = 1; day <= 7; day += 1) head += '<th>' + day + '</th>';
+      head += '</tr>';
+      let body = '';
+      for (let period = 1; period <= 12; period += 1) {
+        body += '<tr><th id="0_' + period + '">' + period + '</th>';
+        for (let day = 1; day <= 7; day += 1) {
+          body += '<td id="' + day + '_' + period + '" style="height:45px;background-color:#8EBDDD;"></td>';
+        }
+        body += '</tr>';
+      }
+      document.getElementById('myselectTable').innerHTML =
+        '<table class="table table-bordered" id="courseTable"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+    }
+
+    buildTimeFilter();
+  </script>
+</body>
+</html>

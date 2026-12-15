@@ -1,0 +1,71 @@
+import { expect, test } from '@playwright/test';
+import { loadUrpFixture } from './support/urp-fixture.js';
+
+const fixtureUrl = 'http://zhjw.scu.edu.cn/student/courseSelect/freeCourse/index?fajhh=202503250927';
+
+async function loadCourseSelect(page, values) {
+  const fixture = await loadUrpFixture(page, {
+    fixture: 'course-select',
+    url: fixtureUrl,
+    values,
+  });
+  await expect(page.locator('#urppp-cs-toolbar')).toBeVisible({ timeout: 15000 });
+  return fixture;
+}
+
+function cell(page, id) {
+  return page.locator(`#courseTable td[id="${id}"]`);
+}
+
+test('选课时间筛选器显示已选课程，勾选新课程后同步显示', async ({ page }) => {
+  await loadCourseSelect(page);
+  const selected = cell(page, '1_1');
+  await expect(selected).toHaveAttribute('data-urppp-slot', 'selected');
+  await expect(selected).toHaveAttribute('data-urppp-label', '世界民族问题研究');
+  await expect(cell(page, '1_2')).toHaveAttribute('data-urppp-label', '世界民族问题研究');
+  await expect(cell(page, '2_1')).toHaveAttribute('data-urppp-slot', 'free');
+
+  await page.locator('[id="106000000_01_2025-2026-2-1"]').check();
+  await expect(cell(page, '2_3')).toHaveAttribute('data-urppp-slot', 'pending');
+  await expect(cell(page, '2_3')).toHaveAttribute('data-urppp-label', '通识自然课');
+  await expect(cell(page, '2_4')).toHaveAttribute('data-urppp-label', '通识自然课');
+});
+
+test('选课时间筛选器使用主题配色并保持可读', async ({ page }) => {
+  await loadCourseSelect(page, { urppp_theme_v3: 'dark', urppp_skin_v1: 'editorial' });
+  const selected = cell(page, '1_1');
+  await expect(selected).toHaveAttribute('data-urppp-slot', 'selected');
+  const style = await selected.evaluate((el) => {
+    const computed = getComputedStyle(el);
+    const after = getComputedStyle(el, '::after');
+    return { background: computed.backgroundColor, color: computed.color, content: after.content };
+  });
+  expect(style.background).not.toBe('rgb(142, 189, 221)');
+  expect(style.content).toContain('世界民族问题研究');
+});
+
+test('已选人数默认自动显示，可刷新，也可关闭开关', async ({ page }) => {
+  await loadCourseSelect(page);
+  const first = page.locator('a[onclick*="101023020"]');
+  const second = page.locator('a[onclick*="106000002"]');
+  const third = page.locator('a[onclick*="106000003"]');
+  await expect(first).toHaveText('433');
+  await expect(second).toHaveText('87');
+  await expect(third).toHaveText('12');
+  await expect(page.locator('#urppp-cs-auto-seat')).toBeChecked();
+  expect(await page.evaluate(() => window.__seatRequests.length)).toBe(3);
+
+  await page.evaluate(() => { window.__seatCounts['2025-2026-2-1_101023020_01'] = 999; });
+  await page.locator('#urppp-cs-refresh').click();
+  await expect(first).toHaveText('999');
+  expect(await page.evaluate(() => window.__seatRequests.length)).toBeGreaterThan(3);
+
+  await page.locator('#urppp-cs-auto-seat').uncheck();
+  await expect(first).toHaveText('点击查看');
+  await expect(second).toHaveText('点击查看');
+  await expect(page.locator('#urppp-cs-refresh')).toBeDisabled();
+
+  await page.locator('#urppp-cs-auto-seat').check();
+  await expect(first).toHaveText('999');
+  await expect(page.locator('#urppp-cs-refresh')).toBeEnabled();
+});

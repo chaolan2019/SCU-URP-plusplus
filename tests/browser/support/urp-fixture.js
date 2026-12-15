@@ -14,6 +14,7 @@ export const FIXTURE_URLS = {
   'menu-recommend': 'http://zhjw.scu.edu.cn/student/menu-recommend/page',
   'quit-course': 'http://zhjw.scu.edu.cn/student/courseSelect/quitCourse/index',
   'course-time-table': 'http://zhjw.scu.edu.cn/student/courseSelect/courseSelect/index',
+  'course-select': 'http://zhjw.scu.edu.cn/student/courseSelect/freeCourse/index?fajhh=202503250927',
   'drawer-offset': 'http://zhjw.scu.edu.cn/student/courseSelect/planCourse/index',
   calendar: 'http://zhjw.scu.edu.cn/index',
 };

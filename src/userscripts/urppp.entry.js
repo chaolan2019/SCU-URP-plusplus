@@ -80,6 +80,7 @@ import {
 import { createPlanTreeEnhance } from '../features/plan-enhance/plan-tree-enhance.js';
 import { parseSchoolCatalog, parseStudentCollege, parseTermOptions, parseTermSchedule } from '../features/plan-enhance/plan-course-evidence.js';
 import { loadMeiyuCodes } from '../features/plan-enhance/meiyu-courses.js';
+import { startCourseSelectEnhance } from '../features/course-select/index.js';
 import featureStyles from '../styles/features.css';
 import internalStyles from '../styles/internal.css';
 import calendarStyles from '../styles/calendar.css';
@@ -108,6 +109,7 @@ import scheduleExportStyles from '../styles/schedule-export.css';
 import settingsStyles from '../styles/settings.css';
 import tableBeautifyStyles from '../styles/table-beautify.css';
 import planEnhanceStyles from '../styles/plan-enhance.css';
+import courseSelectStyles from '../styles/pages/course-select.css';
 import navigationStyles from '../styles/navigation.css';
 import cleanModeStyles from '../styles/clean-mode.css';
 import dashboardStyles from '../styles/dashboard.css';
@@ -2491,6 +2493,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     bindTableWrapObserver();
     startLayerGuard();
     startDrawerOffsetSync();
+    try { startCourseSelectEnhance({ ensureStyles: ensureCourseSelectStyles }); } catch (_) { /* ignore */ }
     installConfirmDialogWhenReady();
     // 首页进行组件级重构
     const pageContent = document.querySelector('.page-content');
@@ -3923,6 +3926,8 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   function ensureRoomSelectorStyles() { ensureStyleOnce('urppp-room-selector-style', roomSelectorStyles); }
 
+  function ensureCourseSelectStyles() { ensureStyleOnce('urppp-course-select-style', courseSelectStyles); }
+
   function ensureTableBeautifyStyles() { ensureStyleOnce('urppp-table-beautify-style', tableBeautifyStyles); }
 
   function ensureMobileStyles() { ensureStyleOnce('urppp-mobile-style', mobileStyles); }
@@ -5030,6 +5035,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
         setTimeout(beautifyQueryForms, 300);
         scheduleCurriculumDrawerBeautify();
         startDrawerOffsetSync();
+        try { startCourseSelectEnhance({ ensureStyles: ensureCourseSelectStyles }); } catch (_) { /* ignore */ }
         beautifyPlanTree();
         initPlanEnhance();
         setTimeout(() => beautifyPlanTree(), 500);

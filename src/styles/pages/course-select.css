@@ -1,0 +1,205 @@
+/* 选课界面：时间筛选器重构 + 课余量/已选人数工具条 */
+#div_kbt {
+  width: min(520px, calc(100% - 24px)) !important;
+  right: 12px !important;
+  overflow: hidden !important;
+  background: var(--surface, #fff) !important;
+  border: 1px solid var(--border, #e5e7eb) !important;
+  border-radius: var(--radius, 14px) !important;
+  box-shadow: var(--shadow, 0 14px 40px rgba(0, 0, 0, .18)) !important;
+}
+
+#div_kbt #div_kb {
+  padding: 8px !important;
+  background: var(--surface, #fff) !important;
+}
+
+#div_kbt #myselectTable {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+#div_kbt #myselectTable #courseTable {
+  width: 100% !important;
+  margin: 0 !important;
+  border-collapse: separate !important;
+  border-spacing: 3px !important;
+  background: transparent !important;
+  table-layout: fixed !important;
+}
+
+#div_kbt #myselectTable #courseTable thead th {
+  padding: 2px 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--text-secondary, #6e6e73) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+}
+
+#div_kbt #myselectTable #courseTable tbody th {
+  width: 28px !important;
+  min-width: 28px !important;
+  padding: 0 2px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--text-secondary, #6e6e73) !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  text-align: center !important;
+}
+
+#div_kbt #myselectTable #courseTable td.urppp-time-cell {
+  position: relative !important;
+  height: 42px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background-color: var(--surface, #fff) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border, #e5e7eb) 70%, transparent) !important;
+  color: var(--text, #1d1d1f) !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  transition: background-color .15s ease !important;
+}
+
+#div_kbt #myselectTable #courseTable td.urppp-time-cell[data-urppp-slot="free"] {
+  background-color: color-mix(in srgb, var(--primary, #0071e3) 5%, var(--surface, #fff)) !important;
+}
+
+#div_kbt #myselectTable #courseTable td.urppp-time-cell[data-urppp-slot="selected"] {
+  background-color: color-mix(in srgb, var(--primary, #0071e3) 16%, var(--surface, #fff)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary, #0071e3) 30%, transparent) !important;
+}
+
+#div_kbt #myselectTable #courseTable td.urppp-time-cell[data-urppp-slot="pending"] {
+  background-color: color-mix(in srgb, var(--success, #15803d) 18%, var(--surface, #fff)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success, #15803d) 32%, transparent) !important;
+}
+
+#div_kbt #myselectTable #courseTable td.urppp-time-cell[data-urppp-slot="free"]:hover {
+  background-color: color-mix(in srgb, var(--primary, #0071e3) 11%, var(--surface, #fff)) !important;
+}
+
+#div_kbt #myselectTable #courseTable td.urppp-time-cell[data-urppp-slot="selected"]:hover {
+  background-color: color-mix(in srgb, var(--primary, #0071e3) 23%, var(--surface, #fff)) !important;
+}
+
+#div_kbt #myselectTable #courseTable td.urppp-time-cell[data-urppp-slot="pending"]:hover {
+  background-color: color-mix(in srgb, var(--success, #15803d) 25%, var(--surface, #fff)) !important;
+}
+
+#div_kbt #myselectTable #courseTable td.urppp-time-cell[data-urppp-slot="selected"]::after,
+#div_kbt #myselectTable #courseTable td.urppp-time-cell[data-urppp-slot="pending"]::after {
+  content: attr(data-urppp-label);
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  overflow: hidden;
+  color: var(--text, #1d1d1f);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+#div_kbt #myselectTable #courseTable td.urppp-time-cell[data-urppp-slot="pending"] > div {
+  background: transparent !important;
+  opacity: 1 !important;
+}
+
+#div_kbt .div-sxl {
+  background: var(--primary, #0071e3) !important;
+  border-radius: 0 0 0 12px !important;
+  box-shadow: none !important;
+}
+
+#div_kbt .div-sxl label {
+  color: var(--primary-foreground, #fff) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+#urppp-cs-toolbar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 6px 0 2px !important;
+  padding: 6px 9px !important;
+  border: 1px solid var(--border, #e5e7eb) !important;
+  border-radius: 10px !important;
+  background: var(--surface, #fff) !important;
+  color: var(--text, #1d1d1f) !important;
+  font-size: 12px !important;
+}
+
+#urppp-cs-toolbar .urppp-cs-switch {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  color: var(--text, #1d1d1f) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+}
+
+#urppp-cs-toolbar .urppp-cs-switch input {
+  width: 14px !important;
+  height: 14px !important;
+  margin: 0 !important;
+  accent-color: var(--primary, #0071e3) !important;
+}
+
+#urppp-cs-toolbar .urppp-cs-refresh {
+  flex: 0 0 auto !important;
+  padding: 3px 9px !important;
+  border: 1px solid var(--border, #e5e7eb) !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: var(--text, #1d1d1f) !important;
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+  cursor: pointer !important;
+}
+
+#urppp-cs-toolbar .urppp-cs-refresh:hover:not(:disabled) {
+  border-color: var(--primary, #0071e3) !important;
+  color: var(--primary, #0071e3) !important;
+}
+
+#urppp-cs-toolbar .urppp-cs-refresh:disabled {
+  opacity: .5 !important;
+  cursor: not-allowed !important;
+}
+
+#urppp-cs-toolbar .urppp-cs-status {
+  margin-left: 0 !important;
+  color: var(--text-secondary, #6e6e73) !important;
+  font-size: 11px !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 760px) {
+  #div_kbt {
+    width: calc(100% - 16px) !important;
+    right: 8px !important;
+  }
+
+  #urppp-cs-toolbar .urppp-cs-status {
+    margin-left: 0 !important;
+    width: 100% !important;
+    white-space: normal !important;
+  }
+}
