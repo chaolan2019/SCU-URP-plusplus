@@ -52,6 +52,7 @@ export function parseTermSchedule(raw, planCode = '') {
         name: cleanText(course.courseName || key),
         credit: credit > 0 ? credit : 0,
         category: cleanText(course.courseCategoryName || course.courseCategory || course.kclbmc),
+        attribute: cleanText(course.coursePropertiesName || course.courseAttributeName || course.courseAttribute || ''),
         restriction: cleanText(course.restrictedCondition || course.xkxzsm || course.selectRestriction),
         status: cleanText(course.selectCourseStatusName || course.studyModeName),
         college: cleanText(course.collegeName || course.kkxsjc || ''),
@@ -129,6 +130,8 @@ function mergeMetadata(target, source) {
   if (!target.sequence && (source.sequence || source.seq)) target.sequence = source.sequence || source.seq;
   if (!target.credit && source.credit) target.credit = source.credit;
   if (!target.category && source.category) target.category = source.category;
+  const attribute = source.attribute || source.attr;
+  if (!target.attribute && attribute) target.attribute = attribute;
   if (!target.restriction && source.restriction) target.restriction = source.restriction;
   if (!target.college && source.college) target.college = source.college;
   if (!target.collegeCode && source.collegeCode) target.collegeCode = source.collegeCode;
@@ -147,7 +150,7 @@ export function buildCourseUniverse({
     if (!byCode.has(code)) {
       byCode.set(code, {
         code, sequence: '', name: '', credit: 0, passed: false, inProgress: false,
-        category: '', restriction: '', college: '', collegeCode: '', term: '',
+        category: '', attribute: '', restriction: '', college: '', collegeCode: '', term: '',
       });
     }
     return byCode.get(code);

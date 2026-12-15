@@ -79,6 +79,7 @@ import {
 } from '../features/schedule-export/native-pdf.js';
 import { createPlanTreeEnhance } from '../features/plan-enhance/plan-tree-enhance.js';
 import { parseSchoolCatalog, parseStudentCollege, parseTermOptions, parseTermSchedule } from '../features/plan-enhance/plan-course-evidence.js';
+import { loadMeiyuCodes } from '../features/plan-enhance/meiyu-courses.js';
 import featureStyles from '../styles/features.css';
 import internalStyles from '../styles/internal.css';
 import calendarStyles from '../styles/calendar.css';
@@ -2016,10 +2017,11 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
           return parseStudentCollege(html).name;
         } catch (_) { return ''; }
       })();
-      const [currentCourses, passedCourses, termCourses, catalog, studentCollege] = await Promise.all([
-        currentPromise, passedPromise, historyPromise, catalogPromise, collegePromise,
+      const meiyuPromise = loadMeiyuCodes().catch(() => new Set());
+      const [currentCourses, passedCourses, termCourses, catalog, studentCollege, meiyuCodes] = await Promise.all([
+        currentPromise, passedPromise, historyPromise, catalogPromise, collegePromise, meiyuPromise,
       ]);
-      return { currentCourses, passedCourses, termCourses, catalog, studentCollege, planCode };
+      return { currentCourses, passedCourses, termCourses, catalog, studentCollege, meiyuCodes, planCode };
     })();
     planEvidenceCache = { key, promise };
     promise.catch(() => {

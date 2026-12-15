@@ -88,3 +88,16 @@ test('collectPlanCreditSummary aggregates root, groups, in-progress overlap, and
   assert.equal(summary.groups[2].inProgress, 2);
   assert.equal(summary.groups[2].gapAfterInProgress, 10);
 });
+
+test('a group that met its minimum passed credits is done even when required courses remain unread', () => {
+  const nodes = [{
+    tId: 'g1',
+    name: '通识先导课（5选1）(最低修读学分:2, 通过学分:2, 必修课未修读:4)',
+    children: [],
+  }];
+  const summary = collectPlanCreditSummary({ nodes });
+  assert.equal(summary.groups[0].gap, 0);
+  assert.equal(summary.groups[0].unstudiedRequired, 4);
+  assert.equal(summary.groups[0].done, true);
+  assert.equal(summary.unmetGroupCount, 0);
+});

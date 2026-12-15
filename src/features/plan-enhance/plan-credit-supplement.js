@@ -4,34 +4,11 @@
  */
 import { isBlankRestriction, normalizeCollegeName } from './plan-course-evidence.js';
 
-// 2024-2025 学年美育类选修课程清单（129 门）。
-const MEIYU_COURSE_LIST = [
-  '101001020', '101003020', '101004030', '101011020', '101015020', '101018020', '101019020',
-  '101021020', '101022020', '101023020', '101024020', '101025015', '101025020', '101026020',
-  '101028020', '101029020', '101030020', '101039020', '101075020', '101101020', '101103020',
-  '101641030', '101642020', '101643020', '101800030', '101801030', '101802020', '101922020',
-  '101923020', '101946030', '101947020', '101947030', '101954020', '101970020', '101998020',
-  '102590030', '104116020', '104178020', '104211020', '104294020', '104510020', '104511020',
-  '104633030', '104634020', '104635020', '104636020', '104662020', '104663020', '104666020',
-  '104673020', '104687020', '104688020', '104692030', '104694020', '104708020', '104712020',
-  '104737020', '104763020', '104780020', '104781020', '104782020', '105199020', '105235020',
-  '105237020', '105267020', '105299020', '105785020', '105798020', '106084020', '106211020',
-  '106442020', '106559020', '106560020', '106675020', '106676020', '106777020', '106900020',
-  '109069030', '109070020', '202513020', '204005020', '205300020', '301121010', '301150020',
-  '301484020', '302356020', '305011020', '305016020', '305017020', '305607020', '305608020',
-  '305796020', '305818020', '305972020', '305982020', '305985020', '305993020', '305994020',
-  '305997020', '309193020', '309445020', '309560025', '311256010', '503175020', '505101015',
-  '914019060', '914022020', '914023020', '914024020', '914025020', '914026020', '998020020',
-  '998021020', '998023020', '998027020', '998028020', '998030020', '998031020', '998037010',
-  '999005020', '999005030', '999006020', '999006030', '999007020', '999007030', '999008030',
-  '999009020', '999009030', '999012020',
-];
-export const MEIYU_CODES = new Set(MEIYU_COURSE_LIST);
-
 export const SUPPLEMENT_GROUPS = [
   { key: 'meiyu', label: '美育', source: '美育名单' },
   { key: 'general', label: '通识教育核心课程', source: '通识模块' },
   { key: 'cross', label: '跨学科专业教育', source: '跨学科候选' },
+  { key: 'innovation', label: '创新创业教育', source: '手动归类' },
 ];
 
 export function targetKeyForGroupName(name) {
@@ -39,20 +16,39 @@ export function targetKeyForGroupName(name) {
   if (/^美育(?:$|[（(])/.test(normalized)) return 'meiyu';
   if (/通识教育核心课程/.test(normalized)) return 'general';
   if (/跨学科专业教育/.test(normalized)) return 'cross';
+  if (/创新创业教育/.test(normalized)) return 'innovation';
   return null;
 }
 
-export function classifySupplementCourse(course, { planLeafCodes, studentCollege } = {}) {
+function matchesMeiyu(course, meiyuCodes) {
+  return !!(meiyuCodes && meiyuCodes.has && meiyuCodes.has(String(course && course.code || '').trim()));
+}
+
+function matchesGeneral(course) {
+  return /^通识模块[-\s]/.test(String(course && course.category || '').trim());
+}
+
+function matchesCross(course, studentCollege) {
+  if (!course || !course.college || !studentCollege) return false;
+  if (normalizeCollegeName(course.college) === normalizeCollegeName(studentCollege)) return false;
+  return isBlankRestriction(course.restriction);
+}
+
+/** 按优先级返回课程可能落入的课组；美育与通识可同时满足，由分配阶段按额度分流。 */
+export function supplementAutoCandidates(course, { planLeafCodes, studentCollege, meiyuCodes } = {}) {
   const code = String(course && course.code || '').trim();
-  if (!code) return null;
-  if (!course.passed && !course.inProgress) return null;
-  if (planLeafCodes && planLeafCodes.has(code)) return null;
-  if (MEIYU_CODES.has(code)) return 'meiyu';
-  if (/^通识模块[-\s]/.test(String(course.category || '').trim())) return 'general';
-  if (!course.college || !studentCollege) return null;
-  if (normalizeCollegeName(course.college) === normalizeCollegeName(studentCollege)) return null;
-  if (!isBlankRestriction(course.restriction)) return null;
-  return 'cross';
+  if (!code) return [];
+  if (!course.passed && !course.inProgress) return [];
+  if (planLeafCodes && planLeafCodes.has(code)) return [];
+  const candidates = [];
+  if (matchesMeiyu(course, meiyuCodes)) candidates.push('meiyu');
+  if (matchesGeneral(course)) candidates.push('general');
+  if (matchesCross(course, studentCollege)) candidates.push('cross');
+  return candidates;
+}
+
+export function classifySupplementCourse(course, options = {}) {
+  return supplementAutoCandidates(course, options)[0] || null;
 }
 
 function normalizeOverrides(overrides) {
@@ -65,11 +61,23 @@ function normalizeOverrides(overrides) {
   return result;
 }
 
+function courseCredit(course) {
+  return Number(course && course.credit) || 0;
+}
+
+function sortSupplementCourses(left, right) {
+  if (left.passed !== right.passed) return left.passed ? -1 : 1;
+  return String(left.code || '').localeCompare(String(right.code || ''));
+}
+
 export function assignSupplementCourses(courses, {
   planLeafCodes,
   studentCollege,
+  meiyuCodes,
   overrides = {},
   targetKeys = SUPPLEMENT_GROUPS.map((group) => group.key),
+  groupRequired = {},
+  groupPassed = {},
 } = {}) {
   const allowed = new Set(targetKeys);
   const decisions = normalizeOverrides(overrides);
@@ -77,23 +85,45 @@ export function assignSupplementCourses(courses, {
   targetKeys.forEach((key) => { assignments[key] = []; });
   const finalByCode = new Map();
 
-  (Array.isArray(courses) ? courses : []).forEach((course) => {
-    const code = String(course && course.code || '').trim();
-    if (!code) return;
-    if (planLeafCodes && planLeafCodes.has(code)) return;
-    const auto = classifySupplementCourse(course, { planLeafCodes, studentCollege });
-    const override = decisions[code];
-    const key = override === 'none' ? null : (override || auto);
-    if (!key || !allowed.has(key)) return;
-    finalByCode.set(code, key);
+  const meiyuRequired = Number(groupRequired.meiyu);
+  const meiyuLimit = Number.isFinite(meiyuRequired) ? meiyuRequired : Infinity;
+  let meiyuCovered = Number(groupPassed.meiyu) || 0;
+
+  const assign = (course, key) => {
+    finalByCode.set(course.code, key);
     assignments[key].push(course);
+    if (key === 'meiyu') meiyuCovered += courseCredit(course);
+  };
+
+  const list = (Array.isArray(courses) ? courses : [])
+    .filter((course) => {
+      const code = String(course && course.code || '').trim();
+      return !!code && !(planLeafCodes && planLeafCodes.has(code));
+    })
+    .sort(sortSupplementCourses);
+
+  // 先落实手动归类，让手动放入美育的课程占用美育额度。
+  list.forEach((course) => {
+    const override = decisions[course.code];
+    if (!override || override === 'none' || !allowed.has(override)) return;
+    assign(course, override);
+  });
+
+  // 自动识别：美育未达最低通过学分时优先美育，达到后同时满足通识的课程转入通识。
+  list.forEach((course) => {
+    if (decisions[course.code]) return;
+    const candidates = supplementAutoCandidates(course, { planLeafCodes, studentCollege, meiyuCodes })
+      .filter((key) => allowed.has(key));
+    if (!candidates.length) return;
+    let key = candidates[0];
+    if (key === 'meiyu' && candidates.includes('general') && meiyuCovered >= meiyuLimit) {
+      key = 'general';
+    }
+    assign(course, key);
   });
 
   Object.keys(assignments).forEach((key) => {
-    assignments[key].sort((left, right) => {
-      if (left.passed !== right.passed) return left.passed ? -1 : 1;
-      return String(left.code || '').localeCompare(String(right.code || ''));
-    });
+    assignments[key].sort(sortSupplementCourses);
   });
   return { assignments, finalByCode };
 }

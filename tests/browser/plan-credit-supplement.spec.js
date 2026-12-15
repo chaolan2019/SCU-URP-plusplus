@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { loadUrpFixture } from './support/urp-fixture.js';
+
+const meiyuJson = readFileSync(new URL('../../data/meiyu-courses.json', import.meta.url), 'utf8');
 
 const origin = 'http://zhjw.scu.edu.cn:8080';
 const planPath = '/student/integratedQuery/planCompletion/getPyfaIndex/202503250927';
@@ -57,6 +60,7 @@ const passingScores = {
       { id: { courseNumber: '999005020', coureSequenceNumber: '01' }, courseName: '中华文化（历史篇）', credit: 2, cj: '94', courseAttributeName: '必修', gradePointScore: 4.0 },
       { id: { courseNumber: '106000000', coureSequenceNumber: '01' }, courseName: '通识自然课', credit: 2, cj: '90', courseAttributeName: '任选', gradePointScore: 4.0 },
       { id: { courseNumber: '106788020', coureSequenceNumber: '01' }, courseName: '世界民族问题研究', credit: 2, cj: '91', courseAttributeName: '任选', gradePointScore: 4.0 },
+      { id: { courseNumber: '910006010', coureSequenceNumber: '01' }, courseName: '职业生涯导航', credit: 1, cj: '88', courseAttributeName: '必修', gradePointScore: 3.7 },
     ],
   }],
 };
@@ -68,13 +72,17 @@ const catalog = {
 };
 
 async function installPlanMocks(page) {
-  await page.evaluate(({ currentSchedule, historySchedule, passingScores, catalog, planCode }) => {
+  await page.evaluate(({ currentSchedule, historySchedule, passingScores, catalog, planCode, meiyuJson }) => {
     window.GM_xmlhttpRequest = (options) => {
       const url = String(options && options.url || '');
       const data = String(options && options.data || '');
       const respond = (status, responseText) => {
         if (typeof options.onload === 'function') options.onload({ status, responseText });
       };
+      if (/meiyu-courses\.json/.test(url)) {
+        respond(200, meiyuJson);
+        return;
+      }
       if (/courseSelect\/thisSemesterCurriculum\/ajaxStudentSchedule\/callback/.test(url)) {
         const isHistory = /POST/i.test(String(options.method || 'GET')) && /planCode=/.test(data);
         respond(200, JSON.stringify(isHistory ? historySchedule : currentSchedule));
@@ -110,10 +118,10 @@ async function installPlanMocks(page) {
       }
       respond(404, '');
     };
-  }, { currentSchedule, historySchedule, passingScores, catalog, planCode });
+  }, { currentSchedule, historySchedule, passingScores, catalog, planCode, meiyuJson });
 }
 
-test('plan credit board supplements meiyu, general and cross-disciplinary courses with local controls', async ({ page }) => {
+test('plan credit board shows local courses in plan groups and routes meiyu overflow to general', async ({ page }) => {
   const fixture = await loadUrpFixture(page, {
     fixture: 'plan-credit',
     url: origin + planPath,
@@ -121,38 +129,58 @@ test('plan credit board supplements meiyu, general and cross-disciplinary course
   });
   const board = page.locator('#urppp-plan-credit-board');
   await expect(board).toBeVisible({ timeout: 15000 });
-  const meiyu = page.locator('.urppp-pb-card').filter({ has: page.locator('[data-pb-group-name="美育"]') });
-  const general = page.locator('.urppp-pb-card').filter({ has: page.locator('[data-pb-group-name="通识教育核心课程"]') });
-  const cross = page.locator('.urppp-pb-card').filter({ has: page.locator('[data-pb-group-name="跨学科专业教育"]') });
-  const innovation = page.locator('.urppp-pb-card').filter({ has: page.locator('[data-pb-group-name="创新创业教育"]') });
+  const card = (name) => page.locator('.urppp-pb-card').filter({ has: page.locator('[data-pb-group-name="' + name + '"]') });
+  const meiyu = card('美育');
+  const general = card('通识教育核心课程');
+  const cross = card('跨学科专业教育');
+  const innovation = card('创新创业教育');
+  const intro = card('通识先导课（5选1）');
+  const tree = page.locator('#treeDemo');
 
-  await expect(meiyu.locator('.urppp-pb-local-item')).toHaveCount(2);
+  await expect(board.locator('.urppp-pb-local')).toHaveCount(0);
+  await expect(board.locator('.urppp-pb-add')).toHaveCount(0);
   await expect(meiyu).toContainText('已通过 2 / 2');
   await expect(meiyu).toContainText('本地识别 +2');
   await expect(general).toContainText('已通过 4 / 9');
+  await expect(general).toContainText('在修 +2');
   await expect(cross).toContainText('缺 2 学分');
-  await expect(innovation.locator('[data-pb-local-group]')).toHaveCount(0);
-  await expect(page.locator('#treeDemo li[data-urppp-local="1"]')).toHaveCount(4);
-  await expect(page.locator('#treeDemo [data-pb-local-course="999005020"]')).toHaveCount(0);
-  await expect(meiyu).not.toContainText('中华文化（历史篇）');
+  await expect(intro).toContainText('已达标');
+  await expect(intro).not.toContainText('必修未修');
 
-  await meiyu.locator('[data-pb-remove="101954020"]').click();
-  await expect(meiyu.locator('.urppp-pb-local-item')).toHaveCount(1);
-  await expect(meiyu).toContainText('缺 2 学分');
-  await expect(page.locator('#treeDemo li[data-urppp-local="1"]')).toHaveCount(3);
+  await expect(tree.locator('[data-pb-local-course="101954020"]')).toHaveCount(1);
+  await expect(tree.locator('#treeDemo_9 [data-pb-local-course="101954020"]')).toHaveCount(1);
+  await expect(tree.locator('#treeDemo_9 [data-pb-local-course="305818020"]')).toHaveCount(0);
+  await expect(tree.locator('#treeDemo_7 [data-pb-local-course="305818020"]')).toHaveCount(1);
+  await expect(tree.locator('#treeDemo_7 [data-pb-local-course="106000000"]')).toHaveCount(1);
+  await expect(tree.locator('#treeDemo_11 [data-pb-local-course="106788020"]')).toHaveCount(1);
+  await expect(tree.locator('li[data-urppp-local="1"]')).toHaveCount(5);
 
-  await meiyu.locator('details.urppp-pb-add summary').click();
-  await meiyu.locator('[data-pb-add="101954020"]').click();
-  await expect(meiyu.locator('.urppp-pb-local-item')).toHaveCount(2);
-  await expect(meiyu).toContainText('已通过 2 / 2');
+  const unplaced = page.locator('#urppp-plan-unplaced-group');
+  await expect(unplaced).toContainText('未在培养方案内的课程');
+  await expect(unplaced).toContainText('1 门');
+  await expect(unplaced.locator('[data-pb-local-course="910006010"]')).toContainText('必修');
+  await expect(unplaced.locator('[data-pb-local-course="910006010"]')).toContainText('未归类');
+  await expect(unplaced.locator('[data-pb-classify="910006010"]')).toBeVisible();
 
-  await meiyu.locator('[data-pb-remove="101954020"]').click();
+  await unplaced.locator('[data-pb-classify="910006010"]').selectOption('innovation');
+  await expect(innovation).toContainText('已通过 1 / 4');
+  await expect(innovation).toContainText('本地识别 +1');
+  await expect(tree.locator('#treeDemo_10 [data-pb-local-course="910006010"]')).toHaveCount(1);
+  await expect(page.locator('#urppp-plan-unplaced-group')).toContainText('暂无未在培养方案内的课程');
+
   await board.locator('[data-pb-reset]').click();
-  await expect(meiyu.locator('.urppp-pb-local-item')).toHaveCount(2);
+  await expect(page.locator('#urppp-plan-unplaced-group [data-pb-local-course="910006010"]')).toHaveCount(1);
 
-  await page.locator('#treeDemo [data-pb-local-course="106000000"] .urppp-local-remove').click();
-  await expect(general).toContainText('已通过 2 / 9');
-  await expect(page.locator('#treeDemo [data-pb-local-course="106000000"]')).toHaveCount(0);
+  await tree.locator('[data-pb-local-course="101954020"] .urppp-local-remove').click();
+  await expect(meiyu).toContainText('缺 2 学分');
+  await expect(tree.locator('#treeDemo_9 [data-pb-local-course="305818020"]')).toHaveCount(1);
+  await expect(tree.locator('#treeDemo_7 [data-pb-local-course="305818020"]')).toHaveCount(0);
+  await expect(page.locator('#urppp-plan-unplaced-group [data-pb-local-course="101954020"]')).toHaveCount(1);
+  await expect(page.locator('#urppp-plan-unplaced-group [data-pb-classify="101954020"]')).toHaveValue('none');
+
+  await board.locator('[data-pb-reset]').click();
+  await expect(meiyu).toContainText('已通过 2 / 2');
+  await expect(page.locator('#urppp-plan-unplaced-group [data-pb-local-course="101954020"]')).toHaveCount(0);
 
   expect(fixture.pageErrors).toEqual([]);
 });

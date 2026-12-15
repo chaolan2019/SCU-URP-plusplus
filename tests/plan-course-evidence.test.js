@@ -21,7 +21,7 @@ test('parseTermSchedule keeps only the main plan and preserves category and rest
     xkxx: [{
       a: {
         id: { coureNumber: '101954020', coureSequenceNumber: '01' },
-        courseName: '百年设计经典作品赏析', unit: 2, courseCategoryName: '通识模块-人文与艺术',
+        courseName: '百年设计经典作品赏析', unit: 2, courseCategoryName: '通识模块-人文与艺术', coursePropertiesName: '任选',
         restrictedCondition: '允许修读类型 主修', selectCourseStatusName: '选中', programPlanNumber: '202503250927',
       },
       b: {
@@ -33,7 +33,7 @@ test('parseTermSchedule keeps only the main plan and preserves category and rest
   const rows = parseTermSchedule(raw, '202503250927');
   assert.deepEqual(rows, [{
     code: '101954020', sequence: '01', name: '百年设计经典作品赏析', credit: 2,
-    category: '通识模块-人文与艺术', restriction: '允许修读类型 主修', status: '选中', college: '',
+    category: '通识模块-人文与艺术', attribute: '任选', restriction: '允许修读类型 主修', status: '选中', college: '',
     term: '202503250927', planNumber: '202503250927',
   }]);
 });
@@ -61,7 +61,7 @@ test('student college and blank restrictions support the actual page values', ()
 
 test('buildCourseUniverse merges passed, current and historical metadata by course code', () => {
   const courses = buildCourseUniverse({
-    passedCourses: [{ code: '101954020', name: '百年设计经典作品赏析', credit: 2 }],
+    passedCourses: [{ code: '101954020', name: '百年设计经典作品赏析', credit: 2, attr: '任选' }],
     currentCourses: [{ code: '305818020', name: '创造美好生活', credit: 2, category: '通识模块-人文与艺术', status: '抽中' }],
     termCourses: [
       { code: '101954020', name: '', credit: 2, category: '通识模块-人文与艺术', restriction: '允许修读类型 主修', planNumber: '202503250927' },
@@ -74,6 +74,7 @@ test('buildCourseUniverse merges passed, current and historical metadata by cour
   const byCode = Object.fromEntries(courses.map((course) => [course.code, course]));
   assert.equal(byCode['101954020'].passed, true);
   assert.equal(byCode['101954020'].category, '通识模块-人文与艺术');
+  assert.equal(byCode['101954020'].attribute, '任选');
   assert.equal(byCode['305818020'].inProgress, true);
   assert.equal(byCode['305818020'].college, '艺术学院');
   assert.equal(byCode['888888888'], undefined);

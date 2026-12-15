@@ -4,6 +4,7 @@
 import { escapeHtml } from '../../core/html.js';
 import { buildCourseUniverse } from './plan-course-evidence.js';
 import {
+  SUPPLEMENT_GROUPS,
   assignSupplementCourses,
   loadSupplementOverrides,
   saveSupplementOverrides,
@@ -238,7 +239,7 @@ export function collectPlanCreditSummary({ nodes = [], inProgressCourses = [], s
     const gap = Math.max(0, round1(metrics.required - effectivePassed));
     const effectiveInProgress = gap > 0 ? Math.min(rawInProg, gap) : 0;
     const gapAfterInProgress = Math.max(0, round1(gap - effectiveInProgress));
-    const done = gap <= 0 && metrics.unstudiedRequired <= 0;
+    const done = gap <= 0;
     groups.push({
       id: gid,
       name: metrics.name,
@@ -334,7 +335,7 @@ function readNodesFromDom(tree) {
     };
   };
   return Array.from(tree.querySelectorAll(':scope > li'))
-    .filter((li) => !li.hasAttribute('data-urppp-local'))
+    .filter((li) => !li.hasAttribute('data-urppp-local') && !li.hasAttribute('data-urppp-local-group'))
     .map(mapLi);
 }
 
@@ -355,8 +356,6 @@ export function mountPlanCreditBoard({ tree, header, scrollCtx, getInProgressCou
   let collapsed = false;
   let cachedInProgress = [];
   let evidence = null;
-  let evidenceLoading = !!(getCreditEvidence || getInProgressCourses);
-  let evidenceError = '';
   let overrides = loadSupplementOverrides(planCode);
 
   const ensureHost = () => {
@@ -380,12 +379,49 @@ export function mountPlanCreditBoard({ tree, header, scrollCtx, getInProgressCou
     render();
   };
 
-  const syncTreeLocalNodes = (groups, groupKeyById, groupCourses) => {
-    tree.querySelectorAll('li[data-urppp-local="1"]').forEach((node) => node.remove());
-    tree.querySelectorAll('ul[data-urppp-local-ul="1"]').forEach((node) => node.remove());
+  const buildLocalCourseNode = (course, { groupKey, unplaced, availableKeys }) => {
+    const li = document.createElement('li');
+    li.className = 'urppp-local-course' + (unplaced ? ' urppp-unplaced-course' : '');
+    li.setAttribute('data-urppp-local', '1');
+    li.setAttribute('data-pb-local-course', course.code);
+    const status = course.passed ? '已通过' : '在修';
+    const attribute = course.attribute || '属性未知';
+    const source = unplaced ? '未归类' : supplementSourceLabel(course, groupKey, overrides);
+    const groupOptions = SUPPLEMENT_GROUPS
+      .filter((group) => availableKeys && availableKeys.has(group.key))
+      .map((group) => `<option value="${group.key}">${escapeHtml(group.label)}</option>`)
+      .join('');
+    const control = unplaced
+      ? `<select class="urppp-local-classify" data-pb-classify="${escapeHtml(course.code)}" aria-label="归类 ${escapeHtml(course.name || course.code)}"><option value="auto">自动识别</option><option value="none">未归类</option>${groupOptions}</select>`
+      : `<button type="button" class="urppp-local-remove" data-pb-remove-local="${escapeHtml(course.code)}" title="移除本地识别课程" aria-label="移除 ${escapeHtml(course.name || course.code)}">移除</button>`;
+    li.innerHTML = `<span class="urppp-local-bullet">＋</span>
+      <a href="javascript:void(0);" data-urppp-node-done="1"><span class="node_name"><span class="urppp-code">${escapeHtml(course.code)}</span><span class="urppp-title">${escapeHtml(course.name || course.code)}</span><span class="urppp-meta">[${escapeHtml(String(course.credit || 0))}学分]</span><span class="urppp-local-attr">${escapeHtml(attribute)}</span><span class="urppp-local-status">${status}</span><span class="urppp-local-source">${escapeHtml(source)}</span></span></a>${control}`;
+    if (unplaced) {
+      const select = li.querySelector('[data-pb-classify]');
+      const current = overrides[course.code];
+      select.value = current === 'none' ? 'none' : (current || 'auto');
+      select.addEventListener('change', () => {
+        const value = select.value;
+        if (value === 'auto') setOverride(course.code, null);
+        else if (value === 'none') setOverride(course.code, 'none');
+        else setOverride(course.code, value);
+      });
+    } else {
+      li.querySelector('[data-pb-remove-local]').addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setOverride(course.code, 'none');
+      });
+    }
+    return li;
+  };
+
+  const syncTreeLocalNodes = (groups, groupKeyById, groupCourses, unplacedCourses, availableKeys) => {
+    tree.querySelectorAll('[data-urppp-local-group], li[data-urppp-local="1"], ul[data-urppp-local-ul="1"]').forEach((node) => node.remove());
     groups.forEach((group) => {
-      const groupCoursesForGroup = groupCourses.get(group.id);
-      if (!groupKeyById.has(group.id) || !groupCoursesForGroup || !groupCoursesForGroup.length) return;
+      const groupKey = groupKeyById.get(group.id);
+      const list = groupCourses.get(group.id);
+      if (!groupKey || !list || !list.length) return;
       let groupLi = document.getElementById(group.id);
       if (!groupLi) {
         groupLi = Array.from(tree.querySelectorAll('li')).find((li) => {
@@ -402,60 +438,49 @@ export function mountPlanCreditBoard({ tree, header, scrollCtx, getInProgressCou
         childUl.setAttribute('data-urppp-local-ul', '1');
         groupLi.appendChild(childUl);
       }
-      groupCoursesForGroup.forEach((course) => {
-        const li = document.createElement('li');
-        li.className = 'urppp-local-course';
-        li.setAttribute('data-urppp-local', '1');
-        li.setAttribute('data-pb-local-course', course.code);
-        const status = course.passed ? '已通过' : '在修';
-        li.innerHTML = `<span class="urppp-local-bullet">＋</span>
-          <a href="javascript:void(0);" data-urppp-node-done="1"><span class="node_name"><span class="urppp-code">${escapeHtml(course.code)}</span><span class="urppp-title">${escapeHtml(course.name || course.code)}</span><span class="urppp-meta">[${escapeHtml(String(course.credit || 0))}学分]</span><span class="urppp-local-status">${status}</span><span class="urppp-local-source">本地识别</span></span></a>
-          <button type="button" class="urppp-local-remove" data-pb-remove-local="${escapeHtml(course.code)}" title="移除本地识别课程" aria-label="移除 ${escapeHtml(course.name || course.code)}">移除</button>`;
-        li.querySelector('[data-pb-remove-local]').addEventListener('click', (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          setOverride(course.code, 'none');
-        });
-        childUl.appendChild(li);
+      list.forEach((course) => {
+        childUl.appendChild(buildLocalCourseNode(course, { groupKey, unplaced: false, availableKeys }));
       });
     });
-  };
 
-  const localSectionHtml = (key, localCourses, candidates) => {
-    const groupKey = key || '';
-    if (!groupKey) return '';
-    const items = localCourses.map((course) => {
-      const status = course.passed ? '已通过' : '在修';
-      const source = supplementSourceLabel(course, groupKey, overrides);
-      return `<div class="urppp-pb-local-item">
-        <span class="urppp-pb-local-name"><b>${escapeHtml(course.name || course.code)}</b><small>${escapeHtml(course.code)} · ${escapeHtml(String(course.credit || 0))} 学分 · ${status} · ${escapeHtml(source)}</small></span>
-        <button type="button" class="urppp-pb-local-x" data-pb-remove="${escapeHtml(course.code)}" title="移除这门课" aria-label="移除 ${escapeHtml(course.name || course.code)}">移除</button>
-      </div>`;
-    }).join('');
-    const pickerItems = candidates.map((course) => {
-      const status = course.passed ? '已通过' : '在修';
-      const text = ((course.name || '') + ' ' + (course.code || '')).toLowerCase();
-      return `<button type="button" class="urppp-pb-add-item" data-pb-add="${escapeHtml(course.code)}" data-pb-add-text="${escapeHtml(text)}">
-        <span>${escapeHtml(course.name || course.code)}<small>${escapeHtml(course.code)} · ${escapeHtml(String(course.credit || 0))} 学分 · ${status}</small></span><i>加入</i>
-      </button>`;
-    }).join('');
-    const picker = pickerItems
-      ? `<details class="urppp-pb-add"><summary>添加课程</summary><input type="search" class="urppp-pb-add-search" data-pb-add-search placeholder="筛选已修或已选课程" aria-label="筛选可添加课程"><div class="urppp-pb-add-list">${pickerItems}<div class="urppp-pb-add-none" hidden>没有匹配的课程</div></div></details>`
-      : '';
-    const empty = localCourses.length ? '' : (
-      evidenceLoading ? '正在读取修读记录…' : (evidenceError ? '修读记录读取失败，仅显示教务原方案' : '暂无匹配课程')
-    );
-    return `<div class="urppp-pb-local" data-pb-local-group="${groupKey}">
-      <div class="urppp-pb-local-title">本地识别 <small>未写入教务，可增删</small></div>
-      <div class="urppp-pb-local-list">${items || `<div class="urppp-pb-local-empty">${empty}</div>`}</div>
-      ${picker}
-    </div>`;
+    if (!Array.isArray(unplacedCourses)) return;
+    const groupLi = document.createElement('li');
+    groupLi.className = 'level0 urppp-local-group';
+    groupLi.id = 'urppp-plan-unplaced-group';
+    groupLi.setAttribute('data-urppp-local-group', 'unplaced');
+    groupLi.innerHTML = `<a href="javascript:void(0);" data-urppp-node-done="1"><span class="node_name"><span class="urppp-local-group-title">未在培养方案内的课程</span><span class="urppp-local-group-count">${unplacedCourses.length} 门</span></span></a><ul class="urppp-local-ul" data-urppp-local-ul="1"></ul>`;
+    const ul = groupLi.querySelector('ul');
+    if (!unplacedCourses.length) {
+      const empty = document.createElement('li');
+      empty.className = 'urppp-local-empty';
+      empty.textContent = '暂无未在培养方案内的课程';
+      ul.appendChild(empty);
+    } else {
+      unplacedCourses.forEach((course) => {
+        ul.appendChild(buildLocalCourseNode(course, { groupKey: '', unplaced: true, availableKeys }));
+      });
+    }
+    tree.appendChild(groupLi);
   };
 
   const render = () => {
     const nodes = readNodesFromZTree(tree) || readNodesFromDom(tree);
     const baseSummary = collectPlanCreditSummary({ nodes, inProgressCourses: cachedInProgress });
     if (!baseSummary.groups.length && !(baseSummary.totalRequired > 0)) return;
+
+    const groupKeyById = new Map();
+    const groupRequired = {};
+    const groupPassed = {};
+    const usedGroupKeys = new Set();
+    baseSummary.groups.forEach((group) => {
+      const key = targetKeyForGroupName(group.name);
+      if (!key || usedGroupKeys.has(key)) return;
+      usedGroupKeys.add(key);
+      groupKeyById.set(group.id, key);
+      groupRequired[key] = group.required;
+      groupPassed[key] = group.passed;
+    });
+    const availableKeys = new Set(usedGroupKeys);
 
     let courses = [];
     let assignments = {};
@@ -470,33 +495,43 @@ export function mountPlanCreditBoard({ tree, header, scrollCtx, getInProgressCou
         catalog: evidence.catalog,
         planCode,
       });
+      const meiyuCodes = evidence.meiyuCodes instanceof Set
+        ? evidence.meiyuCodes
+        : new Set(Array.isArray(evidence.meiyuCodes) ? evidence.meiyuCodes : []);
       const assigned = assignSupplementCourses(courses, {
         planLeafCodes,
         studentCollege: evidence.studentCollege || '',
+        meiyuCodes,
         overrides,
+        targetKeys: Array.from(usedGroupKeys),
+        groupRequired,
+        groupPassed,
       });
       assignments = assigned.assignments;
       finalByCode = assigned.finalByCode;
     }
 
-    const groupKeyById = new Map();
     const groupCourses = new Map();
     const supplements = {};
     baseSummary.groups.forEach((group) => {
-      const key = targetKeyForGroupName(group.name);
-      if (!key || Array.from(groupKeyById.values()).includes(key)) return;
-      groupKeyById.set(group.id, key);
+      const key = groupKeyById.get(group.id);
+      if (!key) return;
       const list = assignments[key] || [];
       groupCourses.set(group.id, list);
       supplements[group.id] = supplementCredits(list);
     });
     const summary = collectPlanCreditSummary({ nodes, inProgressCourses: cachedInProgress, supplements });
-    const pickerCandidates = courses.filter((course) => (
-      (course.passed || course.inProgress)
-      && course.credit > 0
-      && !planLeafCodes.has(course.code)
-      && !finalByCode.has(course.code)
-    ));
+    const unplacedCourses = courses
+      .filter((course) => (
+        (course.passed || course.inProgress)
+        && course.code
+        && !planLeafCodes.has(course.code)
+        && !finalByCode.has(course.code)
+      ))
+      .sort((left, right) => {
+        if (left.passed !== right.passed) return left.passed ? -1 : 1;
+        return String(left.code || '').localeCompare(String(right.code || ''));
+      });
 
     const board = ensureHost();
     const passPct = summary.totalRequired > 0
@@ -512,13 +547,9 @@ export function mountPlanCreditBoard({ tree, header, scrollCtx, getInProgressCou
       ? visibleGroups.map((g) => {
         const gPass = g.required > 0 ? Math.min(100, (g.passed / g.required) * 100) : (g.done ? 100 : 0);
         const gProg = g.required > 0 ? Math.min(100 - gPass, (g.effectiveInProgress / g.required) * 100) : 0;
-        const key = groupKeyById.get(g.id) || '';
-        const list = groupCourses.get(g.id) || [];
         const badge = g.done
           ? '<span class="urppp-pb-badge ok">已达标</span>'
-          : (g.gap > 0
-            ? `<span class="urppp-pb-badge gap">缺 ${g.gap} 学分</span>`
-            : `<span class="urppp-pb-badge warn">必修未修 ${g.unstudiedRequired} 门</span>`);
+          : `<span class="urppp-pb-badge gap">缺 ${g.gap} 学分</span>`;
         const extra = [];
         if (g.localExtra > 0) extra.push(`<span class="urppp-pb-tag local">本地识别 +${g.localExtra}</span>`);
         if (g.inProgress > 0) extra.push(`<span class="urppp-pb-tag prog">在修 +${g.inProgress}</span>`);
@@ -529,7 +560,6 @@ export function mountPlanCreditBoard({ tree, header, scrollCtx, getInProgressCou
             <div class="urppp-pb-bar"><i class="pass" style="width:${gPass.toFixed(1)}%"></i><i class="prog" style="width:${gProg.toFixed(1)}%"></i></div>
             <div class="urppp-pb-card-meta"><span>已通过 <b>${g.passed}</b> / ${g.required} 学分</span>${extra.join('')}</div>
           </button>
-          ${localSectionHtml(key, list, pickerCandidates)}
         </div>`;
       }).join('')
       : '<div class="urppp-pb-empty">当前所有课组均已达标</div>';
@@ -584,39 +614,7 @@ export function mountPlanCreditBoard({ tree, header, scrollCtx, getInProgressCou
         if (typeof onFocusGroup === 'function') onFocusGroup({ id: gid, name: gname, scrollCtx });
       });
     });
-    board.querySelectorAll('[data-pb-remove]').forEach((button) => {
-      button.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        setOverride(button.getAttribute('data-pb-remove'), 'none');
-      });
-    });
-    board.querySelectorAll('[data-pb-add]').forEach((button) => {
-      button.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const local = button.closest('[data-pb-local-group]');
-        const key = local && local.getAttribute('data-pb-local-group');
-        if (key) setOverride(button.getAttribute('data-pb-add'), key);
-      });
-    });
-    board.querySelectorAll('[data-pb-add-search]').forEach((input) => {
-      input.addEventListener('input', () => {
-        const list = input.closest('.urppp-pb-add');
-        const query = input.value.trim().toLowerCase();
-        if (!list) return;
-        let visible = 0;
-        list.querySelectorAll('[data-pb-add]').forEach((item) => {
-          const hit = !query || (item.getAttribute('data-pb-add-text') || '').includes(query);
-          item.hidden = !hit;
-          if (hit) visible += 1;
-        });
-        const none = list.querySelector('.urppp-pb-add-none');
-        if (none) none.hidden = visible > 0;
-      });
-    });
-
-    syncTreeLocalNodes(summary.groups, groupKeyById, groupCourses);
+    syncTreeLocalNodes(summary.groups, groupKeyById, groupCourses, evidence ? unplacedCourses : null, availableKeys);
   };
 
   render();
@@ -633,12 +631,9 @@ export function mountPlanCreditBoard({ tree, header, scrollCtx, getInProgressCou
             ? data.currentCourses
             : (Array.isArray(data.inProgressCourses) ? data.inProgressCourses : []);
         }
-        evidenceLoading = false;
         render();
       })
       .catch(() => {
-        evidenceLoading = false;
-        evidenceError = '读取修读记录失败';
         render();
       });
   } else if (typeof getInProgressCourses === 'function') {
@@ -646,7 +641,6 @@ export function mountPlanCreditBoard({ tree, header, scrollCtx, getInProgressCou
       .then(() => getInProgressCourses())
       .then((courses) => {
         if (Array.isArray(courses)) cachedInProgress = courses;
-        evidenceLoading = false;
         render();
       })
       .catch(() => { /* ignore */ });
@@ -657,8 +651,7 @@ export function mountPlanCreditBoard({ tree, header, scrollCtx, getInProgressCou
     dispose() {
       const board = document.getElementById(boardId);
       if (board) board.remove();
-      tree.querySelectorAll('li[data-urppp-local="1"]').forEach((node) => node.remove());
-      tree.querySelectorAll('ul[data-urppp-local-ul="1"]').forEach((node) => node.remove());
+      tree.querySelectorAll('[data-urppp-local-group], li[data-urppp-local="1"], ul[data-urppp-local-ul="1"]').forEach((node) => node.remove());
     },
   };
 }
