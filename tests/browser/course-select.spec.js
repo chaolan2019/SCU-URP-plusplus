@@ -119,13 +119,13 @@ test('考试类型和学分筛选可组合过滤课程', async ({ page }) => {
   await expect(rows.nth(2)).toBeVisible();
 });
 
-test('自动排除课余量小于 1 的课程，并可关闭', async ({ page }) => {
+test('自动排除课余量/已选人数小于 1 的课程，并可关闭', async ({ page }) => {
   await loadCourseSelect(page, undefined, async (p) => {
     const row = p.locator('#rxk_tab tbody tr').nth(2);
     await row.locator('td').nth(4).evaluate((td) => {
       for (const node of td.childNodes) {
         if (node.nodeType === 3) {
-          node.nodeValue = '0/';
+          node.nodeValue = '10/';
           break;
         }
       }
@@ -134,7 +134,7 @@ test('自动排除课余量小于 1 的课程，并可关闭', async ({ page }) 
   const rows = page.locator('#rxk_tab tbody tr');
   const toggle = page.locator('#urppp-cs-exclude-empty');
   await expect(toggle).toBeChecked();
-  await expect(toggle.locator('xpath=..')).toContainText('自动排除余量<1');
+  await expect(toggle.locator('xpath=..')).toContainText('自动排除余量/已选<1');
   await expect(rows.nth(2)).toBeHidden();
   await expect(rows.nth(0)).toBeVisible();
 

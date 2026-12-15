@@ -197,12 +197,22 @@ function cellTextAt(row, index) {
   return cleanText(row.cells[index].textContent || '');
 }
 
-function parseRemainingSeats(text) {
-  const left = cleanText(text).split('/')[0] || '';
-  const match = left.match(/-?\d+(?:\.\d+)?/);
-  if (!match) return null;
-  const value = Number(match[0]);
-  return Number.isFinite(value) ? value : null;
+function parseSeatCounts(text) {
+  const [left = '', right = ''] = cleanText(text).split('/');
+  const read = (part) => {
+    const match = String(part).match(/-?\d+(?:\.\d+)?/);
+    if (!match) return null;
+    const value = Number(match[0]);
+    return Number.isFinite(value) ? value : null;
+  };
+  return { remaining: read(left), selected: read(right) };
+}
+
+function seatRatioBelowOne(text) {
+  const { remaining, selected } = parseSeatCounts(text);
+  if (remaining === null || selected === null) return false;
+  if (selected <= 0) return false;
+  return remaining / selected < 1;
 }
 
 function creditMatches(text, query) {
@@ -248,8 +258,7 @@ function applyCourseFilter(doc, { selected, examType, creditQuery, excludeEmpty 
       if (show && exam && examIndex >= 0) show = cellTextAt(main, examIndex).includes(exam);
       if (show && credit && creditIndex >= 0) show = creditMatches(cellTextAt(main, creditIndex), credit);
       if (show && excludeLow && seatIndex >= 0) {
-        const remaining = parseRemainingSeats(cellTextAt(main, seatIndex));
-        if (remaining !== null && remaining < 1) show = false;
+        if (seatRatioBelowOne(cellTextAt(main, seatIndex))) show = false;
       }
       if (!active) show = true;
       group.forEach((item) => {
@@ -678,7 +687,7 @@ function createSeatController({ page, doc, excludeEmpty = readExcludeEmpty(), on
     const bar = doc.createElement('div');
     bar.id = 'urppp-cs-toolbar';
     bar.className = 'urppp-cs-toolbar';
-    bar.innerHTML = `<label class="urppp-cs-switch"><input type="checkbox" id="urppp-cs-auto-seat"${enabled ? ' checked' : ''}><span>自动显示已选人数</span></label><label class="urppp-cs-switch"><input type="checkbox" id="urppp-cs-exclude-empty"${excludeEnabled ? ' checked' : ''}><span>自动排除余量&lt;1</span></label><button type="button" class="urppp-cs-refresh" id="urppp-cs-refresh">刷新已选人数</button><span class="urppp-cs-status" id="urppp-cs-status" aria-live="polite"></span>`;
+    bar.innerHTML = `<label class="urppp-cs-switch"><input type="checkbox" id="urppp-cs-auto-seat"${enabled ? ' checked' : ''}><span>自动显示已选人数</span></label><label class="urppp-cs-switch"><input type="checkbox" id="urppp-cs-exclude-empty"${excludeEnabled ? ' checked' : ''}><span>自动排除余量/已选&lt;1</span></label><button type="button" class="urppp-cs-refresh" id="urppp-cs-refresh">刷新已选人数</button><span class="urppp-cs-status" id="urppp-cs-status" aria-live="polite"></span>`;
     if (host.mode === 'before' && host.el.parentNode) host.el.parentNode.insertBefore(bar, host.el);
     else host.el.appendChild(bar);
     checkbox = bar.querySelector('#urppp-cs-auto-seat');
