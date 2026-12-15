@@ -7,6 +7,7 @@ import { gmGet, gmSet } from '../../core/gm.js';
 
 const SEAT_STORAGE_KEY = 'urppp_course_select_auto_seat_v1';
 const EXCLUDE_EMPTY_STORAGE_KEY = 'urppp_course_select_exclude_empty_v1';
+const GENERAL_MODULE_VALUE = '__urppp_general_modules__';
 
 function asArray(value) {
   if (Array.isArray(value)) return value;
@@ -85,6 +86,154 @@ export function buildTimeFilterSlots({ yxkc = [], bxkc = [] } = {}) {
   });
 
   return slots;
+}
+
+export function mergeCourseListResponses(responses) {
+  const list = Array.isArray(responses) ? responses : [];
+  const normalized = list.map((item) => {
+    if (typeof item !== 'string') return item;
+    try { return JSON.parse(item); } catch (_) { return null; }
+  }).filter((item) => item && typeof item === 'object');
+  const merged = normalized.length ? { ...normalized[0] } : {};
+
+  ['rwfalist', 'rwRxkZlList'].forEach((key) => {
+    let present = false;
+    const items = [];
+    const seen = new Set();
+    normalized.forEach((response) => {
+      const source = response[key];
+      if (!Array.isArray(source)) return;
+      present = true;
+      source.forEach((item) => {
+        const id = item && (item.courseNum || item.kch)
+          ? [item.courseNum || item.kch, item.classNum || item.kxh || '', item.termCode || item.zxjxjhh || ''].join('|')
+          : '';
+        if (id && seen.has(id)) return;
+        if (id) seen.add(id);
+        items.push(item);
+      });
+    });
+    if (present) merged[key] = items;
+  });
+
+  const kylMap = {};
+  let hasKylMap = false;
+  normalized.forEach((response) => {
+    if (!response.kylMap || typeof response.kylMap !== 'object') return;
+    hasKylMap = true;
+    Object.keys(response.kylMap).forEach((key) => { kylMap[key] = response.kylMap[key]; });
+  });
+  if (hasKylMap) merged.kylMap = kylMap;
+
+  ['yxkclist', 'kchlist'].forEach((key) => {
+    const target = normalized.find((response) => {
+      const value = response[key];
+      if (value == null) return false;
+      if (typeof value === 'string') {
+        const text = value.trim();
+        return text !== '' && text !== '[]' && text !== 'null';
+      }
+      if (Array.isArray(value)) return value.length > 0;
+      return true;
+    });
+    if (target) merged[key] = target[key];
+  });
+
+  return merged;
+}
+
+function generalModuleOptions(doc) {
+  const select = doc && doc.getElementById('kclbdm');
+  if (!select) return { select: null, options: [] };
+  const options = Array.from(select.options || []).filter((option) => (
+    option.value && option.value !== GENERAL_MODULE_VALUE && /^通识模块-/.test(cleanText(option.textContent))
+  ));
+  return { select, options };
+}
+
+function ensureGeneralModuleOption(page, doc) {
+  const { select, options } = generalModuleOptions(doc);
+  if (!select || !options.length) return;
+  if (select.querySelector(`option[value="${GENERAL_MODULE_VALUE}"]`)) return;
+  const option = doc.createElement('option');
+  option.value = GENERAL_MODULE_VALUE;
+  option.textContent = '通识模块';
+  const first = options[0];
+  if (first && first.parentNode) first.parentNode.insertBefore(option, first);
+  else select.appendChild(option);
+  try {
+    const $ = page && (page.jQuery || page.$);
+    if ($ && $.fn && typeof $ === 'function' && typeof $(select).data === 'function' && $(select).data('chosen') && typeof $(select).trigger === 'function') {
+      $(select).trigger('chosen:updated');
+    }
+  } catch (_) { /* ignore */ }
+}
+
+function installCourseListAjaxFanout(page) {
+  if (!page || page.__urpppCourseListAjaxHooked) return;
+  const $ = page.jQuery || page.$;
+  if (!$ || typeof $.ajax !== 'function') return;
+  const originalAjax = $.ajax;
+  page.__urpppCourseListAjaxHooked = true;
+  $.ajax = function (options) {
+    if (!options || typeof options !== 'object' || !options.data || options.data.kclbdm !== GENERAL_MODULE_VALUE) {
+      return originalAjax.apply(this, arguments);
+    }
+    const url = String(options.url || '');
+    if (!/\/student\/courseSelect\/(?:planCourse|freeCourse)\/courseList/.test(url)) {
+      return originalAjax.apply(this, arguments);
+    }
+    const { options: modules } = generalModuleOptions(page.document);
+    const values = modules.map((option) => option.value);
+    if (!values.length) return originalAjax.apply(this, arguments);
+
+    const base = {};
+    Object.keys(options).forEach((key) => {
+      if (key !== 'data' && key !== 'success' && key !== 'error' && key !== 'complete') base[key] = options[key];
+    });
+    const context = options.context || options;
+    const requests = values.map((value) => originalAjax.call($, {
+      ...base,
+      data: { ...options.data, kclbdm: value },
+    }));
+    const deferred = typeof $.Deferred === 'function' ? $.Deferred() : null;
+
+    const finishSuccess = (responses) => {
+      const merged = mergeCourseListResponses(responses);
+      try {
+        if (typeof options.success === 'function') options.success.call(context, merged, 'success', deferred ? deferred.promise() : undefined);
+      } catch (error) {
+        setTimeout(() => { throw error; }, 0);
+      }
+      try {
+        if (typeof options.complete === 'function') options.complete.call(context, deferred ? deferred.promise() : undefined, 'success');
+      } catch (_) { /* ignore */ }
+      if (deferred) deferred.resolveWith(context, [merged, 'success', deferred.promise()]);
+    };
+
+    const finishError = (xhr, status, error) => {
+      try {
+        if (typeof options.error === 'function') options.error.call(context, xhr, status, error);
+      } catch (_) { /* ignore */ }
+      try {
+        if (typeof options.complete === 'function') options.complete.call(context, xhr, status);
+      } catch (_) { /* ignore */ }
+      if (deferred) deferred.rejectWith(context, [xhr, status, error]);
+    };
+
+    if (typeof $.when === 'function') {
+      $.when.apply($, requests).done(function () {
+        const responses = [];
+        for (let index = 0; index + 2 < arguments.length; index += 3) responses.push(arguments[index]);
+        finishSuccess(responses);
+      }).fail(function (xhr, status, error) {
+        finishError(xhr, status, error);
+      });
+    } else {
+      finishError(null, 'error', new Error('jQuery.when unavailable'));
+    }
+    return deferred ? deferred.promise() : undefined;
+  };
 }
 
 export function parseViewXkCountArgs(onclick) {
@@ -765,6 +914,8 @@ export function startCourseSelectEnhance({ win, doc, ensureStyles } = {}) {
   if (typeof ensureStyles === 'function') {
     try { ensureStyles(); } catch (_) { /* ignore */ }
   }
+  ensureGeneralModuleOption(page, d);
+  installCourseListAjaxFanout(page);
   if (page.__urpppCourseSelectEnhance) {
     page.__urpppCourseSelectEnhance.bind();
     return page.__urpppCourseSelectEnhance;
@@ -790,6 +941,8 @@ export function startCourseSelectEnhance({ win, doc, ensureStyles } = {}) {
 
   const api = {
     bind() {
+      ensureGeneralModuleOption(page, d);
+      installCourseListAjaxFanout(page);
       installSiteTimeHooks(page, timeFilter);
       timeFilter.bind();
       seat.bind();

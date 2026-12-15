@@ -80,6 +80,18 @@ test('已选人数默认自动显示，可刷新，也可关闭开关', async ({
   await expect(page.locator('#urppp-cs-refresh')).toBeEnabled();
 });
 
+test('课程类别增加通识模块汇总选项', async ({ page }) => {
+  await loadCourseSelect(page);
+  const labels = await page.locator('#kclbdm option').allTextContents();
+  expect(labels).toContain('通识模块');
+  const generalIndex = labels.indexOf('通识模块');
+  expect(generalIndex).toBeGreaterThan(0);
+  expect(labels[generalIndex - 1]).toBe('通识教育先导课程');
+  expect(labels[generalIndex + 1]).toBe('通识模块-人文与艺术');
+  const values = await page.locator('#kclbdm option').evaluateAll((options) => options.map((option) => option.value));
+  expect(values[generalIndex]).toBe('__urppp_general_modules__');
+});
+
 test('考试类型和学分筛选可组合过滤课程', async ({ page }) => {
   await loadCourseSelect(page);
   const rows = page.locator('#rxk_tab tbody tr');

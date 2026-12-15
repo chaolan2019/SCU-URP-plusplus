@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildSeatUrl,
   buildTimeFilterSlots,
+  mergeCourseListResponses,
   normalizeSeatValue,
   parseViewXkCountArgs,
 } from '../src/features/course-select/index.js';
@@ -65,4 +66,39 @@ test('seat response is normalized to a plain selected count', () => {
   assert.equal(normalizeSeatValue('"87"'), '87');
   assert.equal(normalizeSeatValue('<html>error</html>'), '');
   assert.equal(normalizeSeatValue(''), '');
+});
+
+test('mergeCourseListResponses combines modules without duplicates', () => {
+  const merged = mergeCourseListResponses([
+    {
+      rwfalist: [
+        { courseNum: 'A', classNum: '01', termCode: '2025-2026-2-1', kcm: '人文课' },
+        { courseNum: 'B', classNum: '01', termCode: '2025-2026-2-1', kcm: '自然课' },
+      ],
+      kylMap: { A_01_2025: 1 },
+      yxkclist: '[{"courseName":"已选课"}]',
+      kchlist: ['A'],
+    },
+    {
+      rwfalist: [
+        { courseNum: 'B', classNum: '01', termCode: '2025-2026-2-1', kcm: '自然课' },
+        { courseNum: 'C', classNum: '02', termCode: '2025-2026-2-1', kcm: '生命课' },
+      ],
+      kylMap: { C_02_2025: 2 },
+      yxkclist: '[{"courseName":"已选课"}]',
+      kchlist: ['A'],
+    },
+  ]);
+  assert.deepEqual(merged.rwfalist.map((item) => item.courseNum), ['A', 'B', 'C']);
+  assert.deepEqual(merged.kylMap, { A_01_2025: 1, C_02_2025: 2 });
+  assert.equal(merged.yxkclist, '[{"courseName":"已选课"}]');
+  assert.deepEqual(merged.kchlist, ['A']);
+
+  const free = mergeCourseListResponses([
+    { rwRxkZlList: [{ kch: 'X', kxh: '01', zxjxjhh: 'T', kcm: '课X' }], kchlist: [], yxkclist: '' },
+    { rwRxkZlList: [{ kch: 'X', kxh: '01', zxjxjhh: 'T', kcm: '课X' }, { kch: 'Y', kxh: '02', zxjxjhh: 'T', kcm: '课Y' }], kchlist: ['X'], yxkclist: '[{"courseName":"课X"}]' },
+  ]);
+  assert.deepEqual(free.rwRxkZlList.map((item) => item.kch), ['X', 'Y']);
+  assert.deepEqual(free.kchlist, ['X']);
+  assert.equal(free.yxkclist, '[{"courseName":"课X"}]');
 });
