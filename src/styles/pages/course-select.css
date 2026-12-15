@@ -2,7 +2,6 @@
 #div_kbt {
   width: min(520px, calc(100% - 24px)) !important;
   right: 12px !important;
-  overflow: hidden !important;
   background: var(--surface, #fff) !important;
   border: 1px solid var(--border, #e5e7eb) !important;
   border-radius: var(--radius, 14px) !important;
@@ -11,6 +10,7 @@
 
 #div_kbt #div_kb {
   padding: 8px !important;
+  border-radius: calc(var(--radius, 14px) - 1px) !important;
   background: var(--surface, #fff) !important;
 }
 
@@ -119,9 +119,18 @@
 }
 
 #div_kbt .div-sxl {
+  top: 100% !important;
+  right: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 170px !important;
+  height: 24px !important;
+  margin: 0 !important;
   background: var(--primary, #0071e3) !important;
-  border-radius: 0 0 0 12px !important;
-  box-shadow: none !important;
+  border-radius: 0 0 10px 10px !important;
+  box-shadow: var(--shadow, 0 8px 20px rgba(0, 0, 0, .12)) !important;
+  cursor: pointer !important;
 }
 
 #div_kbt .div-sxl label {
@@ -130,29 +139,76 @@
   font-weight: 600 !important;
 }
 
-#urppp-cs-toolbar {
+#div-timetj {
   display: flex !important;
   flex-wrap: wrap !important;
   align-items: center !important;
-  gap: 8px !important;
-  margin: 6px 0 2px !important;
-  padding: 6px 9px !important;
-  border: 1px solid var(--border, #e5e7eb) !important;
-  border-radius: 10px !important;
-  background: var(--surface, #fff) !important;
-  color: var(--text, #1d1d1f) !important;
-  font-size: 12px !important;
+  gap: 6px !important;
 }
 
-#urppp-cs-toolbar .urppp-cs-switch {
+#div-timetj > span:first-of-type {
   display: inline-flex !important;
   align-items: center !important;
   gap: 6px !important;
+  box-sizing: border-box !important;
+  height: 28px !important;
   margin: 0 !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--border, #e5e7eb) !important;
+  border-radius: 8px !important;
+  background: var(--surface, #fff) !important;
   color: var(--text, #1d1d1f) !important;
   font-size: 12px !important;
   font-weight: 500 !important;
+  line-height: 1 !important;
+}
+
+#div-timetj > span:first-of-type input[type="checkbox"] {
+  width: 14px !important;
+  height: 14px !important;
+  margin: 0 !important;
+  accent-color: var(--primary, #0071e3) !important;
+}
+
+#urppp-cs-toolbar {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--text, #1d1d1f) !important;
+  font-size: 12px !important;
+  vertical-align: middle !important;
+}
+
+#urppp-cs-toolbar .urppp-cs-switch,
+#urppp-cs-toolbar .urppp-cs-refresh {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  box-sizing: border-box !important;
+  height: 28px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--border, #e5e7eb) !important;
+  border-radius: 8px !important;
+  background: var(--surface, #fff) !important;
+  color: var(--text, #1d1d1f) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
   cursor: pointer !important;
+}
+
+#urppp-cs-toolbar .urppp-cs-switch:hover,
+#urppp-cs-toolbar .urppp-cs-refresh:hover:not(:disabled) {
+  border-color: var(--primary, #0071e3) !important;
+  color: var(--primary, #0071e3) !important;
 }
 
 #urppp-cs-toolbar .urppp-cs-switch input {
@@ -160,23 +216,6 @@
   height: 14px !important;
   margin: 0 !important;
   accent-color: var(--primary, #0071e3) !important;
-}
-
-#urppp-cs-toolbar .urppp-cs-refresh {
-  flex: 0 0 auto !important;
-  padding: 3px 9px !important;
-  border: 1px solid var(--border, #e5e7eb) !important;
-  border-radius: 7px !important;
-  background: transparent !important;
-  color: var(--text, #1d1d1f) !important;
-  font-size: 11.5px !important;
-  line-height: 1.5 !important;
-  cursor: pointer !important;
-}
-
-#urppp-cs-toolbar .urppp-cs-refresh:hover:not(:disabled) {
-  border-color: var(--primary, #0071e3) !important;
-  color: var(--primary, #0071e3) !important;
 }
 
 #urppp-cs-toolbar .urppp-cs-refresh:disabled {

@@ -293,7 +293,7 @@ function createSeatController({ page, doc }) {
     return Promise.all(tasks).then(() => {
       if (mySeq === seq && enabled) {
         const failed = allLinks.some((link) => link.dataset.urpppSeatState === 'error');
-        setStatus(failed ? '部分课程获取失败' : '已选人数已更新');
+        setStatus(failed ? '部分课程获取失败' : '');
       }
     });
   };
@@ -364,7 +364,7 @@ function createSeatController({ page, doc }) {
         hydrate(true);
       } else {
         resetAutoLinks();
-        setStatus('自动显示已关闭');
+        setStatus('');
       }
     });
     refreshButton.addEventListener('click', () => { refresh(); });

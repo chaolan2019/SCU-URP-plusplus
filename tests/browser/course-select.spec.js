@@ -24,6 +24,9 @@ test('选课时间筛选器显示已选课程，勾选新课程后同步显示',
   await expect(selected).toHaveAttribute('data-urppp-label', '世界民族问题研究');
   await expect(cell(page, '1_2')).toHaveAttribute('data-urppp-label', '世界民族问题研究');
   await expect(cell(page, '2_1')).toHaveAttribute('data-urppp-slot', 'free');
+  const panelOverflow = await page.locator('#div_kbt').evaluate((el) => getComputedStyle(el).overflow);
+  expect(panelOverflow).not.toBe('hidden');
+  await expect(page.locator('#lal-sxl')).toBeVisible();
 
   await page.locator('[id="106000000_01_2025-2026-2-1"]').check();
   await expect(cell(page, '2_3')).toHaveAttribute('data-urppp-slot', 'pending');
@@ -53,7 +56,13 @@ test('已选人数默认自动显示，可刷新，也可关闭开关', async ({
   await expect(second).toHaveText('87');
   await expect(third).toHaveText('12');
   await expect(page.locator('#urppp-cs-auto-seat')).toBeChecked();
+  await expect(page.locator('#urppp-cs-status')).toHaveText('');
   expect(await page.evaluate(() => window.__seatRequests.length)).toBe(3);
+  const toolbarBackground = await page.locator('#urppp-cs-toolbar').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(toolbarBackground).toBe('rgba(0, 0, 0, 0)');
+  const chipBackground = await page.locator('#div-timetj > span').first().evaluate((el) => getComputedStyle(el).backgroundColor);
+  const switchBackground = await page.locator('#urppp-cs-toolbar .urppp-cs-switch').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(chipBackground).toBe(switchBackground);
 
   await page.evaluate(() => { window.__seatCounts['2025-2026-2-1_101023020_01'] = 999; });
   await page.locator('#urppp-cs-refresh').click();
