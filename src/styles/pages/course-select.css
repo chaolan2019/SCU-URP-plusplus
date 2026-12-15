@@ -293,3 +293,45 @@
 #courseList_div tr[hidden] {
   display: none !important;
 }
+#urppp-course-filter-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 12px !important;
+  margin: 8px 0 2px !important;
+}
+
+#urppp-course-filter-row .urppp-cf-field {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  color: var(--text-secondary, #6e6e73) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+#urppp-course-filter-row .urppp-cf-control {
+  box-sizing: border-box !important;
+  height: 30px !important;
+  min-width: 110px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--border, #e5e7eb) !important;
+  border-radius: 8px !important;
+  background: var(--surface, #fff) !important;
+  color: var(--text, #1d1d1f) !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  outline: none !important;
+}
+
+#urppp-course-filter-row .urppp-cf-control:focus {
+  border-color: var(--primary, #0071e3) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary, #0071e3) 15%, transparent) !important;
+}
+
+#urppp-course-filter-row input.urppp-cf-control::placeholder {
+  color: var(--text-secondary, #6e6e73) !important;
+  opacity: .75 !important;
+}

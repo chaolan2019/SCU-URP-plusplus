@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { loadUrpFixture } from './support/urp-fixture.js';
 
-const fixtureUrl = 'http://zhjw.scu.edu.cn/student/courseSelect/freeCourse/index?fajhh=202503250927';
+const fixtureUrl = 'http://zhjw.scu.edu.cn:8080/student/courseSelect/freeCourse/index?fajhh=202503250927';
 
 async function loadCourseSelect(page, values) {
   const fixture = await loadUrpFixture(page, {
@@ -77,6 +77,38 @@ test('已选人数默认自动显示，可刷新，也可关闭开关', async ({
   await page.locator('#urppp-cs-auto-seat').check();
   await expect(first).toHaveText('999');
   await expect(page.locator('#urppp-cs-refresh')).toBeEnabled();
+});
+
+test('考试类型和学分筛选可组合过滤课程', async ({ page }) => {
+  await loadCourseSelect(page);
+  const rows = page.locator('#rxk_tab tbody tr');
+  const exam = page.locator('#urppp-exam-type');
+  const credit = page.locator('#urppp-credit-filter');
+  await expect(exam).toBeVisible();
+  await expect(exam.locator('option')).toHaveText(['不限定', '考试', '考查']);
+
+  await exam.selectOption('考试');
+  await expect(rows.nth(0)).toBeVisible();
+  await expect(rows.nth(1)).toBeHidden();
+  await expect(rows.nth(2)).toBeVisible();
+
+  await exam.selectOption('');
+  await credit.fill('2');
+  await expect(rows.nth(0)).toBeHidden();
+  await expect(rows.nth(1)).toBeVisible();
+  await expect(rows.nth(2)).toBeHidden();
+
+  await credit.fill('1.5');
+  await exam.selectOption('考试');
+  await expect(rows.nth(0)).toBeHidden();
+  await expect(rows.nth(1)).toBeHidden();
+  await expect(rows.nth(2)).toBeVisible();
+
+  await credit.fill('');
+  await exam.selectOption('');
+  await expect(rows.nth(0)).toBeVisible();
+  await expect(rows.nth(1)).toBeVisible();
+  await expect(rows.nth(2)).toBeVisible();
 });
 
 test('时间筛选器支持多选并按选中时段过滤课程', async ({ page }) => {

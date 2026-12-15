@@ -183,11 +183,35 @@ function textMatchesSelected(text, selected) {
   return false;
 }
 
-function applyCourseFilter(doc, selected) {
+function cellTextAt(row, index) {
+  if (!row || !row.cells || index < 0 || index >= row.cells.length) return '';
+  return cleanText(row.cells[index].textContent || '');
+}
+
+function creditMatches(text, query) {
+  const wanted = cleanText(query);
+  if (!wanted) return true;
+  const cell = cleanText(text);
+  const wantedNumber = Number(wanted);
+  if (Number.isFinite(wantedNumber)) {
+    const numbers = (cell.match(/\d+(?:\.\d+)?/g) || []).map((value) => Number(value));
+    return numbers.some((value) => Math.abs(value - wantedNumber) < 0.001);
+  }
+  return cell.includes(wanted);
+}
+
+function applyCourseFilter(doc, { selected, examType, creditQuery } = {}) {
   const tables = Array.from(doc.querySelectorAll('#courseList_div > table, #courseList_table, #rxk_tab'));
   const unique = Array.from(new Set(tables));
-  const active = !!(selected && selected.size);
+  const hasTime = !!(selected && selected.size);
+  const exam = cleanText(examType);
+  const credit = cleanText(creditQuery);
+  const active = hasTime || !!exam || !!credit;
+
   unique.forEach((table) => {
+    const headers = Array.from(table.querySelectorAll(':scope > thead th')).map((th) => cleanText(th.textContent || ''));
+    const examIndex = headers.findIndex((text) => text.includes('考试类型'));
+    const creditIndex = headers.findIndex((text) => text === '学分' || text.includes('课程学分'));
     const rows = Array.from(table.querySelectorAll(':scope > tbody > tr'));
     let index = 0;
     while (index < rows.length) {
@@ -199,7 +223,12 @@ function applyCourseFilter(doc, selected) {
       });
       const group = rows.slice(index, index + span);
       index += Math.max(1, span);
-      const show = !active || group.some((item) => textMatchesSelected(timeCellText(item), selected));
+      const main = group[0];
+      let show = true;
+      if (hasTime) show = group.some((item) => textMatchesSelected(timeCellText(item), selected));
+      if (show && exam && examIndex >= 0) show = cellTextAt(main, examIndex).includes(exam);
+      if (show && credit && creditIndex >= 0) show = creditMatches(cellTextAt(main, creditIndex), credit);
+      if (!active) show = true;
       group.forEach((item) => {
         if (item.hidden === !show) return;
         item.hidden = !show;
@@ -212,6 +241,10 @@ function createTimeFilterController({ page, doc }) {
   let panel = null;
   let observer = null;
   let frame = 0;
+  let examType = '';
+  let creditQuery = '';
+  let examSelect = null;
+  let creditInput = null;
   const selected = new Set();
 
   const markFilterCells = () => {
@@ -258,7 +291,47 @@ function createTimeFilterController({ page, doc }) {
   };
 
   const applyFilter = () => {
-    try { applyCourseFilter(doc, selected); } catch (_) { /* ignore */ }
+    try { applyCourseFilter(doc, { selected, examType, creditQuery }); } catch (_) { /* ignore */ }
+  };
+
+  const bindFilterControls = () => {
+    let row = doc.getElementById('urppp-course-filter-row');
+    if (!row) {
+      const form = doc.querySelector('form[name="frm"], form');
+      if (!form) return;
+      row = doc.createElement('div');
+      row.id = 'urppp-course-filter-row';
+      row.className = 'urppp-course-filter-row';
+      row.innerHTML = `<label class="urppp-cf-field"><span>考试类型</span><select id="urppp-exam-type" class="urppp-cf-control" aria-label="考试类型"><option value="">不限定</option><option value="考试">考试</option><option value="考查">考查</option></select></label><label class="urppp-cf-field"><span>学分</span><input id="urppp-credit-filter" class="urppp-cf-control" type="text" inputmode="decimal" autocomplete="off" placeholder="输入学分筛选" aria-label="按学分筛选"></label>`;
+      const anchor = doc.getElementById('div-timetj');
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(row, anchor);
+      else form.appendChild(row);
+    }
+    examSelect = row.querySelector('#urppp-exam-type');
+    creditInput = row.querySelector('#urppp-credit-filter');
+    if (examSelect) {
+      examSelect.value = examType;
+      if (!examSelect.dataset.urpppBound) {
+        examSelect.dataset.urpppBound = '1';
+        examSelect.addEventListener('change', () => {
+          examType = examSelect.value;
+          applyFilter();
+        });
+      }
+    }
+    if (creditInput) {
+      creditInput.value = creditQuery;
+      if (!creditInput.dataset.urpppBound) {
+        creditInput.dataset.urpppBound = '1';
+        creditInput.addEventListener('input', () => {
+          creditQuery = creditInput.value;
+          applyFilter();
+        });
+        creditInput.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') event.preventDefault();
+        });
+      }
+    }
   };
 
   const syncSelection = () => {
@@ -319,8 +392,9 @@ function createTimeFilterController({ page, doc }) {
   };
 
   const bind = () => {
+    bindFilterControls();
     const nextPanel = doc.getElementById('div_kbt');
-    if (!nextPanel) return;
+    if (!nextPanel) { applyFilter(); return; }
     if (nextPanel === panel) { render(); applyFilter(); return; }
     if (observer) observer.disconnect();
     if (panel) panel.removeEventListener('click', onClick, true);
