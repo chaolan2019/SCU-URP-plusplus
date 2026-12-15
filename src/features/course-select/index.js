@@ -294,44 +294,99 @@ function createTimeFilterController({ page, doc }) {
     try { applyCourseFilter(doc, { selected, examType, creditQuery }); } catch (_) { /* ignore */ }
   };
 
+  const createFilterControl = (kind) => {
+    if (kind === 'exam') {
+      const select = doc.createElement('select');
+      select.id = 'urppp-exam-type';
+      select.className = 'urppp-cf-control';
+      select.setAttribute('aria-label', '考试类型');
+      select.innerHTML = '<option value="">不限定</option><option value="考试">考试</option><option value="考查">考查</option>';
+      return select;
+    }
+    const input = doc.createElement('input');
+    input.id = 'urppp-credit-filter';
+    input.className = 'urppp-cf-control';
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.autocomplete = 'off';
+    input.placeholder = '输入学分筛选';
+    input.setAttribute('aria-label', '按学分筛选');
+    return input;
+  };
+
+  const createFilterPair = (labelText, control) => {
+    const pair = doc.createElement('div');
+    pair.className = 'urppp-query-pair';
+    const name = doc.createElement('div');
+    name.className = 'profile-info-name';
+    name.textContent = labelText;
+    const value = doc.createElement('div');
+    value.className = 'profile-info-value';
+    value.appendChild(control);
+    pair.appendChild(name);
+    pair.appendChild(value);
+    return pair;
+  };
+
+  const bindFilterControlEvents = () => {
+    if (examSelect && !examSelect.dataset.urpppBound) {
+      examSelect.dataset.urpppBound = '1';
+      examSelect.addEventListener('change', () => {
+        examType = examSelect.value;
+        applyFilter();
+      });
+    }
+    if (creditInput && !creditInput.dataset.urpppBound) {
+      creditInput.dataset.urpppBound = '1';
+      creditInput.addEventListener('input', () => {
+        creditQuery = creditInput.value;
+        applyFilter();
+      });
+      creditInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') event.preventDefault();
+      });
+    }
+  };
+
   const bindFilterControls = () => {
-    let row = doc.getElementById('urppp-course-filter-row');
-    if (!row) {
-      const form = doc.querySelector('form[name="frm"], form');
-      if (!form) return;
-      row = doc.createElement('div');
-      row.id = 'urppp-course-filter-row';
-      row.className = 'urppp-course-filter-row';
-      row.innerHTML = `<label class="urppp-cf-field"><span>考试类型</span><select id="urppp-exam-type" class="urppp-cf-control" aria-label="考试类型"><option value="">不限定</option><option value="考试">考试</option><option value="考查">考查</option></select></label><label class="urppp-cf-field"><span>学分</span><input id="urppp-credit-filter" class="urppp-cf-control" type="text" inputmode="decimal" autocomplete="off" placeholder="输入学分筛选" aria-label="按学分筛选"></label>`;
-      const anchor = doc.getElementById('div-timetj');
-      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(row, anchor);
-      else form.appendChild(row);
-    }
-    examSelect = row.querySelector('#urppp-exam-type');
-    creditInput = row.querySelector('#urppp-credit-filter');
-    if (examSelect) {
-      examSelect.value = examType;
-      if (!examSelect.dataset.urpppBound) {
-        examSelect.dataset.urpppBound = '1';
-        examSelect.addEventListener('change', () => {
-          examType = examSelect.value;
-          applyFilter();
-        });
+    const root = doc.querySelector('form[name="frm"] .profile-user-info, form .profile-user-info, .profile-user-info');
+    if (!root) return;
+    if (!doc.getElementById('urppp-exam-type') || !doc.getElementById('urppp-credit-filter')) {
+      // 查询表单由 query-forms 模块包装成 pair；未包装时先等下一次 bind。
+      const rows = Array.from(root.querySelectorAll(':scope > .profile-info-row'));
+      const hasPairs = rows.some((row) => row.querySelector(':scope > .urppp-query-pair'));
+      if (!hasPairs) return;
+      let cols = 1;
+      rows.forEach((row) => {
+        const pairCount = row.querySelectorAll(':scope > .urppp-query-pair').length;
+        const dataCols = parseInt(row.dataset.urpppQueryCols, 10);
+        cols = Math.max(cols, pairCount, Number.isFinite(dataCols) ? dataCols : 1);
+      });
+      cols = Math.min(cols, 4);
+      const exam = createFilterControl('exam');
+      const credit = createFilterControl('credit');
+      const examPair = createFilterPair('考试类型', exam);
+      const creditPair = createFilterPair('学分', credit);
+      const lastRow = rows[rows.length - 1];
+      const lastCount = lastRow ? lastRow.querySelectorAll(':scope > .urppp-query-pair').length : 0;
+      let target = lastRow;
+      if (!target || lastCount + 2 > cols) {
+        target = doc.createElement('div');
+        target.className = 'profile-info-row urppp-query-row';
+        target.dataset.urpppQueryDone = '1';
+        target.dataset.urpppQueryCols = String(cols);
+        root.appendChild(target);
+      } else if (!target.dataset.urpppQueryCols) {
+        target.dataset.urpppQueryCols = String(cols);
       }
+      target.appendChild(examPair);
+      target.appendChild(creditPair);
     }
-    if (creditInput) {
-      creditInput.value = creditQuery;
-      if (!creditInput.dataset.urpppBound) {
-        creditInput.dataset.urpppBound = '1';
-        creditInput.addEventListener('input', () => {
-          creditQuery = creditInput.value;
-          applyFilter();
-        });
-        creditInput.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter') event.preventDefault();
-        });
-      }
-    }
+    examSelect = doc.getElementById('urppp-exam-type');
+    creditInput = doc.getElementById('urppp-credit-filter');
+    if (examSelect) examSelect.value = examType;
+    if (creditInput) creditInput.value = creditQuery;
+    bindFilterControlEvents();
   };
 
   const syncSelection = () => {

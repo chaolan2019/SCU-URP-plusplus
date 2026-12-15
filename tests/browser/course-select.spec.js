@@ -85,7 +85,14 @@ test('考试类型和学分筛选可组合过滤课程', async ({ page }) => {
   const exam = page.locator('#urppp-exam-type');
   const credit = page.locator('#urppp-credit-filter');
   await expect(exam).toBeVisible();
+  await expect(page.locator('#urppp-course-filter-row')).toHaveCount(0);
   await expect(exam.locator('option')).toHaveText(['不限定', '考试', '考查']);
+  const integrated = await exam.evaluate((el) => {
+    const row = el.closest('.profile-info-row');
+    const last = document.querySelector('#kclbdm2')?.closest('.profile-info-row');
+    return !!row && row === last && !!row.closest('.profile-user-info');
+  });
+  expect(integrated).toBe(true);
 
   await exam.selectOption('考试');
   await expect(rows.nth(0)).toBeVisible();
