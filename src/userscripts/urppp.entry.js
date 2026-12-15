@@ -163,6 +163,34 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   const isMainBeautifyTarget = location.protocol === 'http:'
     && MAIN_BEAUTIFY_HOSTS.has(String(location.hostname || '').toLowerCase());
 
+  // 非教务站点只做清理，不注入任何东西：如果页面里残留品牌 favicon（旧版本、
+  // 重复安装的脚本或同源缓存注入），把它移除，避免标签页图标被带过去。
+  function cleanupForeignBrandFavicon() {
+    try {
+      const head = document.head || document.documentElement;
+      if (!head) return;
+      const remove = () => {
+        head.querySelectorAll('link[rel]').forEach((link) => {
+          const rel = (link.getAttribute('rel') || '').toLowerCase();
+          if (!rel.includes('icon') || rel.includes('apple-touch')) return;
+          const href = link.getAttribute('href') || '';
+          if (href.startsWith('data:image/png;base64,')) link.remove();
+        });
+      };
+      remove();
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', remove, { once: true });
+      }
+      if (typeof MutationObserver === 'function') {
+        const observer = new MutationObserver(remove);
+        observer.observe(head, { childList: true, subtree: true });
+        setTimeout(() => observer.disconnect(), 4000);
+      }
+    } catch (_) { /* ignore */ }
+  }
+
+  if (!isMainBeautifyTarget) cleanupForeignBrandFavicon();
+
   // 统一认证页(id.scu)：主插件不做任何美化，仅作为宿主注入辅助插件(登录助手/2FA/会话保持)
   // 避免主插件的样式/布局污染统一认证网站界面，同时保留辅助插件的登录相关功能
   if (/^id\./i.test(String(location.hostname || ''))) {
@@ -3550,6 +3578,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       const link = document.createElement('link');
       link.rel = 'shortcut icon';
       link.href = URPPP_FAVICON_DATA;
+      link.dataset.urpppFavicon = '1';
       head.appendChild(link);
     } catch (_) {}
   }
