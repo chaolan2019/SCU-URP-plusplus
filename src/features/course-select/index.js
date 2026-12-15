@@ -124,7 +124,7 @@ function writeSeatEnabled(enabled) {
 }
 
 function readExcludeEmpty() {
-  try { return gmGet(EXCLUDE_EMPTY_STORAGE_KEY, '1') !== '0'; } catch (_) { return true; }
+  try { return gmGet(EXCLUDE_EMPTY_STORAGE_KEY, '0') === '1'; } catch (_) { return false; }
 }
 
 function writeExcludeEmpty(enabled) {

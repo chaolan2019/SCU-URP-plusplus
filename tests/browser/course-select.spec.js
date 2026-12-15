@@ -133,16 +133,17 @@ test('自动排除课余量/已选人数小于 1 的课程，并可关闭', asyn
   });
   const rows = page.locator('#rxk_tab tbody tr');
   const toggle = page.locator('#urppp-cs-exclude-empty');
-  await expect(toggle).toBeChecked();
+  await expect(toggle).not.toBeChecked();
   await expect(toggle.locator('xpath=..')).toContainText('自动排除余量/已选<1');
+  await expect(rows.nth(2)).toBeVisible();
+  await expect(rows.nth(0)).toBeVisible();
+
+  await toggle.check();
   await expect(rows.nth(2)).toBeHidden();
   await expect(rows.nth(0)).toBeVisible();
 
   await toggle.uncheck();
   await expect(rows.nth(2)).toBeVisible();
-
-  await toggle.check();
-  await expect(rows.nth(2)).toBeHidden();
 });
 
 test('时间筛选器支持多选并按选中时段过滤课程', async ({ page }) => {
