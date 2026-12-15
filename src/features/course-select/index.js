@@ -88,6 +88,17 @@ export function buildTimeFilterSlots({ yxkc = [], bxkc = [] } = {}) {
   return slots;
 }
 
+export function collectWhenResponses(args, count) {
+  const list = Array.from(args || []);
+  const responses = [];
+  if (list.length > count) {
+    for (let index = 0; index + 2 < list.length; index += 3) responses.push(list[index]);
+  } else {
+    list.forEach((entry) => responses.push(Array.isArray(entry) ? entry[0] : entry));
+  }
+  return responses;
+}
+
 export function mergeCourseListResponses(responses) {
   const list = Array.isArray(responses) ? responses : [];
   const normalized = list.map((item) => {
@@ -223,9 +234,7 @@ function installCourseListAjaxFanout(page) {
 
     if (typeof $.when === 'function') {
       $.when.apply($, requests).done(function () {
-        const responses = [];
-        for (let index = 0; index + 2 < arguments.length; index += 3) responses.push(arguments[index]);
-        finishSuccess(responses);
+        finishSuccess(collectWhenResponses(arguments, requests.length));
       }).fail(function (xhr, status, error) {
         finishError(xhr, status, error);
       });

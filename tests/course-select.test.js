@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildSeatUrl,
   buildTimeFilterSlots,
+  collectWhenResponses,
   mergeCourseListResponses,
   normalizeSeatValue,
   parseViewXkCountArgs,
@@ -101,4 +102,17 @@ test('mergeCourseListResponses combines modules without duplicates', () => {
   assert.deepEqual(free.rwRxkZlList.map((item) => item.kch), ['X', 'Y']);
   assert.deepEqual(free.kchlist, ['X']);
   assert.equal(free.yxkclist, '[{"courseName":"课X"}]');
+});
+
+test('collectWhenResponses supports both jQuery.when argument shapes', () => {
+  const first = { rwfalist: [{ courseNum: 'A' }] };
+  const second = { rwfalist: [{ courseNum: 'B' }] };
+  assert.deepEqual(
+    collectWhenResponses([[first, 'success', {}], [second, 'success', {}]], 2),
+    [first, second],
+  );
+  assert.deepEqual(
+    collectWhenResponses([first, 'success', {}, second, 'success', {}], 2),
+    [first, second],
+  );
 });
