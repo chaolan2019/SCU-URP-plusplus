@@ -551,6 +551,8 @@ export function createCleanModeLoaders({
             examType: meta.examType,
             studyMode: meta.studyMode,
             status: meta.status,
+            restriction: meta.restriction,
+            college: meta.college,
           });
         });
       });

@@ -280,6 +280,7 @@ export function createPlanTreeEnhance({ tree, header, scrollCtx, deps }) {
     header,
     scrollCtx,
     getInProgressCourses: deps && deps.getInProgressCourses,
+    getCreditEvidence: deps && deps.getCreditEvidence,
     onFocusGroup: focusGroup,
   });
 

@@ -78,6 +78,7 @@ import {
   isNativePdfIsolationActive,
 } from '../features/schedule-export/native-pdf.js';
 import { createPlanTreeEnhance } from '../features/plan-enhance/plan-tree-enhance.js';
+import { parseSchoolCatalog, parseStudentCollege, parseTermOptions, parseTermSchedule } from '../features/plan-enhance/plan-course-evidence.js';
 import featureStyles from '../styles/features.css';
 import internalStyles from '../styles/internal.css';
 import calendarStyles from '../styles/calendar.css';
@@ -1959,13 +1960,85 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
   });
   // 培养方案展示：zTree 安静可读版（防闪 + 分片美化 + 全开不卡）
   const { beautifyPlanTree } = createPlanTreeBeautifier({ ensurePlanTreeStyles });
+  // 培养方案学分补充：当前课表、历年课表、校任选目录和学生学院只在进入培养方案页时读取。
+  let planEvidenceCache = null;
+  function planCodeFromLocation() {
+    try {
+      const match = location.pathname.match(/\/planCompletion\/getPyfaIndex\/([^/?#]+)/);
+      return match ? decodeURIComponent(match[1]) : '';
+    } catch (_) { return ''; }
+  }
+  function fetchPlanEvidence(planCode) {
+    const key = planCode || 'main';
+    if (planEvidenceCache && planEvidenceCache.key === key) return planEvidenceCache.promise;
+    const promise = (async () => {
+      const currentPromise = (async () => {
+        try {
+          const pack = await loadScheduleCached(false);
+          return pack && Array.isArray(pack.courses) ? pack.courses : [];
+        } catch (_) { return []; }
+      })();
+      const passedPromise = (async () => {
+        try {
+          const pack = await loadScoresCached(false);
+          const list = pack && pack.passing && pack.passing[0] && pack.passing[0].courses;
+          return Array.isArray(list) ? list : [];
+        } catch (_) { return []; }
+      })();
+      const historyPromise = (async () => {
+        try {
+          const html = await fetchText('/student/courseSelect/calendarSemesterCurriculum/index');
+          const terms = parseTermOptions(html);
+          const groups = await Promise.all(terms.map(async (term) => {
+            try {
+              const raw = await fetchText('/student/courseSelect/thisSemesterCurriculum/ajaxStudentSchedule/callback', {
+                method: 'POST',
+                data: 'planCode=' + encodeURIComponent(term),
+              });
+              return parseTermSchedule(raw, planCode);
+            } catch (_) { return []; }
+          }));
+          return [].concat(...groups);
+        } catch (_) { return []; }
+      })();
+      const catalogPromise = (async () => {
+        try {
+          const raw = await fetchText('/student/courseSelect/schoolCourse/courseList', {
+            method: 'POST',
+            data: 'fajhh=' + encodeURIComponent(planCode) + '&searchtj=&xq=0&jc=0&kclbdm=&kclbdm2=&kzmc=',
+          });
+          return parseSchoolCatalog(raw);
+        } catch (_) { return []; }
+      })();
+      const collegePromise = (async () => {
+        try {
+          const html = await fetchText('/student/courseSelect/courseSelect/index');
+          return parseStudentCollege(html).name;
+        } catch (_) { return ''; }
+      })();
+      const [currentCourses, passedCourses, termCourses, catalog, studentCollege] = await Promise.all([
+        currentPromise, passedPromise, historyPromise, catalogPromise, collegePromise,
+      ]);
+      return { currentCourses, passedCourses, termCourses, catalog, studentCollege, planCode };
+    })();
+    planEvidenceCache = { key, promise };
+    promise.catch(() => {
+      if (planEvidenceCache && planEvidenceCache.key === key) planEvidenceCache = null;
+    });
+    return promise;
+  }
   // 培养方案查增强：点课程复制课程号 + header 搜索 + header 常驻
+  let planEnhanceTree = null;
+  let planEnhanceHeader = null;
   function initPlanEnhance() {
     try {
       const tree = document.getElementById('treeDemo');
       if (!tree) return;
       const header = document.querySelector('#two h4.header, #two .header');
       if (!header) return;
+      if (planEnhanceTree === tree && planEnhanceHeader === header) return;
+      planEnhanceTree = tree;
+      planEnhanceHeader = header;
       // 先注入本模块样式（必须在使用前，否则 sticky/搜索框样式不生效）
       ensurePlanEnhanceStyles();
       const scrollCtx = header.closest('.scrollspy-example') || header.closest('[class*="scroll"]') || document.getElementById('page-content-template');
@@ -1984,6 +2057,7 @@ import { menuIconSvg } from '../features/navigation/menu-icons.js';
               return [];
             }
           },
+          getCreditEvidence: () => fetchPlanEvidence(planCodeFromLocation()),
         },
       });
     } catch (_) { /* 非目标页面忽略 */ }

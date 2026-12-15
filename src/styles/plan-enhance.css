@@ -405,3 +405,239 @@ html[data-urppp-skin="liquid-glass"] #urppp-plan-credit-board .urppp-pb-card {
   background: var(--lg-within, var(--input-bg)) !important;
   border-color: var(--lg-edge, var(--border)) !important;
 }
+
+/* 本地识别课程：看板卡片内的补充区与可增删列表 */
+#urppp-plan-credit-board .urppp-pb-card {
+  cursor: default !important;
+}
+#urppp-plan-credit-board .urppp-pb-focus {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: inherit !important;
+  font: inherit !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+#urppp-plan-credit-board .urppp-pb-focus:focus-visible {
+  outline: 2px solid var(--primary, #0071e3) !important;
+  outline-offset: 2px !important;
+}
+#urppp-plan-credit-board .urppp-pb-tag.local {
+  color: var(--primary, #0071e3) !important;
+  background: color-mix(in srgb, var(--primary, #0071e3) 11%, transparent) !important;
+}
+#urppp-plan-credit-board .urppp-pb-stat.local b {
+  color: var(--primary, #0071e3) !important;
+}
+#urppp-plan-credit-board .urppp-pb-local {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  padding-top: 7px !important;
+  border-top: 1px dashed var(--border, #e5e7eb) !important;
+  font-size: 11.5px !important;
+}
+#urppp-plan-credit-board .urppp-pb-local-title {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--text-secondary, #6e6e73) !important;
+}
+#urppp-plan-credit-board .urppp-pb-local-title small {
+  font-size: 10px !important;
+  font-weight: 400 !important;
+  color: var(--text-secondary, #6e6e73) !important;
+}
+#urppp-plan-credit-board .urppp-pb-local-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+}
+#urppp-plan-credit-board .urppp-pb-local-item {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding: 5px 6px !important;
+  border-radius: 6px !important;
+  background: color-mix(in srgb, var(--primary, #0071e3) 5%, transparent) !important;
+}
+#urppp-plan-credit-board .urppp-pb-local-name {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1px !important;
+  min-width: 0 !important;
+  line-height: 1.35 !important;
+}
+#urppp-plan-credit-board .urppp-pb-local-name b {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--text, #1d1d1f) !important;
+  overflow-wrap: anywhere !important;
+}
+#urppp-plan-credit-board .urppp-pb-local-name small {
+  font-size: 10px !important;
+  color: var(--text-secondary, #6e6e73) !important;
+}
+#urppp-plan-credit-board .urppp-pb-local-x {
+  flex: 0 0 auto !important;
+  padding: 2px 5px !important;
+  border: 1px solid var(--border, #e5e7eb) !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  color: var(--text-secondary, #6e6e73) !important;
+  font-size: 10px !important;
+  line-height: 1.4 !important;
+  cursor: pointer !important;
+}
+#urppp-plan-credit-board .urppp-pb-local-x:hover {
+  color: var(--danger, #dc2626) !important;
+  border-color: currentColor !important;
+}
+#urppp-plan-credit-board .urppp-pb-local-empty {
+  padding: 2px 0 !important;
+  font-size: 10.5px !important;
+  color: var(--text-secondary, #6e6e73) !important;
+}
+#urppp-plan-credit-board .urppp-pb-add summary {
+  cursor: pointer !important;
+  color: var(--primary, #0071e3) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+#urppp-plan-credit-board .urppp-pb-add-search {
+  display: block !important;
+  width: 100% !important;
+  height: 26px !important;
+  margin-top: 5px !important;
+  padding: 0 6px !important;
+  border: 1px solid var(--border, #e5e7eb) !important;
+  border-radius: 6px !important;
+  background: var(--surface, #fff) !important;
+  color: var(--text, #1d1d1f) !important;
+  font-size: 11px !important;
+}
+#urppp-plan-credit-board .urppp-pb-add-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  max-height: 170px !important;
+  margin-top: 4px !important;
+  overflow: auto !important;
+}
+#urppp-plan-credit-board .urppp-pb-add-item {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 4px 5px !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  color: var(--text, #1d1d1f) !important;
+  text-align: left !important;
+  font: inherit !important;
+  font-size: 11px !important;
+  cursor: pointer !important;
+}
+#urppp-plan-credit-board .urppp-pb-add-item:hover {
+  background: color-mix(in srgb, var(--primary, #0071e3) 8%, transparent) !important;
+}
+#urppp-plan-credit-board .urppp-pb-add-item > span {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1px !important;
+  min-width: 0 !important;
+  line-height: 1.35 !important;
+  overflow-wrap: anywhere !important;
+}
+#urppp-plan-credit-board .urppp-pb-add-item small {
+  font-size: 10px !important;
+  color: var(--text-secondary, #6e6e73) !important;
+}
+#urppp-plan-credit-board .urppp-pb-add-item i {
+  flex: 0 0 auto !important;
+  font-style: normal !important;
+  color: var(--primary, #0071e3) !important;
+  white-space: nowrap !important;
+}
+#urppp-plan-credit-board .urppp-pb-add-none {
+  padding: 4px 2px !important;
+  font-size: 10.5px !important;
+  color: var(--text-secondary, #6e6e73) !important;
+}
+/* 培养方案树中的本地识别课程节点 */
+#treeDemo ul.urppp-local-ul {
+  margin: 2px 0 0 !important;
+  padding: 0 0 0 18px !important;
+  list-style: none !important;
+}
+#treeDemo li.urppp-local-course {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  margin: 2px 0 !important;
+  list-style: none !important;
+}
+#treeDemo li.urppp-local-course .urppp-local-bullet {
+  flex: 0 0 auto !important;
+  color: var(--primary, #0071e3) !important;
+  font-weight: 700 !important;
+}
+#treeDemo li.urppp-local-course > a {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  min-width: 0 !important;
+  padding: 1px 3px !important;
+  line-height: 1.55 !important;
+  text-decoration: none !important;
+}
+#treeDemo li.urppp-local-course .node_name {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+  color: var(--text, #1d1d1f) !important;
+}
+#treeDemo li.urppp-local-course .urppp-local-status,
+#treeDemo li.urppp-local-course .urppp-local-source {
+  padding: 0 5px !important;
+  border-radius: 5px !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+}
+#treeDemo li.urppp-local-course .urppp-local-status {
+  color: var(--success, #15803d) !important;
+  background: rgba(34,197,94,.13) !important;
+}
+#treeDemo li.urppp-local-course .urppp-local-source {
+  color: var(--primary, #0071e3) !important;
+  background: color-mix(in srgb, var(--primary, #0071e3) 11%, transparent) !important;
+}
+#treeDemo li.urppp-local-course .urppp-local-remove {
+  flex: 0 0 auto !important;
+  padding: 1px 5px !important;
+  border: 1px solid var(--border, #e5e7eb) !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  color: var(--text-secondary, #6e6e73) !important;
+  font-size: 10px !important;
+  line-height: 1.4 !important;
+  cursor: pointer !important;
+}
+#treeDemo li.urppp-local-course .urppp-local-remove:hover {
+  color: var(--danger, #dc2626) !important;
+  border-color: currentColor !important;
+}
+#urppp-plan-credit-board .urppp-pb-add-item[hidden],
+#urppp-plan-credit-board .urppp-pb-add-none[hidden] {
+  display: none !important;
+}

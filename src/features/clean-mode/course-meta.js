@@ -40,6 +40,10 @@ export function courseMetaFromRaw(course) {
     attribute: pick(c.coursePropertiesName, c.coursePropertyName, c.courseAttribute, c.kcsxmc),
     category: pick(c.courseCategoryName, c.courseCategory, c.kclbmc),
     examType: pick(c.examTypeName, c.examType, c.examMethodName, c.kslxmc) || pickByPattern(c, /^exam/i),
+    status: pick(c.selectCourseStatusName, c.studyModeName, c.xkztmc),
+    studyMode: pick(c.studyModeName, c.studyMode, c.xdfs),
+    restriction: pick(c.restrictedCondition, c.selectRestriction, c.xkxzsm),
+    college: pick(c.kkxsjc, c.collegeName, c.courseCollegeName, c.departmentName),
   };
 }
 
