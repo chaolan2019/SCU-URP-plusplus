@@ -254,10 +254,6 @@
     white-space: normal !important;
   }
 }
-#div-timetj #span-sjpix {
-  display: none !important;
-}
-
 #div-timetj .urppp-slot-chip {
   display: inline-flex !important;
   align-items: center !important;

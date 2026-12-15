@@ -102,3 +102,15 @@ test('时间筛选器支持多选并按选中时段过滤课程', async ({ page 
   await expect(rows.nth(1)).toBeHidden();
   await expect(rows.nth(2)).toBeVisible();
 });
+
+
+test('站点原有的单选入口也会被接管为多选', async ({ page }) => {
+  await loadCourseSelect(page);
+  await page.evaluate(() => {
+    window.addSjpix('1_5');
+    window.guolv(2);
+  });
+  await expect(page.locator('.urppp-slot-chip')).toHaveCount(1);
+  await expect(page.locator('.urppp-slot-chip')).toContainText('星期一第5节');
+  expect(await page.evaluate(() => window.__siteGuolvCalls)).toBe(0);
+});

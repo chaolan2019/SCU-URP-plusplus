@@ -264,12 +264,13 @@ function createTimeFilterController({ page, doc }) {
   const syncSelection = () => {
     const sj = doc.getElementById('sj');
     if (sj) sj.value = '0_0';
-    const oldPix = doc.getElementById('span-sjpix');
-    if (oldPix) oldPix.remove();
     renderChips();
-    if (selected.size) {
-      const host = doc.getElementById('div-timetj');
-      if (host && !doc.getElementById('span-sjpix')) {
+    const host = doc.getElementById('div-timetj');
+    const hasChips = !!(host && host.querySelector('.urppp-slot-chip'));
+    if (hasChips) {
+      const oldPix = doc.getElementById('span-sjpix');
+      if (oldPix) oldPix.remove();
+      if (selected.size && host && !doc.getElementById('span-sjpix')) {
         const marker = doc.createElement('span');
         marker.id = 'span-sjpix';
         marker.hidden = true;
@@ -303,14 +304,17 @@ function createTimeFilterController({ page, doc }) {
     if (target && target.matches && target.matches('input[name="kcId"]')) schedule();
   };
   const onClick = (event) => {
+    if (event && event.__urpppTimeHandled) return;
     const target = event && event.target;
     if (!target || !target.closest) return;
     const td = target.closest('#myselectTable #courseTable td[id]');
     if (!td) return;
     if (td.dataset.urpppSlot === 'pending' || target.closest('.div-kbt-trans')) return;
+    if (event) event.__urpppTimeHandled = true;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
+    page.__urpppLastTimeClick = Date.now();
     toggleSlot(td.id);
   };
 
@@ -319,7 +323,9 @@ function createTimeFilterController({ page, doc }) {
     if (!nextPanel) return;
     if (nextPanel === panel) { render(); applyFilter(); return; }
     if (observer) observer.disconnect();
+    if (panel) panel.removeEventListener('click', onClick, true);
     panel = nextPanel;
+    panel.addEventListener('click', onClick, true);
     observer = new MutationObserver(schedule);
     observer.observe(panel, {
       childList: true,
@@ -337,8 +343,10 @@ function createTimeFilterController({ page, doc }) {
     bind,
     render,
     applyFilter,
+    toggleSlot,
     destroy() {
       if (observer) observer.disconnect();
+      if (panel) panel.removeEventListener('click', onClick, true);
       doc.removeEventListener('change', onChange, true);
       doc.removeEventListener('click', onClick, true);
     },
@@ -547,6 +555,31 @@ function createSeatController({ page, doc }) {
   };
 }
 
+function installSiteTimeHooks(page, controller) {
+  if (!page || page.__urpppTimeHooks) return;
+  if (typeof page.addSjpix !== 'function' || typeof page.guolv !== 'function') return;
+  const originalGuolv = page.guolv;
+  let skipNextQuery = false;
+  page.addSjpix = function (id) {
+    // 捕获阶段已处理过时，这里只负责挡掉站点紧随其后的单选查询。
+    if (Date.now() - (Number(page.__urpppLastTimeClick) || 0) < 250) {
+      skipNextQuery = true;
+      return;
+    }
+    controller.toggleSlot(id);
+    skipNextQuery = true;
+    setTimeout(() => { skipNextQuery = false; }, 0);
+  };
+  page.guolv = function () {
+    if (skipNextQuery) {
+      skipNextQuery = false;
+      return undefined;
+    }
+    return originalGuolv.apply(this, arguments);
+  };
+  page.__urpppTimeHooks = true;
+}
+
 export function startCourseSelectEnhance({ win, doc, ensureStyles } = {}) {
   const page = pageWindow(win);
   const d = doc || (page && page.document);
@@ -561,6 +594,7 @@ export function startCourseSelectEnhance({ win, doc, ensureStyles } = {}) {
   }
 
   const timeFilter = createTimeFilterController({ page, doc: d });
+  installSiteTimeHooks(page, timeFilter);
   const seat = createSeatController({ page, doc: d });
   const observer = new MutationObserver(() => {
     timeFilter.bind();
@@ -573,6 +607,7 @@ export function startCourseSelectEnhance({ win, doc, ensureStyles } = {}) {
 
   const api = {
     bind() {
+      installSiteTimeHooks(page, timeFilter);
       timeFilter.bind();
       seat.bind();
     },
