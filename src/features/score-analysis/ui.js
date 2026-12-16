@@ -25,6 +25,8 @@ export function createScoreAnalysisUI() {
       const target = event.target;
       const retry = target && target.closest ? target.closest('[data-urppp-sa-retry]') : null;
       if (retry && typeof handlers.onRetry === 'function') handlers.onRetry();
+      const reloadPlan = target && target.closest ? target.closest('[data-urppp-sa-reload-plan]') : null;
+      if (reloadPlan && typeof handlers.onPlanReload === 'function') handlers.onPlanReload();
     });
 
     // 目标反推输入：失焦/回车后重算并持久化；不抢输入焦点

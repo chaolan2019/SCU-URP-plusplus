@@ -353,9 +353,7 @@ export function createCleanModeRenderer({ state, deps }) {
       return `<div class="uc-loading">正在扫描空教室${deps.escapeHtml(progress)}</div>`;
     }
     if (state.roomFinderError) return `<div class="uc-empty">${deps.escapeHtml(state.roomFinderError)}</div>`;
-    if (state.roomFinderResults == null) {
-      return '<div class="uc-sub uc-rf-hint">选择校区和时间，点击「找空教室」扫描空教室；收藏的教室会排在前面。</div>';
-    }
+    if (state.roomFinderResults == null) return '';
     const target = state.roomFinderTarget || {};
     const busyNames = Array.isArray(target.busyNames) ? target.busyNames : [];
     const busyWarn = busyNames.length
@@ -406,8 +404,7 @@ export function createCleanModeRenderer({ state, deps }) {
     const scheduleHint = !courses.length
       ? '课表尚未加载，暂未合并个人空档'
       : (!busyMap.size ? '今天没有课，全天可自习' : (gaps.length ? `今日课表空档：${gapText}` : '今天满课，暂无空档'));
-    return `<div class="uc-rf-head" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:8px 0"><strong>现在去哪自习</strong><span class="uc-sub">扫描所选校区的空教室，收藏的教室优先</span></div>
-      <div class="uc-sub" style="margin-bottom:8px">${deps.escapeHtml(scheduleHint)}</div>
+    return `<div class="uc-rf-head" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:8px 0"><strong>现在去哪自习</strong><span class="uc-sub">${deps.escapeHtml(scheduleHint)}</span></div>
       <div class="uc-rf-controls">
         <label class="uc-rf-field"><span>校区</span><select id="uc-rf-campus" aria-label="校区">${campusOptions}</select></label>
         <label class="uc-rf-field"><span>时间</span><select id="uc-rf-mode" aria-label="查询时间">

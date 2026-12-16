@@ -24,6 +24,8 @@ export function createScoreAnalysisController({ deps }) {
   const initialTarget = loadGpaTargetSettings();
   let targetGpa = initialTarget.targetGpa;
   let remainingCredits = initialTarget.remainingCredits;
+  let remainingMeta = { status: 'idle', totalRequired: 0, totalPassed: 0, totalGap: 0, error: '' };
+  let planLoadPromise = null;
 
   function ensureStyle() {
     if (!deps.styles) return;
@@ -98,8 +100,53 @@ export function createScoreAnalysisController({ deps }) {
     if (!content || !cachedAnalysis) return;
     const chartLayout = currentChartLayout();
     lastChartVariant = chartLayout ? chartLayout.variant : 'desktop';
-    content.innerHTML = renderer.analysisHtml(cachedAnalysis, { chartLayout, targetGpa, remainingCredits });
+    content.innerHTML = renderer.analysisHtml(cachedAnalysis, { chartLayout, targetGpa, remainingCredits, remainingMeta });
     syncShareLayout();
+  }
+
+  function loadPlanRemaining(force = false) {
+    if (typeof deps.loadPlanCredits !== 'function') return Promise.resolve(null);
+    if (planLoadPromise) return planLoadPromise;
+    remainingMeta = { ...remainingMeta, status: 'loading', error: '' };
+    if (loadState === 'ready' && cachedAnalysis && panel) renderReadyAnalysis();
+    planLoadPromise = (async () => {
+      try {
+        const result = await deps.loadPlanCredits(force);
+        const totalRequired = Number(result && result.totalRequired) || 0;
+        if (!(totalRequired > 0)) throw new Error('培养方案未提供总学分要求');
+        const totalPassed = Number(result && result.totalPassed) || 0;
+        const rawGap = Number(result && result.totalGap);
+        const gap = Math.max(0, Number.isFinite(rawGap) ? rawGap : totalRequired - totalPassed);
+        remainingCredits = Math.min(200, Math.max(0, Math.round(gap * 10) / 10));
+        remainingMeta = {
+          status: 'ready',
+          totalRequired,
+          totalPassed,
+          totalGap: gap,
+          planCode: (result && result.planCode) || '',
+          updatedAt: (result && result.updatedAt) || 0,
+          error: '',
+        };
+        saveGpaTargetSettings({ targetGpa, remainingCredits });
+        if (loadState === 'ready' && cachedAnalysis && panel) renderReadyAnalysis();
+        return result;
+      } catch (error) {
+        remainingMeta = {
+          ...remainingMeta,
+          status: 'error',
+          error: String(error && error.message || error),
+        };
+        if (loadState === 'ready' && cachedAnalysis && panel) renderReadyAnalysis();
+        return null;
+      } finally {
+        planLoadPromise = null;
+      }
+    })();
+    return planLoadPromise;
+  }
+
+  function handlePlanReload() {
+    return loadPlanRemaining(true);
   }
 
   function handleTargetChange(patch = {}) {
@@ -117,6 +164,7 @@ export function createScoreAnalysisController({ deps }) {
     const saved = saveGpaTargetSettings({ targetGpa, remainingCredits });
     targetGpa = saved.targetGpa;
     remainingCredits = saved.remainingCredits;
+    if (patch.remainingCredits != null) remainingMeta = { ...remainingMeta, status: 'manual', error: '' };
     if (loadState === 'ready' && cachedAnalysis && panel) renderReadyAnalysis();
   }
 
@@ -150,6 +198,7 @@ export function createScoreAnalysisController({ deps }) {
     if (!content) return;
     if (loadState === 'ready' && cachedAnalysis) {
       renderReadyAnalysis();
+      if (remainingMeta.status === 'idle' && !planLoadPromise) loadPlanRemaining(false);
       return;
     }
     content.innerHTML = renderer.loadingHtml();
@@ -171,9 +220,15 @@ export function createScoreAnalysisController({ deps }) {
     wrapper.innerHTML = renderer.panelShellHtml();
     panel = wrapper.firstElementChild;
     host.insertBefore(panel, host.firstChild);
-    uiHandle = ui.bindPanel(panel, { onExpand: handleExpand, onRetry: handleExpand, onTargetChange: handleTargetChange });
+    uiHandle = ui.bindPanel(panel, {
+      onExpand: handleExpand,
+      onRetry: handleExpand,
+      onTargetChange: handleTargetChange,
+      onPlanReload: handlePlanReload,
+    });
     bindResize();
     warmup();
+    loadPlanRemaining(false);
     // 从清爽模式「详细分析」跳转而来：自动展开成绩分析面板
     if (deps.shouldAutoExpand && deps.shouldAutoExpand()) {
       const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 0);
@@ -193,6 +248,8 @@ export function createScoreAnalysisController({ deps }) {
     loadPromise = null;
     cachedAnalysis = null;
     lastChartVariant = 'desktop';
+    planLoadPromise = null;
+    remainingMeta = { status: 'idle', totalRequired: 0, totalPassed: 0, totalGap: 0, error: '' };
   }
 
   return {

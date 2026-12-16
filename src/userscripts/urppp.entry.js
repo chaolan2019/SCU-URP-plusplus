@@ -80,6 +80,7 @@ import {
 import { createPlanTreeEnhance } from '../features/plan-enhance/plan-tree-enhance.js';
 import { parseSchoolCatalog, parseStudentCollege, parseTermOptions, parseTermSchedule } from '../features/plan-enhance/plan-course-evidence.js';
 import { loadMeiyuCodes } from '../features/plan-enhance/meiyu-courses.js';
+import { loadPlanCreditProgress } from '../features/plan-enhance/plan-credit-reader.js';
 import { startCourseSelectEnhance } from '../features/course-select/index.js';
 import featureStyles from '../styles/features.css';
 import internalStyles from '../styles/internal.css';
@@ -4482,11 +4483,28 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     });
   }
 
+  async function loadPlanCreditsForTarget(force) {
+    let planCode = '';
+    let majorPlan = '';
+    try {
+      const pack = await loadScheduleCached(false);
+      planCode = (pack && pack.planCode) || '';
+    } catch (_) { /* fall through to plan index */ }
+    if (!planCode) {
+      try {
+        const profile = await loadProfileCached(false);
+        majorPlan = (profile && profile.majorPlan) || '';
+      } catch (_) { /* ignore */ }
+    }
+    return loadPlanCreditProgress({ fetchText, parseHtml, planCode, majorPlan, force });
+  }
+
   const scoreAnalysisApi = createScoreAnalysisController({
     deps: {
       styles: scoreAnalysisStyles,
       loadScores: (...args) => loadScores(...args),
       loadProfile: (...args) => loadProfile(...args),
+      loadPlanCredits: (force) => loadPlanCreditsForTarget(force),
       scoreToNumber,
       scoreToGpa,
       getInsertHost: () => document.querySelector('.page-content')

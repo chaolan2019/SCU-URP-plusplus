@@ -697,6 +697,27 @@ export function createCleanModeLoaders({
     } catch (_) {}
   });
 
+  function scheduleCultivationPlanCode(data) {
+    const packs = (data && Array.isArray(data.xkxx)) ? data.xkxx : [];
+    for (const pack of packs) {
+      for (const course of Object.values(pack || {})) {
+        if (!course || typeof course !== 'object') continue;
+        const candidates = [
+          course.programPlanNumber,
+          course.executiveEducationPlanNumber,
+          course.zxjxjhh,
+          course.planNumber,
+          course.id && (course.id.programPlanNumber || course.id.executiveEducationPlanNumber || course.id.zxjxjhh),
+        ];
+        for (const value of candidates) {
+          const code = String(value || '').trim();
+          if (/^\d{6,}$/.test(code)) return code;
+        }
+      }
+    }
+    return '';
+  }
+
   async function loadSchedule() {
     try {
       // 优先 JSON（与页面 $.get 一致）
@@ -721,7 +742,8 @@ export function createCleanModeLoaders({
         courses = parseScheduleFromDoc(document);
       }
       const exportData = data ? normalizeScheduleDataForPage(data, schedulePlanCodeFromData(data), 'clean') : null;
-      return { courses, exportData, rawOk: courses.length > 0, error: courses.length ? '' : '课表 JSON 无 timeAndPlaceList' };
+      const planCode = data ? scheduleCultivationPlanCode(data) : '';
+      return { courses, exportData, planCode, rawOk: courses.length > 0, error: courses.length ? '' : '课表 JSON 无 timeAndPlaceList' };
     } catch (e) {
       try {
         const courses = parseScheduleFromDoc(document);

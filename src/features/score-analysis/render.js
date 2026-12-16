@@ -99,6 +99,21 @@ export function createScoreAnalysisRenderer({ deps }) {
     return `剩余 <b>${escapeHtml(result.remainingCredits)}</b> 学分需要平均绩点 <b>${Number(result.requiredGpa).toFixed(2)}</b> 以上，约合百分制 <b>${escapeHtml(result.approxScore)}</b> 分。`;
   }
 
+  function targetPlanNoteHtml(meta) {
+    if (!meta || meta.status === 'idle') return '';
+    if (meta.status === 'loading') {
+      return '<div class="urppp-sa-target-source">正在读取培养方案中的学分要求…</div>';
+    }
+    if (meta.status === 'ready') {
+      return `<div class="urppp-sa-target-source">已从培养方案读取：要求 <b>${escapeHtml(meta.totalRequired)}</b> 学分，已通过 <b>${escapeHtml(meta.totalPassed)}</b> 学分，剩余 <b>${escapeHtml(meta.totalGap)}</b> 学分<button type="button" class="urppp-sa-target-reload" data-urppp-sa-reload-plan>重新读取</button></div>`;
+    }
+    if (meta.status === 'manual') {
+      return '<div class="urppp-sa-target-source">当前为手动填写的剩余学分<button type="button" class="urppp-sa-target-reload" data-urppp-sa-reload-plan>从培养方案读取</button></div>';
+    }
+    const reason = meta.error ? `（${escapeHtml(meta.error)}）` : '';
+    return `<div class="urppp-sa-target-source">未能自动读取培养方案${reason}，可手动填写剩余学分<button type="button" class="urppp-sa-target-reload" data-urppp-sa-reload-plan>重试</button></div>`;
+  }
+
   function targetCardHtml(analysis, options = {}) {
     const metrics = analysis.metrics || {};
     const targetGpa = Number.isFinite(Number(options.targetGpa)) ? Number(options.targetGpa) : DEFAULT_GPA_TARGET;
@@ -117,10 +132,11 @@ export function createScoreAnalysisRenderer({ deps }) {
     </div>
     <div class="urppp-sa-target-fields">
       <label>目标总绩点<input type="number" min="0" max="4" step="0.01" inputmode="decimal" data-urppp-sa-target-gpa value="${escapeHtml(Number(targetGpa).toFixed(2))}" aria-label="目标总绩点"></label>
-      <label>剩余学分<input type="number" min="0" max="200" step="0.5" inputmode="decimal" data-urppp-sa-remaining value="${escapeHtml(remaining || '')}" placeholder="如 16" aria-label="剩余学分"></label>
+      <label>剩余学分<input type="number" min="0" max="200" step="0.5" inputmode="decimal" data-urppp-sa-remaining value="${escapeHtml(remaining || '')}" placeholder="自动读取" aria-label="剩余学分"></label>
     </div>
   </div>
   <div class="urppp-sa-target-result">${targetResultHtml(result)}</div>
+  ${targetPlanNoteHtml(options.remainingMeta)}
 </section>`;
   }
 

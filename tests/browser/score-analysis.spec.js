@@ -37,6 +37,20 @@ async function installScoreApiMock(page) {
         });
         return;
       }
+      if (/planCompletion\/index/.test(url)) {
+        options.onload({
+          status: 200,
+          responseText: '<html><body><a href="/student/integratedQuery/planCompletion/getPyfaIndex/202503250927">自动化培养方案</a></body></html>',
+        });
+        return;
+      }
+      if (/planCompletion\/getPyfaIndex\/202503250927/.test(url)) {
+        options.onload({
+          status: 200,
+          responseText: `<html><body><ul id="treeDemo" class="ztree"><li><a><span class="node_name">自动化培养方案(最低修读学分:31,通过学分:15,必修课未修读:2)</span></a><ul><li><a><span class="node_name">通识教育(最低修读学分:10,通过学分:4,必修课未修读:0)</span></a></li><li><a><span class="node_name">专业必修(最低修读学分:21,通过学分:11,必修课未修读:2)</span></a></li></ul></li></ul></body></html>`,
+        });
+        return;
+      }
       const isPassing = /allPassingScores\/callback/.test(url);
       options.onload({
         status: 200,
@@ -161,5 +175,23 @@ test('GPA target card reverses remaining credits and persists the target', async
   await expect(panel.locator('.urppp-sa-trend svg')).toContainText('目标 3.5');
   const saved = await page.evaluate(() => window.localStorage.getItem('urppp_gpa_target_v1'));
   expect(JSON.parse(saved)).toEqual({ targetGpa: 3.5, remainingCredits: 16 });
+  expect(pageErrors).toEqual([]);
+});
+
+
+test('GPA target card reads remaining credits from the plan completion page automatically', async ({ page }) => {
+  const { pageErrors } = await loadUrpFixture(page, {
+    fixture: 'grades',
+    beforeUserscript: (currentPage) => installScoreApiMock(currentPage),
+  });
+  const panel = page.locator('#urppp-score-analysis');
+  await panel.locator('.urppp-sa-toggle').click();
+  await expect(panel).toHaveAttribute('data-urppp-sa-state', 'expanded');
+  const card = panel.locator('.urppp-sa-target');
+  await expect(card.locator('[data-urppp-sa-remaining]')).toHaveValue('16');
+  await expect(card.locator('.urppp-sa-target-source')).toContainText('已从培养方案读取');
+  await expect(card.locator('.urppp-sa-target-source')).toContainText('要求 31 学分');
+  await expect(card.locator('.urppp-sa-target-source')).toContainText('已通过 15 学分');
+  await expect(card.locator('.urppp-sa-target-result')).toContainText('3.44');
   expect(pageErrors).toEqual([]);
 });
