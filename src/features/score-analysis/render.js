@@ -3,6 +3,7 @@
 
 import { escapeHtml } from '../../core/html.js';
 import { bandsChartSvg, donutSvg, trendChartSvg } from './charts.js';
+import { DEFAULT_GPA_TARGET, requiredAverageForTarget } from './gpa-target.js';
 
 export const DEFAULT_PALETTE = Object.freeze({
   gpaLine: 'var(--primary)',
@@ -80,17 +81,62 @@ export function createScoreAnalysisRenderer({ deps }) {
     }).join('');
   }
 
+  function targetResultHtml(result) {
+    const target = Number(result && result.targetGpa);
+    if (!result || !result.valid) {
+      return '请输入 0–4 之间的目标绩点。';
+    }
+    if (!(result.remainingCredits > 0)) {
+      if (result.alreadyMet) return `当前平均绩点已达到目标 ${target.toFixed(2)}。`;
+      return '填写「剩余学分」后，反推剩余课程需要达到的平均绩点与分数。';
+    }
+    if (result.alreadyMet) {
+      return `当前平均绩点已高于目标 ${target.toFixed(2)}，剩余课程正常完成即可。`;
+    }
+    if (!result.possible) {
+      return `即使剩余课程全部拿到 4.0，最高也只能到 ${Number(result.maxGpa).toFixed(2)}，达不到目标 ${target.toFixed(2)}。`;
+    }
+    return `剩余 <b>${escapeHtml(result.remainingCredits)}</b> 学分需要平均绩点 <b>${Number(result.requiredGpa).toFixed(2)}</b> 以上，约合百分制 <b>${escapeHtml(result.approxScore)}</b> 分。`;
+  }
+
+  function targetCardHtml(analysis, options = {}) {
+    const metrics = analysis.metrics || {};
+    const targetGpa = Number.isFinite(Number(options.targetGpa)) ? Number(options.targetGpa) : DEFAULT_GPA_TARGET;
+    const remaining = Number.isFinite(Number(options.remainingCredits)) ? Math.max(0, Number(options.remainingCredits)) : 0;
+    const result = requiredAverageForTarget({
+      currentGpa: metrics.avgGpa,
+      currentCredits: metrics.gpaCredit || 0,
+      remainingCredits: remaining,
+      targetGpa,
+    });
+    return `<section class="urppp-sa-card urppp-sa-target">
+  <div class="urppp-sa-target-head">
+    <div>
+      <h5 class="urppp-sa-card-title">GPA 目标反推</h5>
+      <div class="urppp-sa-target-hint">按目标总绩点与剩余学分，估算后续课程需要的平均绩点与分数</div>
+    </div>
+    <div class="urppp-sa-target-fields">
+      <label>目标总绩点<input type="number" min="0" max="4" step="0.01" inputmode="decimal" data-urppp-sa-target-gpa value="${escapeHtml(Number(targetGpa).toFixed(2))}" aria-label="目标总绩点"></label>
+      <label>剩余学分<input type="number" min="0" max="200" step="0.5" inputmode="decimal" data-urppp-sa-remaining value="${escapeHtml(remaining || '')}" placeholder="如 16" aria-label="剩余学分"></label>
+    </div>
+  </div>
+  <div class="urppp-sa-target-result">${targetResultHtml(result)}</div>
+</section>`;
+  }
+
   function analysisHtml(analysis, options = {}) {
     if (!analysis || analysis.empty) {
       return '<div class="urppp-sa-empty">暂无可用成绩数据，请先在教务系统查询成绩后再试。</div>';
     }
     const share = analysis.share || { items: [], requiredRatio: 0 };
     const chartLayout = options.chartLayout || null;
+    const targetGpa = Number.isFinite(Number(options.targetGpa)) ? Number(options.targetGpa) : DEFAULT_GPA_TARGET;
     return `<div class="urppp-sa-metrics">${metricCards(analysis.metrics)}</div>
+${targetCardHtml(analysis, options)}
 <div class="urppp-sa-grid">
   <section class="urppp-sa-card urppp-sa-trend">
     <h5 class="urppp-sa-card-title">学期趋势</h5>
-    <div class="urppp-sa-chart-scroll">${trendChartSvg({ trend: analysis.trend, palette, layout: chartLayout })}</div>
+    <div class="urppp-sa-chart-scroll">${trendChartSvg({ trend: analysis.trend, palette, layout: chartLayout, targetGpa })}</div>
   </section>
   <section class="urppp-sa-card urppp-sa-share">
     <h5 class="urppp-sa-card-title">课程类型构成</h5>

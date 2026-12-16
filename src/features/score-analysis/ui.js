@@ -27,6 +27,17 @@ export function createScoreAnalysisUI() {
       if (retry && typeof handlers.onRetry === 'function') handlers.onRetry();
     });
 
+    // 目标反推输入：失焦/回车后重算并持久化；不抢输入焦点
+    body.addEventListener('change', (event) => {
+      const target = event.target;
+      if (!target || typeof target.hasAttribute !== 'function') return;
+      if (target.hasAttribute('data-urppp-sa-target-gpa')) {
+        if (typeof handlers.onTargetChange === 'function') handlers.onTargetChange({ targetGpa: target.value });
+      } else if (target.hasAttribute('data-urppp-sa-remaining')) {
+        if (typeof handlers.onTargetChange === 'function') handlers.onTargetChange({ remainingCredits: target.value });
+      }
+    });
+
     // 课程构成：说明文字换行到环形图下方时，环图与说明整体左右居中
     function syncShareLayout() {
       const donut = panel.querySelector('.urppp-sa-donut');

@@ -1,4 +1,6 @@
 import { calendarSummaryHtml, calendarSummaryCompactHtml } from '../interactive-calendar/index.js';
+import { loadRoomFinderCampus, loadRoomFavorites, personalBusyMap, personalGapRanges } from './room-finder.js';
+import { loadGpaTargetSettings } from '../score-analysis/gpa-target.js';
 
 export function createCleanModeRenderer({ state, deps }) {
   let cleanRenderFrame = 0;
@@ -40,8 +42,9 @@ export function createCleanModeRenderer({ state, deps }) {
       return '<div class="uc-sa-empty">暂无可用成绩数据，请先查询成绩后再试。</div>';
     }
     const chartLayout = typeof deps.scoreChartLayout === 'function' ? deps.scoreChartLayout() : null;
+    const targetGpa = loadGpaTargetSettings().targetGpa;
     return `<div class="uc-sa-charts">
-      <div class="uc-sa-chart-card"><h5>学期趋势</h5><div class="uc-sa-chart-scroll">${deps.trendChartSvg({ trend: analysis.trend, palette: deps.scoreChartPalette || SA_PALETTE, layout: chartLayout })}</div></div>
+      <div class="uc-sa-chart-card"><h5>学期趋势</h5><div class="uc-sa-chart-scroll">${deps.trendChartSvg({ trend: analysis.trend, palette: deps.scoreChartPalette || SA_PALETTE, layout: chartLayout, targetGpa })}</div></div>
       <div class="uc-sa-chart-card"><h5>成绩分段分布</h5><div class="uc-sa-chart-scroll">${deps.bandsChartSvg({ bands: analysis.bands, palette: deps.scoreChartPalette || SA_PALETTE, layout: chartLayout })}</div></div>
     </div>
     <div class="uc-sa-more-row"><a class="uc-sa-more" data-href="/student/integratedQuery/scoreQuery/allPassingScores/index?urppp=sa">点击此处跳转到详细分析界面 →</a></div>`;
@@ -344,6 +347,80 @@ export function createCleanModeRenderer({ state, deps }) {
     </div>`;
   }
 
+  function roomFinderResultHtml() {
+    if (state.roomFinderLoading) {
+      const progress = state.roomFinderProgress ? `（${state.roomFinderProgress}）` : '';
+      return `<div class="uc-loading">正在扫描空教室${deps.escapeHtml(progress)}</div>`;
+    }
+    if (state.roomFinderError) return `<div class="uc-empty">${deps.escapeHtml(state.roomFinderError)}</div>`;
+    if (state.roomFinderResults == null) {
+      return '<div class="uc-sub uc-rf-hint">选择校区和时间，点击「找空教室」扫描空教室；收藏的教室会排在前面。</div>';
+    }
+    const target = state.roomFinderTarget || {};
+    const busyNames = Array.isArray(target.busyNames) ? target.busyNames : [];
+    const busyWarn = busyNames.length
+      ? `<div class="uc-sub" style="margin-top:8px">此节你有课：${busyNames.map((name) => deps.escapeHtml(name)).join('、')}。仍可查看空教室，或切换到空档节次。</div>`
+      : '';
+    if (!state.roomFinderResults.length) {
+      return `${busyWarn}<div class="uc-empty">${deps.escapeHtml(target.label || '该时段')} · ${deps.escapeHtml(target.campusLabel || '')} 暂无空闲教室</div>`;
+    }
+    const results = state.roomFinderResults;
+    const rows = results.slice(0, 30).map((room) => {
+      const payload = encodeURIComponent(JSON.stringify({
+        campusNumber: room.campusNumber || '',
+        buildingNumber: room.buildingNumber || '',
+        name: room.buildingName || '',
+        path: room.path || '',
+        dateOffset: 0,
+      }));
+      return `<div class="uc-rf-item${room.favorite ? ' is-fav' : ''}">
+        <button type="button" class="uc-rf-fav" data-room-fav="${deps.escapeHtml(room.key)}" title="${room.favorite ? '取消收藏' : '收藏常用教室'}" aria-label="${room.favorite ? '取消收藏' : '收藏常用教室'}">${room.favorite ? '★' : '☆'}</button>
+        <button type="button" class="uc-rf-open" data-rf-building="${payload}" title="查看教室占用">
+          <b>${deps.escapeHtml(room.buildingName)} · ${deps.escapeHtml(room.roomName)}</b>
+          <span class="uc-sub">${deps.escapeHtml(room.seatsLabel || '—')} 座${room.type ? ' · ' + deps.escapeHtml(room.type) : ''}</span>
+        </button>
+      </div>`;
+    }).join('');
+    return `${busyWarn}<div class="uc-rf-summary" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:8px 0"><b>${deps.escapeHtml(target.label || '')}</b><span class="uc-sub">${deps.escapeHtml(target.campusLabel || '')}${target.campusLabel ? ' · ' : ''}找到 ${results.length} 间空教室</span></div>
+      <div class="uc-rf-list">${rows}</div>
+      ${results.length > 30 ? `<div class="uc-sub uc-rf-hint">仅显示前 30 间，更多教室可在楼栋列表中查看。</div>` : ''}`;
+  }
+
+  function roomFinderHtml(groups) {
+    if (!groups.length) return '';
+    const savedCampus = state.roomFinderCampus || loadRoomFinderCampus();
+    const campus = groups.find((g) => g.campusNumber === savedCampus)
+      || groups.find((g) => /江安/.test(g.campus))
+      || groups[0];
+    const mode = state.roomFinderMode === 'next' ? 'next' : (state.roomFinderMode === 'section' ? 'section' : 'now');
+    const section = Math.min(12, Math.max(1, parseInt(state.roomFinderSection, 10) || 5));
+    const campusOptions = groups.map((g) => `<option value="${deps.escapeHtml(g.campusNumber || '')}"${g.campusNumber === campus.campusNumber ? ' selected' : ''}>${deps.escapeHtml(g.campus)}</option>`).join('');
+    const sectionOptions = Array.from({ length: 12 }, (_, i) => i + 1)
+      .map((n) => `<option value="${n}"${n === section ? ' selected' : ''}>第${n}节</option>`).join('');
+    const courses = (state.schedule && state.schedule.courses) || [];
+    const weekNo = (typeof deps.getCurrentWeekNumber === 'function' ? deps.getCurrentWeekNumber() : 0)
+      || (typeof deps.getViewWeekNumber === 'function' ? deps.getViewWeekNumber() : 0);
+    const busyMap = personalBusyMap(courses, { weekNo, day: new Date().getDay(), weekBitActive: deps.weekBitActive });
+    const gaps = personalGapRanges(new Set(busyMap.keys()));
+    const gapText = gaps.map(([a, b]) => (a === b ? `第${a}节` : `第${a}-${b}节`)).join('、');
+    const scheduleHint = !courses.length
+      ? '课表尚未加载，暂未合并个人空档'
+      : (!busyMap.size ? '今天没有课，全天可自习' : (gaps.length ? `今日课表空档：${gapText}` : '今天满课，暂无空档'));
+    return `<div class="uc-rf-head" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:8px 0"><strong>现在去哪自习</strong><span class="uc-sub">扫描所选校区的空教室，收藏的教室优先</span></div>
+      <div class="uc-sub" style="margin-bottom:8px">${deps.escapeHtml(scheduleHint)}</div>
+      <div class="uc-rf-controls">
+        <label class="uc-rf-field"><span>校区</span><select id="uc-rf-campus" aria-label="校区">${campusOptions}</select></label>
+        <label class="uc-rf-field"><span>时间</span><select id="uc-rf-mode" aria-label="查询时间">
+          <option value="now"${mode === 'now' ? ' selected' : ''}>现在</option>
+          <option value="next"${mode === 'next' ? ' selected' : ''}>下一节</option>
+          <option value="section"${mode === 'section' ? ' selected' : ''}>指定节次</option>
+        </select></label>
+        <label class="uc-rf-field uc-rf-section-field"${mode === 'section' ? '' : ' hidden'}><span>节次</span><select id="uc-rf-section" aria-label="节次">${sectionOptions}</select></label>
+        <button type="button" class="uc-btn primary" id="uc-rf-scan"${state.roomFinderLoading ? ' disabled' : ''}>${state.roomFinderLoading ? '扫描中…' : '找空教室'}</button>
+      </div>
+      <div id="uc-room-finder-result">${roomFinderResultHtml()}</div>`;
+  }
+
   function roomPickerHtml() {
     if (state.loading.room) return skeletonHtml('room');
     const groups = state.catalog || [];
@@ -351,7 +428,7 @@ export function createCleanModeRenderer({ state, deps }) {
       return `<div class="uc-empty">${deps.escapeHtml(state.roomError || '未读到教学楼列表')}<div style="margin-top:10px"><button type="button" class="uc-btn" data-room-reload="1">重新加载</button></div></div>`;
     }
     const ordered = groups.slice().sort((a, b) => (/江安/.test(a.campus) ? -1 : 0) - (/江安/.test(b.campus) ? -1 : 0));
-    return ordered.map((group) => `
+    return `<div class="uc-room-finder">${roomFinderHtml(ordered)}</div>` + ordered.map((group) => `
       <div style="margin-bottom:14px">
         <div style="font-weight:700;margin:0 0 8px">${deps.escapeHtml(group.campus)}</div>
         <div class="uc-build-grid">
@@ -538,6 +615,7 @@ export function createCleanModeRenderer({ state, deps }) {
     refreshScheduleSection,
     render,
     renderScheduleBoard,
+    roomFinderResultHtml,
     roomPickerHtml,
     scheduleRender,
     scoreSectionHtml,

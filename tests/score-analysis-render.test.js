@@ -7,7 +7,7 @@ const renderer = createScoreAnalysisRenderer({ deps: {} });
 const sampleAnalysis = {
   empty: false,
   metrics: {
-    majorGpa: '', requiredGpa: 3.6, avgGpa: 3.4, avgScore: 86.5, totalCredit: 42, courseCount: 18,
+    majorGpa: '', requiredGpa: 3.6, avgGpa: 3.4, avgScore: 86.5, totalCredit: 42, gpaCredit: 42, courseCount: 18,
   },
   trend: [
     { term: '2024-2025-1', label: '24-25-1', count: 5, credit: 10, avgScore: 84, avgGpa: 3.3 },
@@ -105,4 +105,15 @@ test('share legend renders every group with color dot', () => {
   assert.match(html, /必修 28 学分 · 12 门/);
   assert.match(html, /任选 8 学分 · 3 门/);
   assert.match(html, /选修 6 学分 · 3 门/);
+});
+
+
+test('GPA target card renders the reversed requirement and chart target line', () => {
+  const html = renderer.analysisHtml(sampleAnalysis, { targetGpa: 3.5, remainingCredits: 20 });
+  assert.match(html, /GPA 目标反推/);
+  assert.match(html, /data-urppp-sa-target-gpa value="3.50"/);
+  assert.match(html, /data-urppp-sa-remaining value="20"/);
+  assert.match(html, /剩余 <b>20<\/b> 学分需要平均绩点 <b>3\.71<\/b> 以上/);
+  assert.match(html, /约合百分制 <b>85<\/b> 分/);
+  assert.match(html, /目标 3\.5/);
 });

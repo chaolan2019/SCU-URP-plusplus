@@ -4,6 +4,7 @@
 import { createScoreAnalysisData } from './data.js';
 import { createScoreAnalysisRenderer } from './render.js';
 import { createScoreAnalysisUI } from './ui.js';
+import { loadGpaTargetSettings, saveGpaTargetSettings } from './gpa-target.js';
 
 const PANEL_ID = 'urppp-score-analysis';
 
@@ -20,6 +21,9 @@ export function createScoreAnalysisController({ deps }) {
   let resizeBound = false;
   let resizeTimer = 0;
   let lastChartVariant = 'desktop';
+  const initialTarget = loadGpaTargetSettings();
+  let targetGpa = initialTarget.targetGpa;
+  let remainingCredits = initialTarget.remainingCredits;
 
   function ensureStyle() {
     if (!deps.styles) return;
@@ -94,8 +98,26 @@ export function createScoreAnalysisController({ deps }) {
     if (!content || !cachedAnalysis) return;
     const chartLayout = currentChartLayout();
     lastChartVariant = chartLayout ? chartLayout.variant : 'desktop';
-    content.innerHTML = renderer.analysisHtml(cachedAnalysis, { chartLayout });
+    content.innerHTML = renderer.analysisHtml(cachedAnalysis, { chartLayout, targetGpa, remainingCredits });
     syncShareLayout();
+  }
+
+  function handleTargetChange(patch = {}) {
+    if (patch.targetGpa != null) {
+      const raw = String(patch.targetGpa).trim();
+      const value = Number(raw);
+      if (raw !== '' && Number.isFinite(value)) targetGpa = Math.min(4, Math.max(0, value));
+    }
+    if (patch.remainingCredits != null) {
+      const raw = String(patch.remainingCredits).trim();
+      const value = Number(raw);
+      if (raw !== '' && Number.isFinite(value)) remainingCredits = Math.min(200, Math.max(0, value));
+      else if (raw === '') remainingCredits = 0;
+    }
+    const saved = saveGpaTargetSettings({ targetGpa, remainingCredits });
+    targetGpa = saved.targetGpa;
+    remainingCredits = saved.remainingCredits;
+    if (loadState === 'ready' && cachedAnalysis && panel) renderReadyAnalysis();
   }
 
   function handleResize() {
@@ -149,7 +171,7 @@ export function createScoreAnalysisController({ deps }) {
     wrapper.innerHTML = renderer.panelShellHtml();
     panel = wrapper.firstElementChild;
     host.insertBefore(panel, host.firstChild);
-    uiHandle = ui.bindPanel(panel, { onExpand: handleExpand, onRetry: handleExpand });
+    uiHandle = ui.bindPanel(panel, { onExpand: handleExpand, onRetry: handleExpand, onTargetChange: handleTargetChange });
     bindResize();
     warmup();
     // 从清爽模式「详细分析」跳转而来：自动展开成绩分析面板

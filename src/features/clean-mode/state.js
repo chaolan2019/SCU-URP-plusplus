@@ -15,6 +15,14 @@ export function createCleanModeState() {
     loading: { profile: false, schedule: false, scores: false, room: false },
     roomError: '',
     roomDateOffset: 0, // 0今天 1明天 2后天
+    roomFinderCampus: '', // 空教室推荐：选中的校区编号（'' = 自动偏好江安）
+    roomFinderMode: 'now', // now | next | section
+    roomFinderSection: 5,
+    roomFinderResults: null,
+    roomFinderTarget: null,
+    roomFinderLoading: false,
+    roomFinderError: '',
+    roomFinderProgress: '',
     selected: { passing: new Set(), scheme: new Set() },
     activeSchemeIdx: 0,
     _schemeUserSelected: false,
@@ -35,6 +43,11 @@ export function resetCleanModeData(state) {
   state.applications = null;
   state.catalog = null;
   state.occupancy = null;
+  state.roomFinderResults = null;
+  state.roomFinderTarget = null;
+  state.roomFinderLoading = false;
+  state.roomFinderError = '';
+  state.roomFinderProgress = '';
   state._termWeekResolved = false;
   state._schemeUserSelected = false;
   state._schemeInited = false;

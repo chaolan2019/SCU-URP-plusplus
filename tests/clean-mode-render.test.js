@@ -177,3 +177,55 @@ test('services：清单未就绪时只显示固定四项，不拿总入口充数
   assert.doesNotMatch(html, /可申请业务/);
   assert.doesNotMatch(html, /补办学生证|火车票优惠卡|替代课申请|免修申请/);
 });
+
+test('room picker includes the room finder and personal timetable gaps', () => {
+  const { state, renderer } = rendererFixture();
+  state.catalog = [{
+    campus: '江安',
+    campusNumber: '03',
+    buildings: [{ name: '一教', campusNumber: '03', buildingNumber: '01', path: '/x' }],
+  }];
+  state.roomFinderCampus = '03';
+  state.roomFinderMode = 'now';
+  state.schedule = {
+    courses: [
+      { name: '高等数学', day: new Date().getDay(), section: 1, span: 2, classWeek: '111111111111111111111111' },
+    ],
+  };
+  const html = renderer.roomPickerHtml();
+  assert.match(html, /uc-room-finder/);
+  assert.match(html, /现在去哪自习/);
+  assert.match(html, /id="uc-rf-campus"/);
+  assert.match(html, /id="uc-rf-mode"/);
+  assert.match(html, /id="uc-rf-section"/);
+  assert.match(html, /id="uc-rf-scan"/);
+  assert.match(html, /今日课表空档/);
+
+  state.roomFinderTarget = { label: '下课后 · 第3节', campusLabel: '江安', busyNames: [] };
+  state.roomFinderResults = [{
+    key: '03|01|A101',
+    favorite: true,
+    campusNumber: '03',
+    buildingNumber: '01',
+    buildingName: '一教',
+    roomName: 'A101',
+    seatsLabel: '60',
+    type: '普通教室',
+    path: '/x',
+  }];
+  const results = renderer.roomFinderResultHtml();
+  assert.match(results, /下课后 · 第3节/);
+  assert.match(results, /找到 1 间空教室/);
+  assert.match(results, /is-fav/);
+  assert.match(results, /data-room-fav="03\|01\|A101"/);
+  assert.match(results, /一教 · A101/);
+});
+
+test('room finder result warns when the chosen section conflicts with a personal course', () => {
+  const { state, renderer } = rendererFixture();
+  state.roomFinderTarget = { label: '第5节', campusLabel: '江安', busyNames: ['大学物理'] };
+  state.roomFinderResults = [];
+  const html = renderer.roomFinderResultHtml();
+  assert.match(html, /此节你有课：大学物理/);
+  assert.match(html, /暂无空闲教室/);
+});

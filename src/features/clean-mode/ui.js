@@ -8,8 +8,138 @@ import {
   simulateGpa,
 } from '../score-analysis/sandbox.js';
 import { attachTravelingTabs } from '../ui-motion/index.js';
+import {
+  findFreeRooms,
+  loadRoomFavorites,
+  personalBusyMap,
+  resolveRoomTarget,
+  saveRoomFinderCampus,
+  toggleRoomFavorite,
+} from './room-finder.js';
 
 export function createCleanModeUI({ state, deps }) {
+
+  function roomFinderResultHost() {
+    return document.querySelector('#uc-room-finder-result');
+  }
+
+  function refreshRoomFinderResult() {
+    const host = roomFinderResultHost();
+    if (!host || typeof deps.roomFinderResultHtml !== 'function') return;
+    host.innerHTML = deps.roomFinderResultHtml();
+    bindUI(host);
+  }
+
+  function syncRoomFinderModeField() {
+    const mode = document.querySelector('#uc-rf-mode');
+    const field = document.querySelector('.uc-rf-section-field');
+    if (!mode || !field) return;
+    field.hidden = mode.value !== 'section';
+    state.roomFinderMode = mode.value === 'next' ? 'next' : (mode.value === 'section' ? 'section' : 'now');
+    const section = document.querySelector('#uc-rf-section');
+    if (section) state.roomFinderSection = parseInt(section.value, 10) || 5;
+  }
+
+  async function scanRooms() {
+    if (state.roomFinderLoading) return;
+    const campusSel = document.querySelector('#uc-rf-campus');
+    const modeSel = document.querySelector('#uc-rf-mode');
+    const sectionSel = document.querySelector('#uc-rf-section');
+    const groups = Array.isArray(state.catalog) ? state.catalog : [];
+    const campusNumber = (campusSel && campusSel.value) || state.roomFinderCampus || '';
+    const group = groups.find((item) => String(item.campusNumber) === String(campusNumber))
+      || groups.find((item) => /江安/.test(item.campus))
+      || groups[0];
+    if (!group) {
+      state.roomFinderError = '未读到教学楼列表，请刷新后重试';
+      refreshRoomFinderResult();
+      return;
+    }
+    const mode = (modeSel && modeSel.value) || state.roomFinderMode || 'now';
+    const section = parseInt((sectionSel && sectionSel.value) || state.roomFinderSection, 10) || 5;
+    state.roomFinderCampus = String(group.campusNumber || '');
+    state.roomFinderMode = mode === 'next' ? 'next' : (mode === 'section' ? 'section' : 'now');
+    state.roomFinderSection = section;
+    saveRoomFinderCampus(state.roomFinderCampus);
+
+    const todayBusy = personalBusyMap((state.schedule && state.schedule.courses) || [], {
+      weekNo: typeof deps.getCurrentWeekNumber === 'function' ? deps.getCurrentWeekNumber() : 0,
+      day: new Date().getDay(),
+      weekBitActive: deps.weekBitActive,
+    });
+    const target = resolveRoomTarget({
+      campus: group.campus,
+      mode: state.roomFinderMode,
+      section,
+      busySections: new Set(todayBusy.keys()),
+    });
+    state.roomFinderTarget = {
+      ...target,
+      campusLabel: group.campus,
+      busyNames: todayBusy.get(target.section) || [],
+    };
+    state.roomFinderError = '';
+    state.roomFinderResults = null;
+    if (target.mode === 'closed') {
+      state.roomFinderLoading = false;
+      state.roomFinderResults = [];
+      refreshRoomFinderResult();
+      return;
+    }
+
+    const buildings = (group.buildings || []).map((building) => ({
+      ...building,
+      campusNumber: String(building.campusNumber || group.campusNumber || ''),
+      buildingNumber: String(building.buildingNumber || ''),
+      dateOffset: 0,
+    }));
+    const total = buildings.length;
+    const sources = [];
+    let loaded = 0;
+    let cursor = 0;
+    state.roomFinderLoading = true;
+    state.roomFinderProgress = `0/${total}`;
+    const scanBtn = document.querySelector('#uc-rf-scan');
+    if (scanBtn) {
+      scanBtn.disabled = true;
+      scanBtn.textContent = '扫描中…';
+    }
+    refreshRoomFinderResult();
+    try {
+      const worker = async () => {
+        while (cursor < total) {
+          const building = buildings[cursor++];
+          try {
+            const pack = await deps.loadBuildingOccupancy(building);
+            sources.push({ building, pack });
+          } catch (_) { /* 单栋失败不影响其他楼 */ }
+          loaded += 1;
+          state.roomFinderProgress = `${loaded}/${total}`;
+          const host = roomFinderResultHost();
+          if (host && typeof deps.roomFinderResultHtml === 'function') {
+            host.innerHTML = deps.roomFinderResultHtml();
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(3, Math.max(1, total)) }, worker));
+      state.roomFinderResults = findFreeRooms(sources, {
+        section: target.section,
+        favorites: loadRoomFavorites(),
+      });
+    } catch (error) {
+      state.roomFinderError = String(error && error.message || error);
+      state.roomFinderResults = [];
+    } finally {
+      state.roomFinderLoading = false;
+      state.roomFinderProgress = '';
+      const btn = document.querySelector('#uc-rf-scan');
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '找空教室';
+      }
+      refreshRoomFinderResult();
+    }
+  }
 
   function bindUI(scope) {
     if (!scope) return;
@@ -133,6 +263,65 @@ export function createCleanModeUI({ state, deps }) {
         state.roomDateOffset = offset;
         const building = Object.assign({}, state.currentBuilding, { dateOffset: offset });
         const host = node.closest('#uc-room-panel') || node.closest('#uc-modal-body') || null;
+        await showBuilding(building, building.name || '', host);
+      });
+    });
+    // 空教室推荐：校区 / 时间 / 指定节次 / 扫描
+    const rfCampus = scope.querySelector('#uc-rf-campus');
+    if (rfCampus) {
+      rfCampus.addEventListener('change', () => {
+        state.roomFinderCampus = rfCampus.value || '';
+        saveRoomFinderCampus(state.roomFinderCampus);
+      });
+    }
+    const rfMode = scope.querySelector('#uc-rf-mode');
+    if (rfMode) {
+      rfMode.addEventListener('change', syncRoomFinderModeField);
+      syncRoomFinderModeField();
+    }
+    const rfSection = scope.querySelector('#uc-rf-section');
+    if (rfSection) {
+      rfSection.addEventListener('change', () => {
+        state.roomFinderSection = parseInt(rfSection.value, 10) || 5;
+      });
+    }
+    const rfScan = scope.querySelector('#uc-rf-scan');
+    if (rfScan) {
+      if (markCleanUiBound(rfScan, 'roomFind')) {
+        rfScan.addEventListener('click', () => { scanRooms(); });
+      }
+    }
+    const rfFavorites = scope.querySelectorAll ? scope.querySelectorAll('[data-room-fav]') : [];
+    rfFavorites.forEach((node) => {
+      if (!markCleanUiBound(node, 'roomFav')) return;
+      node.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const key = node.getAttribute('data-room-fav');
+        const favorites = toggleRoomFavorite(key);
+        if (Array.isArray(state.roomFinderResults)) {
+          state.roomFinderResults.forEach((room) => {
+            if (room.key === key) room.favorite = favorites.includes(key);
+          });
+        }
+        refreshRoomFinderResult();
+      });
+    });
+    const rfOpen = scope.querySelectorAll ? scope.querySelectorAll('[data-rf-building]') : [];
+    rfOpen.forEach((node) => {
+      if (!markCleanUiBound(node, 'roomOpen')) return;
+      node.addEventListener('click', async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        let building;
+        try {
+          building = JSON.parse(decodeURIComponent(node.getAttribute('data-rf-building') || ''));
+        } catch (_) { return; }
+        if (!building || !building.campusNumber || !building.buildingNumber) return;
+        const host = (node.closest && node.closest('#uc-modal-body'))
+          || (node.closest && node.closest('#uc-room-panel'))
+          || (node.closest && node.closest('#uc-room-finder-result'));
+        state.roomDateOffset = 0;
         await showBuilding(building, building.name || '', host);
       });
     });
@@ -915,6 +1104,7 @@ export function createCleanModeUI({ state, deps }) {
     openModal,
     openRoomModal,
     openScoreModal,
+    scanRooms,
     showBuilding,
   };
 }

@@ -4648,7 +4648,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     deps: { scoreToNumber, scoreToGpa },
   });
 
-  const { metricHtml, occupancyHtml, refreshScheduleSection, render, renderScheduleBoard, roomPickerHtml, scheduleRender } = createCleanModeRenderer({
+  const { metricHtml, occupancyHtml, refreshScheduleSection, render, renderScheduleBoard, roomFinderResultHtml, roomPickerHtml, scheduleRender } = createCleanModeRenderer({
     state,
     deps: {
       DIRECT_EDIT_LABELS,
@@ -4742,11 +4742,13 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       render,
       renderScheduleBoard,
       rootEl: () => rootEl(),
+      roomFinderResultHtml,
       roomPickerHtml,
       scoreToGpa,
       scoreToNumber,
       summarizeCourses,
       summarizeCoursesPreferOfficial: summarizeCourses,
+      weekBitActive,
     },
   });
 

@@ -114,6 +114,13 @@ function timetableForCampus(campus) {
   return TIMETABLES[timetableKeyForCampus(campus)] || null;
 }
 
+// 供空教室推荐等模块复用：按校区返回某一节的起止时间（HH:MM）。
+export function timetableSectionRange(campus, section) {
+  const table = timetableForCampus(campus) || WANGJIANG_TIMETABLE;
+  const item = table[Number(section)];
+  return item ? { start: item.start, end: item.end } : null;
+}
+
 function scheduleSectionMap(data) {
   const map = new Map();
   data.sections.forEach((item) => map.set(item.section, item));

@@ -115,6 +115,7 @@ export function createScoreAnalysisData({ deps }) {
       avgGpa: round2(gpaCredit ? gpaWeighted / gpaCredit : 0),
       avgScore: round2(totalCredit ? scoreWeighted / totalCredit : 0),
       totalCredit: round2(totalCredit),
+      gpaCredit: round2(gpaCredit),
       courseCount: courses.length,
     };
   }

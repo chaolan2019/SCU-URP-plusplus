@@ -167,6 +167,54 @@
       #urppp-score-analysis .urppp-sa-table tbody tr:last-child td { border-bottom: 0; }
       #urppp-score-analysis .urppp-sa-detail { overflow: auto; max-height: 320px; }
 
+      #urppp-score-analysis .urppp-sa-target {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      #urppp-score-analysis .urppp-sa-target-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      #urppp-score-analysis .urppp-sa-target .urppp-sa-card-title { margin-bottom: 4px; }
+      #urppp-score-analysis .urppp-sa-target-hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+      #urppp-score-analysis .urppp-sa-target-fields { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      #urppp-score-analysis .urppp-sa-target-fields label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--text-secondary);
+        white-space: nowrap;
+      }
+      #urppp-score-analysis .urppp-sa-target-fields input {
+        width: 88px;
+        height: 30px;
+        padding: 0 8px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--input-bg);
+        color: var(--text);
+        font-size: 12px;
+        box-sizing: border-box;
+      }
+      #urppp-score-analysis .urppp-sa-target-fields input:focus {
+        outline: none;
+        border-color: var(--primary);
+      }
+      #urppp-score-analysis .urppp-sa-target-result {
+        font-size: 12.5px;
+        line-height: 1.6;
+        color: var(--text-secondary);
+        padding-top: 8px;
+        border-top: 1px dashed var(--border);
+      }
+      #urppp-score-analysis .urppp-sa-target-result b { color: var(--primary); }
+
       @media (max-width: 1100px) {
         #urppp-score-analysis .urppp-sa-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       }
@@ -196,6 +244,9 @@
         #urppp-score-analysis .urppp-sa-table { font-size: 11.5px; }
         #urppp-score-analysis .urppp-sa-table th,
         #urppp-score-analysis .urppp-sa-table td { padding: 7px 8px; }
+        #urppp-score-analysis .urppp-sa-target-fields { width: 100%; }
+        #urppp-score-analysis .urppp-sa-target-fields label { flex: 1 1 140px; justify-content: space-between; }
+        #urppp-score-analysis .urppp-sa-target-fields input { flex: 1; width: auto; min-width: 0; }
       }
       @media (max-width: 420px) {
         #urppp-score-analysis .urppp-sa-metric:last-child { grid-column: 1 / -1; }

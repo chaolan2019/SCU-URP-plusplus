@@ -735,3 +735,12 @@ html[data-urppp-skin] #urppp-clean-root[data-uc-sized="1"] .uc-top-theme .urppp-
   #urppp-clean-root[data-uc-sized="1"] .uc-svc{min-height:clamp(60px,calc(76px * var(--uc-scale,1)),96px)}
   #urppp-clean-root[data-uc-sized="1"] .uc-modal{max-height:min(86dvh,calc(100dvh - var(--uc-top-h,50px) - 4px))}
 }
+.uc-room-finder{margin-bottom:16px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--input-bg)}
+.uc-rf-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+.uc-rf-field{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--text-secondary)}
+.uc-rf-field[hidden]{display:none}
+.uc-rf-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;max-height:280px;overflow:auto;margin-top:8px}
+.uc-rf-item{display:flex;border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow:hidden}
+.uc-rf-fav{width:30px;border:0;border-right:1px solid var(--border);background:none;color:var(--text-secondary);cursor:pointer}
+.uc-rf-item.is-fav .uc-rf-fav{color:var(--primary)}
+.uc-rf-open{flex:1;min-width:0;padding:7px 9px;border:0;background:none;color:var(--text);text-align:left;cursor:pointer}

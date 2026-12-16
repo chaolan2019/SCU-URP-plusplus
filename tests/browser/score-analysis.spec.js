@@ -139,3 +139,27 @@ test('collapsing and re-expanding keeps one panel without page errors', async ({
   await expect(page.locator('#urppp-score-analysis')).toHaveCount(1);
   expect(pageErrors).toEqual([]);
 });
+
+test('GPA target card reverses remaining credits and persists the target', async ({ page }) => {
+  const { pageErrors } = await loadUrpFixture(page, { fixture: 'grades' });
+  await installScoreApiMock(page);
+  const panel = page.locator('#urppp-score-analysis');
+  await panel.locator('.urppp-sa-toggle').click();
+  await expect(panel).toHaveAttribute('data-urppp-sa-state', 'expanded');
+
+  const card = panel.locator('.urppp-sa-target');
+  await expect(card).toHaveCount(1);
+  const targetInput = card.locator('[data-urppp-sa-target-gpa]');
+  const remainingInput = card.locator('[data-urppp-sa-remaining]');
+  await targetInput.fill('3.5');
+  await targetInput.press('Tab');
+  await remainingInput.fill('16');
+  await remainingInput.press('Tab');
+
+  await expect(card.locator('.urppp-sa-target-result')).toContainText('剩余');
+  await expect(card.locator('.urppp-sa-target-result')).toContainText('3.44');
+  await expect(panel.locator('.urppp-sa-trend svg')).toContainText('目标 3.5');
+  const saved = await page.evaluate(() => window.localStorage.getItem('urppp_gpa_target_v1'));
+  expect(JSON.parse(saved)).toEqual({ targetGpa: 3.5, remainingCredits: 16 });
+  expect(pageErrors).toEqual([]);
+});

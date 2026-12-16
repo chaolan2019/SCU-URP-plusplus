@@ -44,7 +44,7 @@ function openSvg({ width, height, mobile, kind, label }) {
 
 // 学期趋势组合图：绩点 + 均分双折线（各自独立量程），底部叠加每学期学分柱。
 // 每列提供 hover 透明区域与原生 tooltip（学期/课程/学分/均分/绩点）。
-export function trendChartSvg({ trend, palette, layout }) {
+export function trendChartSvg({ trend, palette, layout, targetGpa }) {
   const items = (trend || []).filter((item) => item && item.avgScore != null);
   const chart = resolveChartLayout(layout, 'trend', items.length);
   const { width, height, pad, mobile } = chart;
@@ -60,8 +60,11 @@ export function trendChartSvg({ trend, palette, layout }) {
   const gpaValues = items.map((item) => Number(item.avgGpa) || 0);
   const scoreValues = items.map((item) => Number(item.avgScore) || 0);
   const creditValues = items.map((item) => Number(item.credit) || 0);
-  const gpaMin = Math.max(0, Math.min(...gpaValues) - 0.2);
-  const gpaMax = Math.min(5, Math.max(...gpaValues) + 0.2);
+  const target = Number(targetGpa);
+  const hasTarget = Number.isFinite(target) && target >= 0 && target <= 4;
+  const gpaRangeValues = hasTarget ? gpaValues.concat([target]) : gpaValues;
+  const gpaMin = Math.max(0, Math.min(...gpaRangeValues) - 0.2);
+  const gpaMax = Math.min(5, Math.max(...gpaRangeValues) + 0.2);
   const scoreMin = Math.max(0, Math.min(...scoreValues) - 4);
   const scoreMax = Math.min(100, Math.max(...scoreValues) + 4);
   const maxCredit = Math.max(1, ...creditValues);
@@ -78,6 +81,11 @@ export function trendChartSvg({ trend, palette, layout }) {
     const y = pad.top + plotH - ratio * plotH;
     return `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${width - pad.right}" y2="${y.toFixed(1)}" stroke="${GRID_STROKE}" stroke-width="1" stroke-dasharray="3 4"/>`;
   }).join('');
+  const targetLabel = hasTarget ? String(Math.round(target * 100) / 100) : '';
+  const targetLine = hasTarget
+    ? `<line x1="${pad.left}" y1="${yGpa(target).toFixed(1)}" x2="${width - pad.right}" y2="${yGpa(target).toFixed(1)}" stroke="var(--success, #16a34a)" stroke-width="1.4" stroke-dasharray="6 4" opacity="0.85"/>
+<text x="${pad.left + 2}" y="${(yGpa(target) - 5).toFixed(1)}" font-size="11" font-weight="600" fill="var(--success, #16a34a)">目标 ${escapeLabel(targetLabel)}</text>`
+    : '';
 
   const creditBars = items.map((item, i) => {
     const x = xAt(i);
@@ -125,6 +133,7 @@ export function trendChartSvg({ trend, palette, layout }) {
 
   return `${openSvg({ ...chart, kind: 'trend', label: '学期成绩趋势' })}
 ${gridLines}
+${targetLine}
 ${creditBars}
 <g>${hoverZones}</g>
 <text x="${pad.left}" y="18" font-size="12" fill="${TEXT_FILL}">每学期修读学分（柱）</text>
