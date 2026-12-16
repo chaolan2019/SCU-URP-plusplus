@@ -4,9 +4,11 @@ import {
   PLAN_CREDIT_CACHE_KEY,
   loadPlanCreditProgress,
   parsePlanLinksFromHtml,
+  parseZNodesFromHtml,
   pickPlanLink,
   readPlanNodesFromDoc,
   summarizePlanProgress,
+  summarizeZNodeProgress,
 } from '../src/features/plan-enhance/plan-credit-reader.js';
 
 function fakePlanDoc(html) {
@@ -106,4 +108,65 @@ test('a schedule planCode reads the plan page directly without the index request
   });
   assert.equal(result.totalGap, 16);
   assert.deepEqual(urls, ['/student/integratedQuery/planCompletion/getPyfaIndex/202503250927']);
+});
+
+
+const zNodesHtml = `<script>
+var zNodes = [
+  {"id":"cat1","pId":"-1","flagId":"cat1","flagType":"001","name":"公共基础课","sfwc":"否","yxxf":"25","zsxf":"27"},
+  {"id":"subc","pId":"cat1","flagId":"subc","flagType":"002","name":"必修","sfwc":"否","yxxf":"25","zsxf":"27"},
+  {"id":"sub1","pId":"-1","flagId":"sub1","flagType":"002","name":"选择性思政","sfwc":"是","yxxf":"2","zsxf":"2"},
+  {"id":"c1","pId":"sub1","flagId":"c1","flagType":"kch","name":"[102620020]改革开放史[2学分,2024-2025学年春]","sfwc":"是","yxxf":"0","zsxf":"0"}
+];
+</script>`;
+
+test('zNodes summary counts only root modules and parses HTML names', () => {
+  const nodes = parseZNodesFromHtml(zNodesHtml);
+  assert.equal(nodes.length, 4);
+  assert.equal(nodes[0].rawText, '公共基础课');
+  const summary = summarizeZNodeProgress(nodes);
+  assert.equal(summary.totalRequired, 29);
+  assert.equal(summary.totalPassed, 27);
+  assert.equal(summary.totalGap, 2);
+  assert.equal(parseZNodesFromHtml('<html></html>'), null);
+});
+
+test('single-plan index page with zNodes needs no detail request', async () => {
+  const storage = memoryStorage();
+  const urls = [];
+  const fetchText = async (url) => {
+    urls.push(url);
+    if (url.includes('/planCompletion/index')) return zNodesHtml;
+    throw new Error('unexpected url ' + url);
+  };
+  const result = await loadPlanCreditProgress({ fetchText, parseHtml: fakePlanDoc, majorPlan: '自动化培养方案', storage });
+  assert.equal(result.totalRequired, 29);
+  assert.equal(result.totalGap, 2);
+  assert.deepEqual(urls, ['/student/integratedQuery/planCompletion/index']);
+});
+
+test('multi-plan index picks the matching detail page carrying zNodes', async () => {
+  const storage = memoryStorage();
+  const urls = [];
+  const fetchText = async (url) => {
+    urls.push(url);
+    if (url.includes('/planCompletion/index')) {
+      return '<a href="/student/integratedQuery/planCompletion/getPyfaIndex/111111111">辅修方案</a>'
+        + '<a href="/student/integratedQuery/planCompletion/getPyfaIndex/222222222">自动化培养方案</a>';
+    }
+    if (url.includes('/getPyfaIndex/222222222')) return zNodesHtml;
+    throw new Error('unexpected url ' + url);
+  };
+  const result = await loadPlanCreditProgress({
+    fetchText,
+    parseHtml: fakePlanDoc,
+    majorPlan: '自动化培养方案',
+    storage,
+  });
+  assert.equal(result.planCode, '222222222');
+  assert.equal(result.totalGap, 2);
+  assert.deepEqual(urls, [
+    '/student/integratedQuery/planCompletion/index',
+    '/student/integratedQuery/planCompletion/getPyfaIndex/222222222',
+  ]);
 });

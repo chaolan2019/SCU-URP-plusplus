@@ -47,7 +47,12 @@ async function installScoreApiMock(page) {
       if (/planCompletion\/getPyfaIndex\/202503250927/.test(url)) {
         options.onload({
           status: 200,
-          responseText: `<html><body><ul id="treeDemo" class="ztree"><li><a><span class="node_name">自动化培养方案(最低修读学分:31,通过学分:15,必修课未修读:2)</span></a><ul><li><a><span class="node_name">通识教育(最低修读学分:10,通过学分:4,必修课未修读:0)</span></a></li><li><a><span class="node_name">专业必修(最低修读学分:21,通过学分:11,必修课未修读:2)</span></a></li></ul></li></ul></body></html>`,
+          responseText: `<html><body><script>
+            var zNodes = [
+              { \"id\":\"root\",\"pId\":\"-1\",\"flagId\":\"root\",\"flagType\":\"001\",\"name\":\"自动化培养方案\",\"sfwc\":\"否\",\"yxxf\":\"15\",\"zsxf\":\"31\" },
+              { \"id\":\"sub\",\"pId\":\"root\",\"flagId\":\"sub\",\"flagType\":\"002\",\"name\":\"通识教育\",\"sfwc\":\"否\",\"yxxf\":\"4\",\"zsxf\":\"10\" }
+            ];
+          </script></body></html>`,
         });
         return;
       }
