@@ -39,6 +39,7 @@ import {
 } from '../features/settings/panel-controller.js';
 import { buildSettingsPanelHtml } from '../features/settings/panel-template.js';
 import { createPluginManager } from '../features/plugin-manager/index.js';
+import { createOnboardingController } from '../features/onboarding/index.js';
 import { createDataApi } from '../features/plugin-manager/data-api.js';
 import { createActionApi } from '../features/plugin-manager/action-api.js';
 import { createJsonSettingsController } from '../features/settings/json-settings.js';
@@ -4813,6 +4814,53 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
 
   window.__urpppCleanMode = cleanModeApi;
 
+  const onboarding = createOnboardingController({
+    doc: document,
+    win: window,
+    gmGet,
+    gmSet,
+    onOpenSettings: (tab) => {
+      try {
+        openSettingsPanel();
+        window.setTimeout(() => {
+          try {
+            const panel = document.getElementById('urppp-settings-panel');
+            const target = panel && panel.querySelector(`.urppp-set-tab[data-tab="${tab || 'theme'}"]`);
+            if (target) target.click();
+          } catch (_) {}
+        }, 40);
+      } catch (_) {}
+    },
+  });
+
+  let onboardingTimer = 0;
+  function scheduleOnboardingFirstRun() {
+    if (onboarding.hasSeen()) return;
+    if (isEmbeddedRecommendPage() || hasLoginForm() || !isHomePage()) return;
+    clearTimeout(onboardingTimer);
+    onboardingTimer = window.setTimeout(() => {
+      try {
+        if (onboarding.hasSeen() || onboarding.isOpen()) return;
+        if (isEmbeddedRecommendPage() || hasLoginForm() || !isHomePage()) return;
+        onboarding.open();
+      } catch (_) {}
+    }, 1600);
+  }
+
+  // 新手引导控制台入口：随时重新打开；reset() 仅清除已读标记，不主动弹窗。
+  const guideEntry = function (step) {
+    onboarding.open(step);
+    return onboarding.isOpen();
+  };
+  guideEntry.open = (step) => { onboarding.open(step); return onboarding.isOpen(); };
+  guideEntry.close = () => { onboarding.close(); };
+  guideEntry.reset = () => onboarding.reset();
+  guideEntry.hasSeen = () => onboarding.hasSeen();
+  window.__urpppGuide = guideEntry;
+  try {
+    if (typeof unsafeWindow !== 'undefined' && unsafeWindow) unsafeWindow.__urpppGuide = guideEntry;
+  } catch (_) {}
+
   // 成绩变动提醒控制台调试入口（同时挂到 window 与 unsafeWindow，F12 默认上下文可直接调用）
   const scoreDebugApi = (() => {
     const getPassCourses = () => (state.scores && state.scores.passing && state.scores.passing[0] && state.scores.passing[0].courses) || [];
@@ -4989,6 +5037,7 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
       try {
         if (cleanBootRequired && window.__urpppCleanMode) window.__urpppCleanMode.open(false);
       } catch (_) {}
+      try { scheduleOnboardingFirstRun(); } catch (_) {}
     }
   }
 
@@ -5124,6 +5173,12 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
   global.__urpppDebug.calVacation = (d) => calVacation(d);
   global.urppp = {
     version: URPPP_VERSION,
+    guide: {
+      open: (step) => { onboarding.open(step); },
+      close: () => { onboarding.close(); },
+      reset: () => onboarding.reset(),
+      hasSeen: () => onboarding.hasSeen(),
+    },
     showLogo(show) {
       const el = document.querySelector('#urppp-brand .ub-logo');
       if (el) el.classList.toggle('show', show);

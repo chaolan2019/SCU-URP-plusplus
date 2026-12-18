@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ONBOARDING_SEEN_KEY, ONBOARDING_STEPS } from '../src/features/onboarding/index.js';
+
+test('onboarding covers the four first-run topics in order', () => {
+  assert.equal(ONBOARDING_SEEN_KEY, 'urppp_onboarding_seen_v1');
+  assert.deepEqual(ONBOARDING_STEPS.map((step) => step.key), ['theme', 'clean', 'settings', 'assist']);
+  assert.match(ONBOARDING_STEPS[0].title, /主题配置与切换/);
+  assert.match(ONBOARDING_STEPS[1].title, /清爽工作台/);
+  assert.match(ONBOARDING_STEPS[2].title, /设置/);
+  assert.match(ONBOARDING_STEPS[3].title, /辅助插件/);
+});
+
+test('onboarding points users to the console replay entry and settings entries', () => {
+  const text = ONBOARDING_STEPS.flatMap((step) => [step.title, step.desc, ...step.points]).join('\n');
+  assert.match(text, /__urpppGuide\(\)/);
+  assert.match(text, /默认进入清爽模式/);
+  assert.match(text, /主题选择/);
+  assert.match(text, /辅助插件/);
+  assert.equal(ONBOARDING_STEPS[0].tab, 'theme');
+  assert.equal(ONBOARDING_STEPS[2].tab, 'system');
+});

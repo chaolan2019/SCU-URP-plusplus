@@ -11,7 +11,7 @@
     <a href="https://github.com/chaolan2019/SCU-URP-plusplus/commits/main"><img src="https://img.shields.io/github/last-commit/chaolan2019/SCU-URP-plusplus?style=flat-square&amp;logo=github&amp;label=Last%20commit" alt="Last Commit"></a>
   </p>
 
-  <p><strong>主脚本 v2.4.1</strong> · 作者：<code>Chao_Lan, Hanako</code></p>
+  <p><strong>主脚本 v2.4.1</strong> · 辅助插件 v1.5.4 · 作者：<code>Chao_Lan, Hanako</code></p>
 
   <p>
     <a href="#功能">功能</a> ·
@@ -125,6 +125,7 @@
 - **主题选择**：切换界面风格、进入主题商店、调整主题卡片顺序、开关主题切换水波动画。
 - **系统设置**：功能与更新、全局预加载、清爽模式尺寸、隐私模式、自定义姓名与头像、JSON 导出格式、配置备份与恢复、检查更新及辅助插件。
 - **清爽模式**：桌面与移动端均可打开空闲教室、考表、现在去哪自习和申请类服务；课表标题旁的「导出」可导出 PNG / ICS / JSON；成绩卡可切换「成绩总览 / 成绩分析」或直接同屏显示。
+- **新手引导**：首次安装并登录教务系统后会自动显示一次，介绍主题配置与切换、清爽模式、系统设置和辅助插件。之后可在浏览器控制台输入 `__urpppGuide()` 重新打开，`__urpppGuide.reset()` 可清除已读记录。
 
 ---
 
@@ -165,7 +166,7 @@ URP++/
 └── CHANGELOG.md
 ```
 
-常见调试入口：`window.__urpppCleanMode`、`window.urppp`、`window.__urppppAssist`。
+常见调试入口：`window.__urpppCleanMode`、`window.__urpppGuide`、`window.urppp`、`window.__urppppAssist`。
 
 ---
 

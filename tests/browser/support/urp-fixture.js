@@ -24,6 +24,7 @@ const DEFAULT_VALUES = {
   urppp_theme_v3: 'default',
   urppp_skin_v1: 'apple',
   urppp_clean_default_v1: false,
+  urppp_onboarding_seen_v1: true,
 };
 
 async function installUserscriptMocks(page, values) {
