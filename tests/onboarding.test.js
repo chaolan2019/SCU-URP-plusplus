@@ -4,11 +4,12 @@ import { ONBOARDING_SEEN_KEY, ONBOARDING_STEPS } from '../src/features/onboardin
 
 test('onboarding covers the four first-run topics in order', () => {
   assert.equal(ONBOARDING_SEEN_KEY, 'urppp_onboarding_seen_v1');
-  assert.deepEqual(ONBOARDING_STEPS.map((step) => step.key), ['theme', 'clean', 'settings', 'assist']);
+  assert.deepEqual(ONBOARDING_STEPS.map((step) => step.key), ['theme', 'clean', 'settings-theme', 'clean-default', 'settings-system']);
   assert.match(ONBOARDING_STEPS[0].title, /主题配置与切换/);
   assert.match(ONBOARDING_STEPS[1].title, /清爽工作台/);
-  assert.match(ONBOARDING_STEPS[2].title, /设置/);
-  assert.match(ONBOARDING_STEPS[3].title, /辅助插件/);
+  assert.match(ONBOARDING_STEPS[2].title, /在设置里调整主题/);
+  assert.match(ONBOARDING_STEPS[3].title, /默认进入清爽模式/);
+  assert.match(ONBOARDING_STEPS[4].title, /辅助插件/);
 });
 
 test('onboarding points users to the console replay entry and settings entries', () => {
@@ -17,7 +18,7 @@ test('onboarding points users to the console replay entry and settings entries',
   assert.match(text, /默认进入清爽模式/);
   assert.match(text, /主题选择/);
   assert.match(text, /辅助插件/);
-  assert.equal(ONBOARDING_STEPS[0].tab, undefined);
-  assert.equal(ONBOARDING_STEPS[3].tab, 'system');
-  assert.ok(ONBOARDING_STEPS[3].action);
+  assert.equal(ONBOARDING_STEPS[2].settingsTab, 'theme');
+  assert.equal(ONBOARDING_STEPS[3].settingsTab, 'theme');
+  assert.equal(ONBOARDING_STEPS[4].settingsTab, 'system');
 });

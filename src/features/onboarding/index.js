@@ -1,7 +1,7 @@
 /**
  * @file 首次安装并登录后的界面交互式新手引导。
- * 全屏遮罩 + 高亮真实界面入口，只有「跳过」或完成引导才会关闭。
- * 通过 GM 存储记录已读状态，控制台入口可随时重新打开。
+ * 全屏遮罩 + 真实界面入口高亮；遮罩在洞口保留点击能力，可直接操作高亮控件。
+ * 只有「跳过」或完成引导才会关闭；通过 GM 存储记录已读状态，控制台入口可随时重新打开。
  */
 
 export const ONBOARDING_SEEN_KEY = 'urppp_onboarding_seen_v1';
@@ -22,7 +22,7 @@ export const ONBOARDING_STEPS = [
     icon: 'theme',
     kicker: '主题与外观',
     title: '主题配置与切换',
-    desc: '已高亮顶栏的主题区：三个圆点切换简约白、深邃暗与动态配色，旁边的齿轮打开完整设置。',
+    desc: '已高亮顶栏的主题区：三个圆点切换简约白、深邃暗与动态配色，旁边的齿轮打开完整设置。可以直接点开试试。',
     points: [
       '在「主题设置」里调整主题模式、跟随系统、自定义背景与种子色，以及清爽模式偏好。',
       '在「主题选择」里切换整套界面风格（含液态玻璃）、拖动卡片排序、开关主题切换水波动画，也能进入主题商店。',
@@ -34,45 +34,55 @@ export const ONBOARDING_STEPS = [
     icon: 'clean',
     kicker: '清爽模式',
     title: '一键进入清爽工作台',
-    desc: '首页顶栏右侧的「清爽」按钮，会打开一个更干净的双栏工作台。',
+    desc: '高亮的是首页顶栏的「清爽」按钮，可以直接点击它打开更干净的双栏工作台。',
     points: [
-      '想每次打开首页都自动进入：设置 → 主题设置 → 清爽模式 → 开启「默认进入清爽模式」。',
+      '想每次打开首页都自动进入：在后面的「主题设置 → 清爽模式」里开启「默认进入清爽模式」。',
       '清爽模式内顶栏左侧可快速切换配色，右侧可刷新或退出；更多尺寸与显示偏好可在设置里调整。',
     ],
     targets: ['#urppp-clean-root.open #uc-top-actions', '#urppp-nav-clean', '#urppp-nav-theme'],
   },
   {
-    key: 'settings',
+    key: 'settings-theme',
     icon: 'settings',
-    kicker: '更多设置',
-    title: '其他功能都在设置里',
-    desc: '已高亮顶栏的设置齿轮：四个选项卡把常用开关和功能入口集中在一起。',
+    kicker: '主题设置',
+    title: '在设置里调整主题',
+    desc: '设置面板已打开到「主题设置」，可以直接点击切换主题模式、跟随系统与类Apple边缘线条。',
     points: [
-      '「系统设置」管理出分提醒、全局预加载、清爽模式尺寸、隐私遮罩、JSON 导出与配置备份恢复。',
-      '「关于」查看版本与反馈；主题商店与插件商店可从「主题选择」或辅助插件区域进入。',
+      '这里还可以设置自定义背景与动态壁纸预设、调整种子色和配色方案。',
+      '想换整套界面风格，切到上方「主题选择」；主题商店和切换水波动画也在那里。',
     ],
-    targets: ['#urppp-clean-root.open #uc-settings', '#urppp-nav-settings', '#urppp-nav-theme'],
+    settingsTab: 'theme',
+    focusSelector: '#urppp-set-modes',
+    targets: ['#urppp-set-modes', '#urppp-settings-panel .urppp-set-pane[data-pane="theme"]', '#urppp-settings-panel'],
   },
   {
-    key: 'assist',
-    icon: 'plugin',
-    kicker: '辅助插件',
-    title: '按需安装辅助插件',
-    desc: '辅助插件提供登录助手、二次验证与评教等增强能力，需要时再安装即可。',
+    key: 'clean-default',
+    icon: 'clean',
+    kicker: '清爽模式',
+    title: '开启默认进入清爽模式',
+    desc: '高亮的是「清爽模式」区域：点击开关「默认进入清爽模式」，以后打开首页就会自动进入清爽工作台。',
     points: [
-      '入口：设置 → 系统设置 → 辅助插件 → 点击装载；也可在仓库中单独安装 <code>urpppp.user.js</code>。',
+      '下方「清爽成绩分析展示」可选择选项卡或直接显示。',
+      '清爽模式的界面、顶栏与移动端底栏尺寸在「系统设置」里调整。',
+    ],
+    settingsTab: 'theme',
+    focusSelector: '#urppp-set-clean-prefs',
+    targets: ['#urppp-set-clean-default', '#urppp-set-clean-prefs', '#urppp-settings-panel .urppp-set-pane[data-pane="theme"]'],
+  },
+  {
+    key: 'settings-system',
+    icon: 'plugin',
+    kicker: '系统设置与辅助插件',
+    title: '其他设置与辅助插件',
+    desc: '已切到「系统设置」并定位到辅助插件：出分提醒、全局预加载、清爽尺寸、隐私、JSON 导出与配置备份都在这里。',
+    points: [
+      '辅助插件提供登录助手、二次验证与评教等能力，需要时点击「装载辅助插件」；也可在仓库中单独安装 <code>urpppp.user.js</code>。',
       '涉及登录与教务操作，使用前请阅读 <code>README_.md</code> 中的风险说明。',
       '以后想再看这份引导，在浏览器控制台输入 <code>__urpppGuide()</code> 即可。',
     ],
-    action: '打开辅助插件设置',
-    tab: 'system',
-    targets: [
-      '#urppp-settings-panel #urppp-set-assist-slot',
-      '#urppp-settings-panel .urppp-set-tabs [data-tab="system"]',
-      '#urppp-clean-root.open #uc-settings',
-      '#urppp-nav-settings',
-      '#urppp-nav-theme',
-    ],
+    settingsTab: 'system',
+    focusSelector: '#urppp-set-assist-slot',
+    targets: ['#urppp-plugin-install', '#urppp-set-assist-slot', '#urppp-settings-panel .urppp-set-tabs [data-tab="system"]', '#urppp-settings-panel'],
   },
 ];
 
@@ -81,8 +91,9 @@ html.urppp-guide-lock,
 html.urppp-guide-lock body{overflow:hidden!important}
 #urppp-guide{position:fixed;inset:0;z-index:13120;pointer-events:none;box-sizing:border-box;color:var(--text,#111);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.5;text-align:left;-webkit-font-smoothing:antialiased}
 #urppp-guide *{box-sizing:border-box}
-.urppp-guide-mask{position:fixed;inset:0;display:block;width:100%;height:100%;pointer-events:auto;z-index:0;animation:urppp-guide-fade .2s ease-out}
+.urppp-guide-mask{position:fixed;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:0;animation:urppp-guide-fade .2s ease-out}
 .urppp-guide-mask-shade{fill:rgba(6,10,22,.64)}
+.urppp-guide-block{position:fixed;z-index:0;display:none;background:transparent;pointer-events:auto;touch-action:none}
 .urppp-guide-spot{position:fixed;z-index:1;pointer-events:none;border:2px solid var(--primary,#0071e3);border-radius:14px;opacity:0;transition:opacity .16s ease;box-shadow:0 0 0 4px rgba(255,255,255,.24),0 0 0 7px var(--ring,rgba(0,113,227,.24)),0 14px 38px rgba(0,0,0,.28)}
 .urppp-guide-spot.on{opacity:1}
 .urppp-guide-tip{position:fixed;z-index:2;width:380px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain;pointer-events:auto;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,rgba(0,0,0,.08));border-radius:var(--radius,20px);box-shadow:var(--shadow,0 22px 64px rgba(0,0,0,.30));padding:16px 18px 14px;outline:none!important;scrollbar-width:thin;animation:urppp-guide-fade .18s ease-out}
@@ -106,9 +117,6 @@ html[data-urppp-skin="liquid-glass"] #urppp-guide .urppp-guide-tip{background:va
 .urppp-guide-points li{position:relative;padding-left:13px;font-size:12.5px;line-height:1.6;color:var(--text,#111)}
 .urppp-guide-points li::before{content:"";position:absolute;left:0;top:.62em;width:4px;height:4px;border-radius:50%;background:var(--primary,#0071e3);opacity:.8}
 .urppp-guide-points code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:.92em;padding:1px 5px;border-radius:6px;background:var(--lg-within,rgba(0,0,0,.06));color:var(--text,#111);white-space:nowrap}
-.urppp-guide-action{display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:0;border:0;background:transparent;color:var(--primary,#0071e3);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;line-height:1.4}
-.urppp-guide-action span{transition:transform .18s cubic-bezier(.16,1,.3,1)}
-.urppp-guide-action:hover span{transform:translateX(3px)}
 .urppp-guide-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border,rgba(0,0,0,.08))}
 .urppp-guide-dots{display:flex;align-items:center;gap:5px}
 .urppp-guide-dot{width:6px;height:6px;padding:0;border:0;border-radius:999px;background:var(--border,rgba(0,0,0,.14));cursor:pointer;transition:width .2s cubic-bezier(.16,1,.3,1),background .2s}
@@ -152,6 +160,10 @@ function buildMarkup(step, index, total, maskId) {
       </defs>
       <rect class="urppp-guide-mask-shade" x="0" y="0" width="100%" height="100%" mask="url(#${maskId})"></rect>
     </svg>
+    <div class="urppp-guide-block" data-guide-block="top"></div>
+    <div class="urppp-guide-block" data-guide-block="bottom"></div>
+    <div class="urppp-guide-block" data-guide-block="left"></div>
+    <div class="urppp-guide-block" data-guide-block="right"></div>
     <div class="urppp-guide-spot" aria-hidden="true"></div>
     <section class="urppp-guide-tip" role="document" tabindex="-1">
       <div class="urppp-guide-top">
@@ -168,7 +180,6 @@ function buildMarkup(step, index, total, maskId) {
         </div>
       </div>
       <ul class="urppp-guide-points">${step.points.map((point) => `<li>${point}</li>`).join('')}</ul>
-      ${step.action ? `<button type="button" class="urppp-guide-action" data-guide-action="${step.tab || 'system'}">${step.action}<span aria-hidden="true">→</span></button>` : ''}
       <div class="urppp-guide-foot">
         <div class="urppp-guide-dots" role="group" aria-label="引导进度">${dots}</div>
         <div class="urppp-guide-actions">
@@ -192,13 +203,13 @@ export function createOnboardingController({
   let spotlight = null;
   let mask = null;
   let maskHole = null;
+  let blocks = {};
   let current = 0;
   let lastFocus = null;
   let keyBound = false;
   let frame = 0;
   let refreshTimers = [];
   let maskId = '';
-  let settingsOpenedByGuide = false;
 
   const isSeen = () => {
     try { return !!gmGet(ONBOARDING_SEEN_KEY, false); } catch (_) { return false; }
@@ -212,6 +223,11 @@ export function createOnboardingController({
     style.id = STYLE_ID;
     style.textContent = STYLES;
     (doc.head || doc.documentElement).appendChild(style);
+  };
+  const isSettingsOpen = () => {
+    if (!doc) return false;
+    const panel = doc.getElementById('urppp-settings-panel');
+    return !!(panel && panel.classList && panel.classList.contains('open'));
   };
 
   function resolveTarget(step) {
@@ -233,6 +249,34 @@ export function createOnboardingController({
   function clearRefreshTimers() {
     refreshTimers.forEach((timer) => clearTimeout(timer));
     refreshTimers = [];
+  }
+
+  function setBlock(name, left, top, width, height) {
+    const el = blocks[name];
+    if (!el) return;
+    if (!(width > 0) || !(height > 0)) {
+      el.style.display = 'none';
+      return;
+    }
+    el.style.display = 'block';
+    el.style.left = `${Math.round(left)}px`;
+    el.style.top = `${Math.round(top)}px`;
+    el.style.width = `${Math.round(width)}px`;
+    el.style.height = `${Math.round(height)}px`;
+  }
+
+  function layoutBlocks(vw, vh, hole) {
+    if (!hole) {
+      setBlock('top', 0, 0, vw, vh);
+      setBlock('bottom', 0, 0, 0, 0);
+      setBlock('left', 0, 0, 0, 0);
+      setBlock('right', 0, 0, 0, 0);
+      return;
+    }
+    setBlock('top', 0, 0, vw, hole.y);
+    setBlock('bottom', 0, hole.y + hole.h, vw, vh - (hole.y + hole.h));
+    setBlock('left', 0, hole.y, hole.x, hole.h);
+    setBlock('right', hole.x + hole.w, hole.y, vw - (hole.x + hole.w), hole.h);
   }
 
   function position() {
@@ -259,6 +303,7 @@ export function createOnboardingController({
         maskHole.setAttribute('height', '0');
       }
       if (spotlight) spotlight.classList.remove('on');
+      layoutBlocks(vw, vh, null);
       if (!mobile) tip.classList.add('is-centered');
       return;
     }
@@ -282,12 +327,26 @@ export function createOnboardingController({
       spotlight.style.height = `${h}px`;
       spotlight.classList.add('on');
     }
+    layoutBlocks(vw, vh, { x, y, w, h });
     if (mobile) return;
 
     const gap = 12;
     const margin = 14;
     const tw = tip.offsetWidth || 380;
     const th = tip.offsetHeight || 280;
+
+    const panel = doc.getElementById('urppp-settings-panel');
+    if (panel && panel.classList && panel.classList.contains('open') && panel.contains(target)) {
+      const pr = panel.getBoundingClientRect();
+      const sideLeft = pr.right + 16;
+      if (sideLeft + tw <= vw - margin) {
+        const sideTop = Math.max(margin, Math.min(vh - th - margin, rect.top + rect.height / 2 - th / 2));
+        tip.style.left = `${Math.round(sideLeft)}px`;
+        tip.style.top = `${Math.round(sideTop)}px`;
+        return;
+      }
+    }
+
     let left = rect.left + rect.width / 2 - tw / 2;
     left = Math.max(margin, Math.min(vw - tw - margin, left));
     let top;
@@ -313,6 +372,20 @@ export function createOnboardingController({
     }
   }
 
+  function applyStepContext(prevStep) {
+    const step = ONBOARDING_STEPS[current];
+    const prev = prevStep || null;
+    if (step && step.settingsTab && typeof onOpenSettings === 'function') {
+      try { onOpenSettings(step.settingsTab, step.focusSelector); } catch (_) { /* ignore */ }
+      [90, 240, 500, 850, 1200].forEach((delay) => schedulePosition(delay));
+      return;
+    }
+    if (prev && prev.settingsTab && typeof onCloseSettings === 'function') {
+      try { onCloseSettings(); } catch (_) { /* ignore */ }
+      [80, 260].forEach((delay) => schedulePosition(delay));
+    }
+  }
+
   function render() {
     if (!root) return;
     const step = ONBOARDING_STEPS[current];
@@ -322,6 +395,10 @@ export function createOnboardingController({
     spotlight = root.querySelector('.urppp-guide-spot');
     mask = root.querySelector('.urppp-guide-mask');
     maskHole = root.querySelector('[data-guide-mask-hole]');
+    blocks = {};
+    ['top', 'bottom', 'left', 'right'].forEach((name) => {
+      blocks[name] = root.querySelector(`[data-guide-block="${name}"]`);
+    });
     schedulePosition(0);
     schedulePosition(80);
     if (tip) {
@@ -332,14 +409,27 @@ export function createOnboardingController({
   function go(index) {
     const next = Math.max(0, Math.min(ONBOARDING_STEPS.length - 1, Number(index) || 0));
     if (next === current) return;
-    if (current === 3 && next !== 3 && settingsOpenedByGuide) {
-      settingsOpenedByGuide = false;
-      if (typeof onCloseSettings === 'function') {
-        try { onCloseSettings(); } catch (_) { /* ignore */ }
-      }
-    }
+    const prevStep = ONBOARDING_STEPS[current];
     current = next;
     render();
+    applyStepContext(prevStep);
+  }
+
+  function followSettingsAfterUserClick() {
+    if (!root) return;
+    if (isSettingsOpen() && current < 2) {
+      go(2);
+      return;
+    }
+    schedulePosition(0);
+  }
+
+  function onDocClick() {
+    if (!root) return;
+    [60, 200, 460].forEach((delay) => {
+      const timer = setTimeout(() => { if (root) followSettingsAfterUserClick(); }, delay);
+      refreshTimers.push(timer);
+    });
   }
 
   function close() {
@@ -348,6 +438,7 @@ export function createOnboardingController({
     cancelAnimationFrame(frame);
     frame = 0;
     root.removeEventListener('click', onClick);
+    if (doc) doc.removeEventListener('click', onDocClick, true);
     if (win) {
       win.removeEventListener('resize', onViewportChange, true);
       win.removeEventListener('scroll', onViewportChange, true);
@@ -358,6 +449,7 @@ export function createOnboardingController({
     spotlight = null;
     mask = null;
     maskHole = null;
+    blocks = {};
     if (doc && doc.documentElement) doc.documentElement.classList.remove('urppp-guide-lock');
     if (keyBound && doc) {
       doc.removeEventListener('keydown', onKey, true);
@@ -367,20 +459,10 @@ export function createOnboardingController({
       try { lastFocus.focus({ preventScroll: true }); } catch (_) { try { lastFocus.focus(); } catch (__) {} }
     }
     lastFocus = null;
-    settingsOpenedByGuide = false;
   }
 
   function onViewportChange() {
     schedulePosition(0);
-  }
-
-  function handleAction(tab) {
-    const callback = onOpenSettings;
-    const target = tab || (ONBOARDING_STEPS[current] && ONBOARDING_STEPS[current].tab) || 'system';
-    if (typeof callback !== 'function') return;
-    settingsOpenedByGuide = true;
-    try { callback(target); } catch (_) { /* ignore */ }
-    [90, 220, 420, 700, 1000].forEach((delay) => schedulePosition(delay));
   }
 
   function onClick(event) {
@@ -402,12 +484,6 @@ export function createOnboardingController({
       event.preventDefault();
       if (current >= ONBOARDING_STEPS.length - 1) close();
       else go(current + 1);
-      return;
-    }
-    const action = target.closest('[data-guide-action]');
-    if (action) {
-      event.preventDefault();
-      handleAction(action.dataset.guideAction);
     }
   }
 
@@ -462,11 +538,13 @@ export function createOnboardingController({
       doc.addEventListener('keydown', onKey, true);
       keyBound = true;
     }
+    doc.addEventListener('click', onDocClick, true);
     if (win) {
       win.addEventListener('resize', onViewportChange, true);
       win.addEventListener('scroll', onViewportChange, true);
     }
     render();
+    applyStepContext(null);
     markSeen();
   }
 

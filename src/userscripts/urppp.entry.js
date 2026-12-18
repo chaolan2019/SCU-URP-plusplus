@@ -4819,19 +4819,21 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
     win: window,
     gmGet,
     gmSet,
-    onOpenSettings: (tab) => {
+    onOpenSettings: (tab, selector) => {
       try {
-        openSettingsPanel();
+        const activePanel = document.getElementById('urppp-settings-panel');
+        const alreadyOpen = !!(activePanel && activePanel.classList && activePanel.classList.contains('open'));
+        if (!alreadyOpen) openSettingsPanel();
         window.setTimeout(() => {
           try {
             const panel = document.getElementById('urppp-settings-panel');
             const target = panel && panel.querySelector(`.urppp-set-tab[data-tab="${tab || 'theme'}"]`);
-            if (target) target.click();
-            if ((tab || 'theme') === 'system') {
+            if (target && !target.classList.contains('ac')) target.click();
+            if (selector) {
               window.setTimeout(() => {
                 try {
-                  const slot = panel && panel.querySelector('#urppp-set-assist-slot');
-                  if (slot && typeof slot.scrollIntoView === 'function') slot.scrollIntoView({ block: 'center' });
+                  const el = panel && panel.querySelector(selector);
+                  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start' });
                 } catch (_) {}
               }, 140);
             }
