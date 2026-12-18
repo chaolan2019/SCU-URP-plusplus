@@ -187,12 +187,26 @@ URP++/
 
 ## 打赏支持
 
-如果 **SCU URP++** 对你有帮助，欢迎支持作者（纯属自愿）：
+如果你觉得 **SCU URP++** 对你有帮助，可以赏点Token费，蓝色大肥鱼和我会非常感谢你！
 
-<p>
-  <img src="./docs/AliPay.jpg" alt="支付宝打赏" width="160">
-  <img src="./docs/WeChat.png" alt="微信打赏" width="160">
-</p>
+<div align="center">
+  <table>
+    <tr>
+      <td align="center">
+        <img src="./docs/AliPay.jpg" alt="支付宝打赏" width="160" height="240">
+        <br>
+        <sub>支付宝</sub>
+      </td>
+      <td align="center">
+        <img src="./docs/WeChat.png" alt="微信打赏" width="160" height="240">
+        <br>
+        <sub>微信</sub>
+      </td>
+    </tr>
+  </table>
+</div>
+
+> 打赏纯属自愿，无论如何都感谢你的使用与支持！
 
 ## 更新日志与许可
 
