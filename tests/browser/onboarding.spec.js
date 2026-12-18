@@ -28,22 +28,22 @@ test('新手引导：首次进入自动显示，逐步进入设置并完成引�
   await expect(page.locator('.urppp-bg-actions')).toBeVisible();
 
   await guide.locator('[data-guide-next]').click();
+  await expect(page.locator('#urppp-guide-title')).toHaveText('用一颗种子色生成整套配色');
+  await expect(page.locator('#urppp-set-dynamic')).toBeVisible();
+
+  await guide.locator('[data-guide-next]').click();
   await expect(page.locator('#urppp-guide-title')).toHaveText('切换整套风格与主题商店');
   await expect(page.locator('#urppp-settings-panel .urppp-set-tab[data-tab="skin"]')).toHaveClass(/ac/);
   await expect(page.locator('#urppp-theme-store')).toBeVisible();
 
   await guide.locator('[data-guide-next]').click();
-  await expect(page.locator('#urppp-guide-title')).toHaveText('功能开关与清爽模式尺寸');
+  await expect(page.locator('#urppp-guide-title')).toHaveText('功能开关与更新');
   await expect(page.locator('#urppp-settings-panel .urppp-set-tab[data-tab="system"]')).toHaveClass(/ac/);
   await expect(page.locator('#urppp-set-prefs')).toBeVisible();
 
   await guide.locator('[data-guide-next]').click();
   await expect(page.locator('#urppp-guide-title')).toHaveText('隐私遮罩与自定义身份');
   await expect(page.locator('#urppp-set-privacy')).toBeVisible();
-
-  await guide.locator('[data-guide-next]').click();
-  await expect(page.locator('#urppp-guide-title')).toHaveText('JSON 导出与配置备份');
-  await expect(page.locator('#urppp-set-backup')).toBeVisible();
 
   await guide.locator('[data-guide-next]').click();
   await expect(page.locator('#urppp-guide-title')).toHaveText('按需装载辅助插件');
