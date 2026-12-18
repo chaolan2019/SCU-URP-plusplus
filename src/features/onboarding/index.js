@@ -1,6 +1,7 @@
 /**
- * @file 首次安装并登录后的新手引导。
- * 只展示一次；通过 GM 存储记录已读状态，控制台入口可随时重新打开。
+ * @file 首次安装并登录后的界面交互式新手引导。
+ * 全屏遮罩 + 高亮真实界面入口，只有「跳过」或完成引导才会关闭。
+ * 通过 GM 存储记录已读状态，控制台入口可随时重新打开。
  */
 
 export const ONBOARDING_SEEN_KEY = 'urppp_onboarding_seen_v1';
@@ -21,13 +22,12 @@ export const ONBOARDING_STEPS = [
     icon: 'theme',
     kicker: '主题与外观',
     title: '主题配置与切换',
-    desc: '顶部三个圆点可快速切换简约白、深邃暗与动态配色；旁边的齿轮打开完整设置。',
+    desc: '已高亮顶栏的主题区：三个圆点切换简约白、深邃暗与动态配色，旁边的齿轮打开完整设置。',
     points: [
       '在「主题设置」里调整主题模式、跟随系统、自定义背景与种子色，以及清爽模式偏好。',
       '在「主题选择」里切换整套界面风格（含液态玻璃）、拖动卡片排序、开关主题切换水波动画，也能进入主题商店。',
     ],
-    action: '打开主题设置',
-    tab: 'theme',
+    targets: ['#urppp-clean-root.open #uc-top-theme', '#urppp-nav-theme', '#urppp-nav-settings'],
   },
   {
     key: 'clean',
@@ -39,21 +39,19 @@ export const ONBOARDING_STEPS = [
       '想每次打开首页都自动进入：设置 → 主题设置 → 清爽模式 → 开启「默认进入清爽模式」。',
       '清爽模式内顶栏左侧可快速切换配色，右侧可刷新或退出；更多尺寸与显示偏好可在设置里调整。',
     ],
-    action: '去开启默认清爽模式',
-    tab: 'theme',
+    targets: ['#urppp-clean-root.open #uc-top-actions', '#urppp-nav-clean', '#urppp-nav-theme'],
   },
   {
     key: 'settings',
     icon: 'settings',
     kicker: '更多设置',
     title: '其他功能都在设置里',
-    desc: '点击顶栏齿轮打开设置；四个选项卡把常用开关和功能入口集中在一起。',
+    desc: '已高亮顶栏的设置齿轮：四个选项卡把常用开关和功能入口集中在一起。',
     points: [
       '「系统设置」管理出分提醒、全局预加载、清爽模式尺寸、隐私遮罩、JSON 导出与配置备份恢复。',
       '「关于」查看版本与反馈；主题商店与插件商店可从「主题选择」或辅助插件区域进入。',
     ],
-    action: '打开系统设置',
-    tab: 'system',
+    targets: ['#urppp-clean-root.open #uc-settings', '#urppp-nav-settings', '#urppp-nav-theme'],
   },
   {
     key: 'assist',
@@ -66,94 +64,116 @@ export const ONBOARDING_STEPS = [
       '涉及登录与教务操作，使用前请阅读 <code>README_.md</code> 中的风险说明。',
       '以后想再看这份引导，在浏览器控制台输入 <code>__urpppGuide()</code> 即可。',
     ],
-    action: '去安装辅助插件',
+    action: '打开辅助插件设置',
     tab: 'system',
+    targets: [
+      '#urppp-settings-panel #urppp-set-assist-slot',
+      '#urppp-settings-panel .urppp-set-tabs [data-tab="system"]',
+      '#urppp-clean-root.open #uc-settings',
+      '#urppp-nav-settings',
+      '#urppp-nav-theme',
+    ],
   },
 ];
 
 const STYLES = /* @urppp-css */ `
 html.urppp-guide-lock,
 html.urppp-guide-lock body{overflow:hidden!important}
-#urppp-guide{position:fixed;inset:0;z-index:13120;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--text,#111);line-height:1.5;text-align:left;-webkit-font-smoothing:antialiased}
+#urppp-guide{position:fixed;inset:0;z-index:13120;pointer-events:none;box-sizing:border-box;color:var(--text,#111);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.5;text-align:left;-webkit-font-smoothing:antialiased}
 #urppp-guide *{box-sizing:border-box}
-.urppp-guide-mask{position:absolute;inset:0;background:rgba(7,12,24,.46);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:urppp-guide-fade .2s ease-out}
-.urppp-guide-card{position:relative;width:min(560px,100%);max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,rgba(0,0,0,.08));border-radius:var(--radius,20px);box-shadow:var(--shadow,0 24px 70px rgba(0,0,0,.26));padding:22px 24px 20px;animation:urppp-guide-in .28s cubic-bezier(.16,1,.3,1);outline:none;scrollbar-width:thin}
-html[data-urppp-skin="liquid-glass"] #urppp-guide .urppp-guide-card{background:var(--lg-glass-panel,var(--surface));-webkit-backdrop-filter:blur(var(--lg-blur,12px)) saturate(var(--lg-sat,1.5));backdrop-filter:blur(var(--lg-blur,12px)) saturate(var(--lg-sat,1.5))}
-.urppp-guide-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-.urppp-guide-brand{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--text-secondary,rgba(0,0,0,.55))}
-.urppp-guide-brand-dot{width:7px;height:7px;border-radius:50%;background:var(--primary,#0071e3);box-shadow:0 0 0 3px var(--ring,rgba(0,113,227,.16))}
-.urppp-guide-brand em{font-style:normal;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--lg-within,rgba(0,0,0,.06));color:var(--text-secondary,rgba(0,0,0,.55))}
-.urppp-guide-skip{border:0;background:transparent;color:var(--text-secondary,rgba(0,0,0,.55));font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:6px 8px;border-radius:8px;line-height:1.2}
+.urppp-guide-mask{position:fixed;inset:0;display:block;width:100%;height:100%;pointer-events:auto;z-index:0;animation:urppp-guide-fade .2s ease-out}
+.urppp-guide-mask-shade{fill:rgba(6,10,22,.64)}
+.urppp-guide-spot{position:fixed;z-index:1;pointer-events:none;border:2px solid var(--primary,#0071e3);border-radius:14px;opacity:0;transition:opacity .16s ease;box-shadow:0 0 0 4px rgba(255,255,255,.24),0 0 0 7px var(--ring,rgba(0,113,227,.24)),0 14px 38px rgba(0,0,0,.28)}
+.urppp-guide-spot.on{opacity:1}
+.urppp-guide-tip{position:fixed;z-index:2;width:380px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain;pointer-events:auto;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,rgba(0,0,0,.08));border-radius:var(--radius,20px);box-shadow:var(--shadow,0 22px 64px rgba(0,0,0,.30));padding:16px 18px 14px;outline:none!important;scrollbar-width:thin;animation:urppp-guide-fade .18s ease-out}
+html[data-urppp-skin="liquid-glass"] #urppp-guide .urppp-guide-tip{background:var(--lg-glass-panel,var(--surface));-webkit-backdrop-filter:blur(var(--lg-blur,12px)) saturate(var(--lg-sat,1.5));backdrop-filter:blur(var(--lg-blur,12px)) saturate(var(--lg-sat,1.5))}
+.urppp-guide-tip.is-centered{left:50%;top:50%;transform:translate(-50%,-50%);width:420px}
+.urppp-guide-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.urppp-guide-brand{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--text-secondary,rgba(0,0,0,.55))}
+.urppp-guide-brand-dot{width:6px;height:6px;border-radius:50%;background:var(--primary,#0071e3);box-shadow:0 0 0 3px var(--ring,rgba(0,113,227,.16))}
+.urppp-guide-brand em{font-style:normal;font-size:10px;font-weight:600;padding:2px 6px;border-radius:999px;background:var(--lg-within,rgba(0,0,0,.06));color:var(--text-secondary,rgba(0,0,0,.55))}
+.urppp-guide-count{font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--text-muted,rgba(0,0,0,.45));margin-left:auto}
+.urppp-guide-skip{border:0;background:transparent;color:var(--text-secondary,rgba(0,0,0,.55));font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:5px 7px;border-radius:8px;line-height:1.2}
 .urppp-guide-skip:hover{background:var(--lg-within,rgba(0,0,0,.06));color:var(--text,#111)}
-.urppp-guide-main{display:flex;gap:16px;align-items:flex-start}
-.urppp-guide-icon{width:52px;height:52px;border-radius:16px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--primary,#0071e3);background:var(--ring,rgba(0,113,227,.12));background:color-mix(in srgb,var(--primary,#0071e3) 13%,transparent)}
-.urppp-guide-icon svg{width:26px;height:26px;display:block}
+.urppp-guide-main{display:flex;gap:11px;align-items:flex-start}
+.urppp-guide-icon{width:38px;height:38px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--primary,#0071e3);background:var(--ring,rgba(0,113,227,.12));background:color-mix(in srgb,var(--primary,#0071e3) 13%,transparent)}
+.urppp-guide-icon svg{width:20px;height:20px;display:block}
 .urppp-guide-copy{min-width:0;flex:1}
-.urppp-guide-kicker{font-size:12px;font-weight:700;color:var(--primary,#0071e3);letter-spacing:.04em;margin-bottom:4px}
-.urppp-guide-card h2{margin:0 0 8px;font-size:23px;line-height:1.25;font-weight:750;letter-spacing:-.02em;color:var(--text,#111)}
-.urppp-guide-desc{margin:0;font-size:14.5px;line-height:1.65;color:var(--text-secondary,rgba(0,0,0,.65))}
-.urppp-guide-points{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
-.urppp-guide-points li{position:relative;padding-left:15px;font-size:13.5px;line-height:1.65;color:var(--text,#111)}
-.urppp-guide-points li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--primary,#0071e3);opacity:.8}
-.urppp-guide-points code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:.92em;padding:1px 6px;border-radius:6px;background:var(--lg-within,rgba(0,0,0,.06));color:var(--text,#111);white-space:nowrap}
-.urppp-guide-action{display:inline-flex;align-items:center;gap:5px;margin-top:14px;padding:0;border:0;background:transparent;color:var(--primary,#0071e3);font:inherit;font-size:13px;font-weight:650;cursor:pointer;line-height:1.4}
+.urppp-guide-kicker{font-size:11px;font-weight:700;color:var(--primary,#0071e3);letter-spacing:.04em;margin-bottom:2px}
+.urppp-guide-tip h2{margin:0 0 5px;font-size:19px;line-height:1.3;font-weight:750;letter-spacing:-.02em;color:var(--text,#111)}
+.urppp-guide-desc{margin:0;font-size:13px;line-height:1.6;color:var(--text-secondary,rgba(0,0,0,.65))}
+.urppp-guide-points{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.urppp-guide-points li{position:relative;padding-left:13px;font-size:12.5px;line-height:1.6;color:var(--text,#111)}
+.urppp-guide-points li::before{content:"";position:absolute;left:0;top:.62em;width:4px;height:4px;border-radius:50%;background:var(--primary,#0071e3);opacity:.8}
+.urppp-guide-points code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:.92em;padding:1px 5px;border-radius:6px;background:var(--lg-within,rgba(0,0,0,.06));color:var(--text,#111);white-space:nowrap}
+.urppp-guide-action{display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:0;border:0;background:transparent;color:var(--primary,#0071e3);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;line-height:1.4}
 .urppp-guide-action span{transition:transform .18s cubic-bezier(.16,1,.3,1)}
 .urppp-guide-action:hover span{transform:translateX(3px)}
-.urppp-guide-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border,rgba(0,0,0,.08))}
-.urppp-guide-dots{display:flex;align-items:center;gap:6px}
-.urppp-guide-dot{width:7px;height:7px;padding:0;border:0;border-radius:999px;background:var(--border,rgba(0,0,0,.14));cursor:pointer;transition:width .2s cubic-bezier(.16,1,.3,1),background .2s}
+.urppp-guide-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border,rgba(0,0,0,.08))}
+.urppp-guide-dots{display:flex;align-items:center;gap:5px}
+.urppp-guide-dot{width:6px;height:6px;padding:0;border:0;border-radius:999px;background:var(--border,rgba(0,0,0,.14));cursor:pointer;transition:width .2s cubic-bezier(.16,1,.3,1),background .2s}
 .urppp-guide-dot:hover{background:var(--text-muted,rgba(0,0,0,.35))}
-.urppp-guide-dot.ac{width:22px;background:var(--primary,#0071e3)}
-.urppp-guide-actions{display:flex;align-items:center;gap:8px}
-.urppp-guide-btn{appearance:none;border:1px solid transparent;border-radius:var(--radius-sm,12px);padding:8px 16px;font:inherit;font-size:13.5px;font-weight:600;line-height:1.2;cursor:pointer;transition:transform .15s,background .15s,opacity .15s;white-space:nowrap}
+.urppp-guide-dot.ac{width:18px;background:var(--primary,#0071e3)}
+.urppp-guide-actions{display:flex;align-items:center;gap:6px}
+.urppp-guide-btn{appearance:none;border:1px solid transparent;border-radius:var(--radius-sm,12px);padding:7px 13px;font:inherit;font-size:12.5px;font-weight:600;line-height:1.2;cursor:pointer;transition:transform .15s,background .15s,opacity .15s;white-space:nowrap}
 .urppp-guide-btn:active{transform:scale(.96)}
 .urppp-guide-btn.ghost{background:var(--lg-within,rgba(0,0,0,.05));color:var(--text,#111)}
 .urppp-guide-btn.ghost:hover{background:var(--lg-within-hover,rgba(0,0,0,.09))}
 .urppp-guide-btn.primary{background:var(--primary,#0071e3);color:var(--primary-foreground,#fff);box-shadow:0 4px 14px var(--ring,rgba(0,113,227,.22))}
 .urppp-guide-btn.primary:hover{filter:brightness(1.04)}
 @keyframes urppp-guide-fade{from{opacity:0}to{opacity:1}}
-@keyframes urppp-guide-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @media (max-width:600px){
-  #urppp-guide{padding:12px;align-items:flex-end;padding-bottom:max(12px,env(safe-area-inset-bottom))}
-  .urppp-guide-card{width:100%;max-height:calc(100dvh - 24px);padding:20px 18px 18px}
-  .urppp-guide-main{gap:12px}
-  .urppp-guide-icon{width:44px;height:44px;border-radius:13px}
-  .urppp-guide-icon svg{width:22px;height:22px}
-  .urppp-guide-card h2{font-size:20px}
-  .urppp-guide-desc{font-size:14px}
-  .urppp-guide-points li{font-size:13px}
-  .urppp-guide-btn{padding:9px 14px;font-size:13px}
+  .urppp-guide-tip{width:auto;left:12px!important;right:12px;bottom:max(12px,env(safe-area-inset-bottom));top:auto!important;max-height:min(62vh,540px);padding:15px 16px 13px;transform:none}
+  .urppp-guide-tip.is-centered{left:12px!important;right:12px;top:50%!important;bottom:auto;transform:translateY(-50%);width:auto}
+  .urppp-guide-main{gap:10px}
+  .urppp-guide-icon{width:34px;height:34px;border-radius:11px}
+  .urppp-guide-icon svg{width:18px;height:18px}
+  .urppp-guide-tip h2{font-size:18px}
+  .urppp-guide-points li{font-size:12.5px}
+  .urppp-guide-btn{padding:8px 12px;font-size:12.5px}
 }
 @media (prefers-reduced-motion:reduce){#urppp-guide *{animation:none!important;transition:none!important}}
 `;
 
-function buildMarkup(step, index, total) {
+let maskSeq = 0;
+
+function buildMarkup(step, index, total, maskId) {
   const isLast = index === total - 1;
   const dots = ONBOARDING_STEPS.map((item, i) => (
     `<button type="button" class="urppp-guide-dot${i === index ? ' ac' : ''}" data-guide-dot="${i}" aria-label="第 ${i + 1} 步：${item.title}" aria-current="${i === index ? 'step' : 'false'}"></button>`
   )).join('');
   return `
-    <div class="urppp-guide-mask" data-guide-close></div>
-    <section class="urppp-guide-card" role="document" tabindex="-1" aria-describedby="urppp-guide-desc">
+    <svg class="urppp-guide-mask" aria-hidden="true" focusable="false" preserveAspectRatio="none">
+      <defs>
+        <mask id="${maskId}" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+          <rect data-guide-mask-bg x="0" y="0" width="100%" height="100%" fill="#fff"></rect>
+          <rect data-guide-mask-hole x="0" y="0" width="0" height="0" rx="14" ry="14" fill="#000"></rect>
+        </mask>
+      </defs>
+      <rect class="urppp-guide-mask-shade" x="0" y="0" width="100%" height="100%" mask="url(#${maskId})"></rect>
+    </svg>
+    <div class="urppp-guide-spot" aria-hidden="true"></div>
+    <section class="urppp-guide-tip" role="document" tabindex="-1">
       <div class="urppp-guide-top">
         <span class="urppp-guide-brand"><span class="urppp-guide-brand-dot"></span>SCU URP++<em>新手指引</em></span>
-        <button type="button" class="urppp-guide-skip" data-guide-close>${isLast ? '关闭' : '跳过'}</button>
+        <span class="urppp-guide-count">${index + 1} / ${total}</span>
+        <button type="button" class="urppp-guide-skip" data-guide-close>跳过</button>
       </div>
       <div class="urppp-guide-main">
         <div class="urppp-guide-icon" aria-hidden="true">${ICONS[step.icon] || ''}</div>
         <div class="urppp-guide-copy">
-          <div class="urppp-guide-kicker">${index + 1} / ${total} · ${step.kicker}</div>
+          <div class="urppp-guide-kicker">${step.kicker}</div>
           <h2 id="urppp-guide-title">${step.title}</h2>
           <p class="urppp-guide-desc" id="urppp-guide-desc">${step.desc}</p>
-          <ul class="urppp-guide-points">${step.points.map((point) => `<li>${point}</li>`).join('')}</ul>
-          ${step.action ? `<button type="button" class="urppp-guide-action" data-guide-action="${step.tab || 'theme'}">${step.action}<span aria-hidden="true">→</span></button>` : ''}
         </div>
       </div>
+      <ul class="urppp-guide-points">${step.points.map((point) => `<li>${point}</li>`).join('')}</ul>
+      ${step.action ? `<button type="button" class="urppp-guide-action" data-guide-action="${step.tab || 'system'}">${step.action}<span aria-hidden="true">→</span></button>` : ''}
       <div class="urppp-guide-foot">
         <div class="urppp-guide-dots" role="group" aria-label="引导进度">${dots}</div>
         <div class="urppp-guide-actions">
           ${index > 0 ? '<button type="button" class="urppp-guide-btn ghost" data-guide-prev>上一步</button>' : ''}
-          <button type="button" class="urppp-guide-btn primary" data-guide-next>${isLast ? '开始使用' : '下一步'}</button>
+          <button type="button" class="urppp-guide-btn primary" data-guide-next>${isLast ? '完成引导' : '下一步'}</button>
         </div>
       </div>
     </section>`;
@@ -165,11 +185,20 @@ export function createOnboardingController({
   gmGet,
   gmSet,
   onOpenSettings,
+  onCloseSettings,
 } = {}) {
   let root = null;
+  let tip = null;
+  let spotlight = null;
+  let mask = null;
+  let maskHole = null;
   let current = 0;
   let lastFocus = null;
   let keyBound = false;
+  let frame = 0;
+  let refreshTimers = [];
+  let maskId = '';
+  let settingsOpenedByGuide = false;
 
   const isSeen = () => {
     try { return !!gmGet(ONBOARDING_SEEN_KEY, false); } catch (_) { return false; }
@@ -185,27 +214,150 @@ export function createOnboardingController({
     (doc.head || doc.documentElement).appendChild(style);
   };
 
+  function resolveTarget(step) {
+    if (!step || !doc) return null;
+    const selectors = Array.isArray(step.targets) ? step.targets : [step.targets];
+    for (const selector of selectors) {
+      if (!selector) continue;
+      const el = doc.querySelector(selector);
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 8 || rect.height < 8) continue;
+      const style = win && win.getComputedStyle ? win.getComputedStyle(el) : null;
+      if (style && (style.visibility === 'hidden' || style.display === 'none' || style.pointerEvents === 'none')) continue;
+      return el;
+    }
+    return null;
+  }
+
+  function clearRefreshTimers() {
+    refreshTimers.forEach((timer) => clearTimeout(timer));
+    refreshTimers = [];
+  }
+
+  function position() {
+    if (!root || !tip) return;
+    const vw = Math.max(0, win.innerWidth || doc.documentElement.clientWidth || 0);
+    const vh = Math.max(0, win.innerHeight || doc.documentElement.clientHeight || 0);
+    if (mask) {
+      mask.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+      mask.setAttribute('width', String(vw));
+      mask.setAttribute('height', String(vh));
+      const bg = mask.querySelector('[data-guide-mask-bg]');
+      if (bg) { bg.setAttribute('width', String(vw)); bg.setAttribute('height', String(vh)); }
+    }
+    const step = ONBOARDING_STEPS[current];
+    const target = resolveTarget(step);
+    const mobile = vw <= 600;
+    tip.classList.remove('is-centered');
+    tip.style.left = '';
+    tip.style.top = '';
+
+    if (!target) {
+      if (maskHole) {
+        maskHole.setAttribute('width', '0');
+        maskHole.setAttribute('height', '0');
+      }
+      if (spotlight) spotlight.classList.remove('on');
+      if (!mobile) tip.classList.add('is-centered');
+      return;
+    }
+
+    const rect = target.getBoundingClientRect();
+    const pad = 9;
+    const x = Math.max(0, rect.left - pad);
+    const y = Math.max(0, rect.top - pad);
+    const w = Math.min(vw - x, rect.width + pad * 2);
+    const h = Math.min(vh - y, rect.height + pad * 2);
+    if (maskHole) {
+      maskHole.setAttribute('x', String(x));
+      maskHole.setAttribute('y', String(y));
+      maskHole.setAttribute('width', String(w));
+      maskHole.setAttribute('height', String(h));
+    }
+    if (spotlight) {
+      spotlight.style.left = `${x}px`;
+      spotlight.style.top = `${y}px`;
+      spotlight.style.width = `${w}px`;
+      spotlight.style.height = `${h}px`;
+      spotlight.classList.add('on');
+    }
+    if (mobile) return;
+
+    const gap = 12;
+    const margin = 14;
+    const tw = tip.offsetWidth || 380;
+    const th = tip.offsetHeight || 280;
+    let left = rect.left + rect.width / 2 - tw / 2;
+    left = Math.max(margin, Math.min(vw - tw - margin, left));
+    let top;
+    if (rect.bottom + gap + th <= vh - margin) top = rect.bottom + gap;
+    else if (rect.top - gap - th >= margin) top = rect.top - gap - th;
+    else top = Math.max(margin, Math.min(vh - th - margin, (vh - th) / 2));
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
+  }
+
+  function schedulePosition(delay) {
+    if (!root) return;
+    const run = () => {
+      if (!root) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => { try { position(); } catch (_) {} });
+    };
+    if (delay) {
+      const timer = setTimeout(run, delay);
+      refreshTimers.push(timer);
+    } else {
+      run();
+    }
+  }
+
   function render() {
     if (!root) return;
-    root.innerHTML = buildMarkup(ONBOARDING_STEPS[current], current, ONBOARDING_STEPS.length);
-    const card = root.querySelector('.urppp-guide-card');
-    if (card && typeof card.focus === 'function') {
-      try { card.focus({ preventScroll: true }); } catch (_) { card.focus(); }
+    const step = ONBOARDING_STEPS[current];
+    maskId = `urppp-guide-mask-${++maskSeq}`;
+    root.innerHTML = buildMarkup(step, current, ONBOARDING_STEPS.length, maskId);
+    tip = root.querySelector('.urppp-guide-tip');
+    spotlight = root.querySelector('.urppp-guide-spot');
+    mask = root.querySelector('.urppp-guide-mask');
+    maskHole = root.querySelector('[data-guide-mask-hole]');
+    schedulePosition(0);
+    schedulePosition(80);
+    if (tip) {
+      try { tip.focus({ preventScroll: true }); } catch (_) { try { tip.focus(); } catch (__) {} }
     }
   }
 
   function go(index) {
     const next = Math.max(0, Math.min(ONBOARDING_STEPS.length - 1, Number(index) || 0));
     if (next === current) return;
+    if (current === 3 && next !== 3 && settingsOpenedByGuide) {
+      settingsOpenedByGuide = false;
+      if (typeof onCloseSettings === 'function') {
+        try { onCloseSettings(); } catch (_) { /* ignore */ }
+      }
+    }
     current = next;
     render();
   }
 
   function close() {
     if (!root) return;
+    clearRefreshTimers();
+    cancelAnimationFrame(frame);
+    frame = 0;
     root.removeEventListener('click', onClick);
+    if (win) {
+      win.removeEventListener('resize', onViewportChange, true);
+      win.removeEventListener('scroll', onViewportChange, true);
+    }
     root.remove();
     root = null;
+    tip = null;
+    spotlight = null;
+    mask = null;
+    maskHole = null;
     if (doc && doc.documentElement) doc.documentElement.classList.remove('urppp-guide-lock');
     if (keyBound && doc) {
       doc.removeEventListener('keydown', onKey, true);
@@ -215,15 +367,20 @@ export function createOnboardingController({
       try { lastFocus.focus({ preventScroll: true }); } catch (_) { try { lastFocus.focus(); } catch (__) {} }
     }
     lastFocus = null;
+    settingsOpenedByGuide = false;
+  }
+
+  function onViewportChange() {
+    schedulePosition(0);
   }
 
   function handleAction(tab) {
     const callback = onOpenSettings;
-    const target = tab || (ONBOARDING_STEPS[current] && ONBOARDING_STEPS[current].tab) || 'theme';
-    close();
-    if (typeof callback === 'function') {
-      try { callback(target); } catch (_) { /* ignore */ }
-    }
+    const target = tab || (ONBOARDING_STEPS[current] && ONBOARDING_STEPS[current].tab) || 'system';
+    if (typeof callback !== 'function') return;
+    settingsOpenedByGuide = true;
+    try { callback(target); } catch (_) { /* ignore */ }
+    [90, 220, 420, 700, 1000].forEach((delay) => schedulePosition(delay));
   }
 
   function onClick(event) {
@@ -257,11 +414,6 @@ export function createOnboardingController({
   function onKey(event) {
     if (!root) return;
     const key = event.key;
-    if (key === 'Escape') {
-      event.preventDefault();
-      close();
-      return;
-    }
     if (!event.altKey && !event.metaKey && !event.ctrlKey) {
       if (key === 'ArrowRight') { event.preventDefault(); go(current + 1); return; }
       if (key === 'ArrowLeft') { event.preventDefault(); go(current - 1); return; }
@@ -271,8 +423,7 @@ export function createOnboardingController({
       .filter((el) => !el.disabled && el.offsetParent !== null);
     if (!items.length) {
       event.preventDefault();
-      const card = root.querySelector('.urppp-guide-card');
-      if (card) card.focus();
+      if (tip) tip.focus();
       return;
     }
     const first = items[0];
@@ -311,11 +462,12 @@ export function createOnboardingController({
       doc.addEventListener('keydown', onKey, true);
       keyBound = true;
     }
+    if (win) {
+      win.addEventListener('resize', onViewportChange, true);
+      win.addEventListener('scroll', onViewportChange, true);
+    }
     render();
     markSeen();
-    if (win && typeof win.focus === 'function') {
-      try { root.querySelector('.urppp-guide-card')?.focus({ preventScroll: true }); } catch (_) {}
-    }
   }
 
   function reset() {
@@ -327,6 +479,7 @@ export function createOnboardingController({
     open,
     close,
     reset,
+    refresh: () => schedulePosition(0),
     hasSeen: isSeen,
     isOpen: () => !!(root && root.isConnected),
   };

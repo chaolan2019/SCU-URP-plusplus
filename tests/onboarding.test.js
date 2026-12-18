@@ -17,6 +17,7 @@ test('onboarding points users to the console replay entry and settings entries',
   assert.match(text, /默认进入清爽模式/);
   assert.match(text, /主题选择/);
   assert.match(text, /辅助插件/);
-  assert.equal(ONBOARDING_STEPS[0].tab, 'theme');
-  assert.equal(ONBOARDING_STEPS[2].tab, 'system');
+  assert.equal(ONBOARDING_STEPS[0].tab, undefined);
+  assert.equal(ONBOARDING_STEPS[3].tab, 'system');
+  assert.ok(ONBOARDING_STEPS[3].action);
 });

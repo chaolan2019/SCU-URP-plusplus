@@ -4827,9 +4827,20 @@ setTimeout(() => document.querySelectorAll('table').forEach((tb) => { if (isBusi
             const panel = document.getElementById('urppp-settings-panel');
             const target = panel && panel.querySelector(`.urppp-set-tab[data-tab="${tab || 'theme'}"]`);
             if (target) target.click();
+            if ((tab || 'theme') === 'system') {
+              window.setTimeout(() => {
+                try {
+                  const slot = panel && panel.querySelector('#urppp-set-assist-slot');
+                  if (slot && typeof slot.scrollIntoView === 'function') slot.scrollIntoView({ block: 'center' });
+                } catch (_) {}
+              }, 140);
+            }
           } catch (_) {}
         }, 40);
       } catch (_) {}
+    },
+    onCloseSettings: () => {
+      try { closeSettingsPanel(); } catch (_) {}
     },
   });
 
